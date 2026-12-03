@@ -67,7 +67,7 @@ public class LobbyMessagesTests
         LobbyBoardMessage read = Decode(Encode(new LobbyBoardMessage()));
 
         Assert.Equal(LobbyPhase.Open, read.Phase);
-        Assert.Equal(4, read.Capacity);
+        Assert.Equal(5, read.Capacity);
         Assert.Equal(LobbySaveRow.None, read.Save);
         Assert.Equal(LobbyResult.None, read.Result);
         Assert.Empty(read.Seats);

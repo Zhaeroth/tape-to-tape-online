@@ -27,7 +27,7 @@ namespace T2TOnline.Core.Tests.Protocol;
 public class WireLayoutTests
 {
     /// <summary>The protocol version these bytes are.</summary>
-    private const byte PinnedVersion = 9;
+    private const byte PinnedVersion = 10;
 
     private static readonly Guid SoundGuid = new("00112233-4455-6677-8899-aabbccddeeff");
 
@@ -165,7 +165,7 @@ public class WireLayoutTests
         ["notification.pop"] = "022400000001",
         ["notification.clear"] = "03",
         ["lobby.board"] = "0101AC020001BE0A0402010773717561642D6102058089F8AD0D0104020400080706050403020104416C65780103000100FFFF00000118171615141312110353616D0E030100013A00000002282726252423222105C3846C6578040500020297001B000338373635343332310552696C65790001000003FFFF0000",
-        ["lobby.board-empty"] = "010000000000000400000000000000000000",
+        ["lobby.board-empty"] = "010000000000000500000000000000000000",
         ["lobby.member"] = "0103AC02",
         ["hash.fnv"] = "25232284E49CF2CB8CEC01864CDC63AFE86739F771419485",
         ["hash.setup"] = "677ECF05DC1B86F0",

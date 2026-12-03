@@ -272,6 +272,13 @@ public sealed record LobbyState
     /// <summary>Most seats a lobby can have.</summary>
     public const int MaxSeats = 10;
 
+    /// <summary>
+    /// The seats a lobby is made with: the host and four friends, so every player has a skater of their own in a
+    /// campaign and in a Quick Game (a team has five skaters on the ice). The lobby's size on Steam, the friends a
+    /// host admits and the board's default capacity all follow it.
+    /// </summary>
+    public const int LobbySize = 5;
+
     /// <summary>The seats the lobby is tuned for: more show as experimental.</summary>
     public const int TunedSeats = 4;
 

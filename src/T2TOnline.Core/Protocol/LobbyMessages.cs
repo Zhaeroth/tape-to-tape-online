@@ -75,7 +75,7 @@ public sealed record LobbyBoardMessage
     public ushort CountdownMs { get; init; }
 
     /// <summary>The lobby's seats, 1 to <see cref="LobbyState.MaxSeats"/>.</summary>
-    public byte Capacity { get; init; } = LobbyState.TunedSeats;
+    public byte Capacity { get; init; } = LobbyState.LobbySize;
 
     /// <summary>The save row.</summary>
     public LobbySaveRow Save { get; init; } = LobbySaveRow.None;
