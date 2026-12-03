@@ -160,6 +160,44 @@ public class LobbySessionTests
     }
 
     [Fact]
+    public void Four_friends_get_a_seat_and_a_fifth_is_refused_as_full()
+    {
+        var h = new Harness();
+        ulong[] friends = { 201, 202, 203, 204, 205 };
+        h.Host.SetMembers(new[] { HostId }.Concat(friends).ToArray());
+        h.Host.PublishBoard(Board() with { Capacity = LobbyState.LobbySize }, h.Net.Now);
+
+        foreach (ulong id in friends.Take(SessionSeats.MaxFriends))
+        {
+            h.AddFriend(id);
+            h.Join(id);
+        }
+
+        FriendSession fifth = h.AddFriend(friends[^1]);
+        fifth.Start(h.Net.Now);
+        h.Run(200 * Ms);
+
+        Assert.Equal(4, SessionSeats.MaxFriends);
+        Assert.Equal(FriendSessionState.Rejected, fifth.State);
+        Assert.Equal(RejectReason.SessionFull, fifth.RejectReason);
+        Assert.Contains(h.TakeHostEvents(), e => e.Kind == HostEventKind.Refused && e.SteamId == friends[^1] && e.Reject == RejectReason.SessionFull);
+    }
+
+    [Fact]
+    public void A_friend_reads_the_lobby_s_size_from_the_host_s_board()
+    {
+        var h = new Harness();
+        h.Host.PublishBoard(Board() with { Capacity = LobbyState.LobbySize }, h.Net.Now);
+        h.Join(FriendId);
+        Assert.Equal(5, SessionSeats.LobbySizeOf(h.Friend.Board));
+
+        // An older host's board of four reads four, whatever this build's own size.
+        h.Host.PublishBoard(Board(epoch: 2) with { Capacity = 4 }, h.Net.Now);
+        h.Run(Second);
+        Assert.Equal(4, SessionSeats.LobbySizeOf(h.Friend.Board));
+    }
+
+    [Fact]
     public void A_hello_again_gets_the_board_again_but_not_faster_than_its_limit()
     {
         var h = new Harness();
@@ -495,7 +533,7 @@ public class LobbySessionTests
 
                 return false;
             };
-            Host = new HostSession(Identity, Net.For(HostId), maxFriends: 3);
+            Host = new HostSession(Identity, Net.For(HostId), maxFriends: SessionSeats.MaxFriends);
             Host.SetMembers(new[] { HostId, FriendId, SecondId });
             Friend = new FriendSession(Identity, HostId, InputKind.Gamepad, 1, Net.For(FriendId));
         }

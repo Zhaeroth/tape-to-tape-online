@@ -3625,6 +3625,19 @@ Tape2Tape.Player::PlayerId  # read through its backing field: the memory's key
 Tape2Tape.Player::IsUsingGamepad  # called only: the host's default is its first pad player, as the game's
 Tape2Tape.CampaignUtil::Instance
 Tape2Tape.CampaignUtil::IsPlayingSquad  # called only: the solo squad is left to the game's own rule
+# The host's seat line, once per match (D151; Online/OnlineSession.SeatLine.cs): armed by the match setup's listener on
+# GameplayEvents.AllSkatersInitialized (raised only by GameLoader's NotifyLoadingScreenWhenDone), written once the match is in play,
+# since the game hands out skaters only at the anthem's map reset (Team.OnResetMap runs Team.ReassignSkaterControls). Read only.
+PlayersManager::Instance
+PlayersManager::_players  # read: every game player on the host's game
+PlayersManager::GetPlayerFromRewired  # called only: a friend's game player from their controller
+Tape2Tape.Player::PlayerId  # read through its backing field
+Tape2Tape.Player::IsUsingGamepad  # called only: the host's own player named pad or keyboard
+Tape2Tape.Player::currentTeam  # read: the team it is on, or none
+Tape2Tape.Player::controlledSkater  # read: what it controls
+Tape2Tape.Team::isHomeTeam  # read
+Tape2Tape.Team::goaltender  # read: the goalie, told from a skater
+GameManager::GameState  # called only: the match in play (a team has the puck, it's loose, or a faceoff)
 # The Settings menu's Online tab from the panel's top (NativeUi/SettingsTab.cs): the cloned rows' content pivoted at its top (a scroll view lays content
 # shorter than itself by its pivot, ScrollRect::AdjustBounds), and its bar hiding without widening the view, so the rows are the Gameplay tab's width.
 UnityEngine.UI.ScrollRect::verticalScrollbarVisibility  # called only

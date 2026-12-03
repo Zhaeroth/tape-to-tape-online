@@ -257,6 +257,7 @@ internal sealed partial class OnlineSession
     {
         ClearNewRunFlag();
         TickTeamSeats(); // late joiners onto the run's team on its map (OnlineSession.TeamSeats.cs)
+        TickSeatLine(elapsed); // each match's seat line (OnlineSession.SeatLine.cs)
         if (_titleSceneArrived)
         {
             _titleSceneArrived = false;

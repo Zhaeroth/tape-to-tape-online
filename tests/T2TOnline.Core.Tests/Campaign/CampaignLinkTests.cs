@@ -446,7 +446,7 @@ public class CampaignLinkTests
         {
             Net = net;
             FriendIds = friends;
-            Host = new HostSession(Identity, net.For(HostId), maxFriends: 3);
+            Host = new HostSession(Identity, net.For(HostId), maxFriends: SessionSeats.MaxFriends);
             var members = new List<ulong> { HostId };
             members.AddRange(friends);
             Host.SetMembers(members);

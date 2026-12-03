@@ -56,8 +56,9 @@ namespace T2TOnline.Plugin.Online;
 /// </remarks>
 internal sealed partial class OnlineSession
 {
-    private const int MaxFriends = 3;
-    private const int MaxLobbyMembers = MaxFriends + 1;
+    // The lobby's size (D151): the Steam lobby's member limit and the board's seats; the host seats the rest as friends.
+    private const int MaxFriends = LobbyState.LobbySize - 1;
+    private const int MaxLobbyMembers = LobbyState.LobbySize;
     private const int HoldsLoggedIndividually = 40;
     private const string ModKey = LobbyDataKeys.Mod;
     private const string ProtocolKey = LobbyDataKeys.Protocol;
@@ -1130,7 +1131,7 @@ internal sealed partial class OnlineSession
         _campaign.QueuedBytesSource = transport.QueuedBytes;
         PollMembers();
         InstallInputHook();
-        ModLog.Info($"Online: hosting {HostedLobbyKind()} {Tags.Lobby(lobby)} (created after {_link.Polls} polls via {_link.Path}). " +
+        ModLog.Info($"Online: hosting a {HostedLobbyKind()} with {MaxLobbyMembers} seats, {Tags.Lobby(lobby)} (created after {_link.Polls} polls via {_link.Path}). " +
             (_link.IsPrivate ? TourLobbyNote : (ModSettings.DevTools
                 ? $"Friends with T2T Online {_identity.ModVersion} join from Online > Join Lobby (or F7, Join Game on you in Steam, or your invite); {SoloKey} runs the one-PC test; F7 again ends the session."
                 : $"Friends with T2T Online {_identity.ModVersion} join from Online > Join Lobby (or Join Game on you in Steam, or your invite); {LeaveWay} ends the session.")));
@@ -1686,7 +1687,7 @@ internal sealed partial class OnlineSession
 
         // Seats kept for friends who dropped count too (HostSession counts only friends in the session): a newcomer
         // mustn't take a dropped friend's player.
-        if (_pads.Count + _parked.Count >= MaxFriends)
+        if (SessionSeats.NewcomerRefused(_pads.Count, _parked.Count, MaxFriends))
         {
             ModLog.Info($"Online: no seat for {tag}: {_pads.Count} friend(s) in and {_parked.Count} kept for friends who dropped out.");
             _host!.Refuse(e.SteamId, RejectReason.SessionFull);

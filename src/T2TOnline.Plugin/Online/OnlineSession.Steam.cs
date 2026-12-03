@@ -360,7 +360,8 @@ internal sealed partial class OnlineSession
         }
         else if (_friend != null && (_friend.State == FriendSessionState.Joined || _everJoined) && !_solo && _link.Id != 0)
         {
-            state = new SteamPresenceState(_link.Id, Hosting: false, Math.Max(_link.Members.Length, 2), MaxLobbyMembers);
+            // The host's size from its board, not this build's: a host on another release may differ (D151).
+            state = new SteamPresenceState(_link.Id, Hosting: false, Math.Max(_link.Members.Length, 2), SessionSeats.LobbySizeOf(_friend.Board));
         }
 
         ShowPresence(state);
