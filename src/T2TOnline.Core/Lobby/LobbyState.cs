@@ -83,7 +83,7 @@ public enum HostActivity : byte
     /// <summary>The host's friend list or Steam's invite window is open.</summary>
     Inviting = 3,
 
-    /// <summary>The host pressed Start and chose to wait for someone who isn't here yet.</summary>
+    /// <summary>The host pressed Start and chose to wait for someone who isn't here or ready yet.</summary>
     WaitingForEveryone = 4,
 }
 
@@ -191,7 +191,10 @@ public sealed record LobbySeat
     /// <summary>Where they are; <see cref="SeatStage.Open"/> for an empty seat.</summary>
     public SeatStage Stage { get; init; }
 
-    /// <summary>Their optional ready mark. Never gates anything.</summary>
+    /// <summary>
+    /// Their ready mark. Start asks before going without a friend who isn't ready, and never refuses (D153); a mark counts only
+    /// while they're <see cref="SeatStage.Here"/> (<see cref="LobbyRules.CountsAsReady"/>).
+    /// </summary>
     public bool Ready { get; init; }
 
     /// <summary>What they play with.</summary>
@@ -246,7 +249,7 @@ public readonly record struct LobbyViewInputs
     /// <summary>Host: <c>RunSync.ReadyToStart</c>: the title is idle and the chosen save is what it shows.</summary>
     public bool TitleReady { get; init; }
 
-    /// <summary>The flow's <see cref="LobbyFlow.IsWaitingForEveryone"/>: Start was pressed, and it starts by itself once everyone's here.</summary>
+    /// <summary>The flow's <see cref="LobbyFlow.IsWaitingForEveryone"/>: Start was pressed, and it starts by itself once everyone's here and ready.</summary>
     public bool WaitingForEveryone { get; init; }
 
     /// <summary>This player's language, an index into <see cref="LobbyWords.Languages"/>, for a name that needs its fallback.</summary>
@@ -269,24 +272,33 @@ public readonly record struct LobbyViewInputs
 /// </summary>
 public sealed record LobbyState
 {
-    /// <summary>Most seats a lobby can have.</summary>
+    /// <summary>Most seats a lobby can have: the board's ceiling, never the lobby's size (<see cref="LobbySize"/>).</summary>
     public const int MaxSeats = 10;
 
     /// <summary>
     /// The seats a lobby is made with: the host and four friends, so every player has a skater of their own in a
     /// campaign and in a Quick Game (a team has five skaters on the ice). The lobby's size on Steam, the friends a
-    /// host admits and the board's default capacity all follow it.
+    /// host admits and the board's default capacity all follow it; a board with more seats is <see cref="Experimental"/> (D151).
     /// </summary>
     public const int LobbySize = 5;
 
-    /// <summary>The seats the lobby is tuned for: more show as experimental.</summary>
-    public const int TunedSeats = 4;
+    private readonly LobbyRole _role;
+    private readonly IReadOnlyList<LobbySeat> _seats = Array.Empty<LobbySeat>();
+    private readonly Derived _derived = new();
 
     /// <summary>An empty state: no session.</summary>
     public static LobbyState None { get; } = new();
 
     /// <summary>Host, friend, or no session.</summary>
-    public LobbyRole Role { get; init; }
+    public LobbyRole Role
+    {
+        get => _role;
+        init
+        {
+            _role = value;
+            _derived = new Derived(); // a copy with another role works its places out again
+        }
+    }
 
     /// <summary>Where the lobby is.</summary>
     public LobbyPhase Phase { get; init; }
@@ -300,8 +312,32 @@ public sealed record LobbyState
     /// <summary>The save row; <see cref="LobbySaveRow.None"/> for Quick Game.</summary>
     public LobbySaveRow Save { get; init; } = LobbySaveRow.None;
 
-    /// <summary>One per seat of the lobby, in seat order, empty ones included.</summary>
-    public IReadOnlyList<LobbySeat> Seats { get; init; } = Array.Empty<LobbySeat>();
+    /// <summary>
+    /// One per seat of the lobby, in seat order, empty ones included: what the board, the seating and the Start's order rest on.
+    /// What a screen draws is <see cref="Places"/>.
+    /// </summary>
+    public IReadOnlyList<LobbySeat> Seats
+    {
+        get => _seats;
+        init
+        {
+            _seats = value;
+            _derived = new Derived(); // a copy with other seats (the tours' fakes make them) works its places out again
+        }
+    }
+
+    /// <summary>
+    /// What a lobby screen draws, in order (<see cref="LobbyPlaces.Of"/>, D152): a place for each player seated, joining, loading,
+    /// reconnecting or invited, the host first and friends in seat order, never one for an open seat; on a host's state the Invite
+    /// place last, while a seat is open. Worked out from <see cref="Seats"/> and <see cref="Role"/> once, and again only when either changes.
+    /// </summary>
+    public IReadOnlyList<LobbyPlace> Places => _derived.Places ??= LobbyPlaces.Of(_seats, _role);
+
+    /// <summary>
+    /// The friends here who aren't ready, in seat order: seated, not in <see cref="NotHere"/>, and with no ready mark. With
+    /// <see cref="NotHere"/>, who a Start asks about (<see cref="LobbyPeople.FirstHoldingStart"/>, D153). The host has no mark and is never in it.
+    /// </summary>
+    public IReadOnlyList<LobbySeat> NotReady => _derived.NotReady ??= NotReadyOf(_seats);
 
     /// <summary>How much of the countdown is left, in ms; 0 outside <see cref="LobbyPhase.Counting"/>.</summary>
     public int CountdownMs { get; init; }
@@ -312,19 +348,19 @@ public sealed record LobbyState
     /// <summary>The ribbon after a game; <see cref="LobbyResult.None"/> before one.</summary>
     public LobbyResult Result { get; init; } = LobbyResult.None;
 
-    /// <summary>Start is lit: this PC hosts, the lobby is open, and the title is ready. Someone not here doesn't stop it: Start then asks.</summary>
+    /// <summary>Start is lit: this PC hosts, the lobby is open, and the title is ready. Someone not here or not ready doesn't stop it: Start then asks.</summary>
     public bool StartAllowed => WhyNot == StartBlock.None;
 
     /// <summary>Why not; <see cref="StartBlock.None"/> when it's allowed.</summary>
     public StartBlock WhyNot { get; init; } = StartBlock.NotHost;
 
     /// <summary>
-    /// Who's seated or arriving but not here, for Start's one prompt (Wait / Start anyway): Joining, Loading, Reconnecting.
-    /// A friend only invited isn't counted: an invite nobody answers must not hold a Start.
+    /// Who's seated or arriving but not here, for Start's one prompt (Wait / Start anyway) with <see cref="NotReady"/>: Joining, Loading,
+    /// Reconnecting. A friend only invited isn't counted: an invite nobody answers must not hold a Start.
     /// </summary>
     public IReadOnlyList<LobbySeat> NotHere { get; init; } = Array.Empty<LobbySeat>();
 
-    /// <summary>Start was pressed, and it starts by itself once everyone's here.</summary>
+    /// <summary>Start was pressed, and it starts by itself once everyone's here and ready.</summary>
     public bool WaitingForEveryone { get; init; }
 
     /// <summary>The 0.5 s after a return: presses are ignored, as people arrive mashing through results.</summary>
@@ -391,8 +427,8 @@ public sealed record LobbyState
         }
     }
 
-    /// <summary>True for more seats than the lobby is tuned for.</summary>
-    public bool Experimental => Seats.Count > TunedSeats;
+    /// <summary>True for a board with more seats than <see cref="LobbySize"/>: a later or a crafted host's, drawn all the same.</summary>
+    public bool Experimental => Seats.Count > LobbySize;
 
     /// <summary>
     /// A screen's state from <paramref name="board"/>: seats filled in to the lobby's size with names ready to draw and never blank, the
@@ -441,7 +477,7 @@ public sealed record LobbyState
         }
 
         long countdownMicros = board.Phase == LobbyPhase.Counting ? (board.CountdownMs * 1000L) - Math.Max(0, inputs.BoardAgeMicros) : 0;
-        return new LobbyState
+        var state = new LobbyState
         {
             Role = inputs.Role,
             Phase = board.Phase,
@@ -462,7 +498,41 @@ public sealed record LobbyState
             BackFromGame = inputs.BackFromGame,
             Reconnecting = inputs.Reconnecting,
         };
+
+        _ = state.Places; // made here, once per board, not on a screen's first look
+        return state;
     }
+
+    private static LobbySeat[] NotReadyOf(IReadOnlyList<LobbySeat> seats)
+    {
+        int count = 0;
+        foreach (LobbySeat seat in seats)
+        {
+            if (IsNotReady(seat))
+            {
+                count++;
+            }
+        }
+
+        if (count == 0)
+        {
+            return Array.Empty<LobbySeat>();
+        }
+
+        var notReady = new LobbySeat[count];
+        int at = 0;
+        foreach (LobbySeat seat in seats)
+        {
+            if (IsNotReady(seat))
+            {
+                notReady[at++] = seat;
+            }
+        }
+
+        return notReady;
+    }
+
+    private static bool IsNotReady(LobbySeat? seat) => seat is { IsHost: false, Stage: SeatStage.Here, Ready: false };
 
     private static string NameFor(LobbyBoardSeat seat, in LobbyViewInputs inputs)
     {
@@ -481,5 +551,20 @@ public sealed record LobbyState
 
         // What this PC's Steam doesn't know: the host's name for them, before the number.
         return DisplayName.Clean(string.IsNullOrWhiteSpace(name) || name == DisplayName.SteamUnknown ? seat.Name : name, seat.Index + 1, inputs.Language, inputs.CanDraw);
+    }
+
+    /// <summary>
+    /// What's worked out from <see cref="Seats"/> and <see cref="Role"/>, kept until either changes: their init accessors (a <c>with</c>
+    /// copy's too) start a fresh one. Equal to any other, so it never changes whether two states are equal.
+    /// </summary>
+    private sealed class Derived
+    {
+        public IReadOnlyList<LobbyPlace>? Places;
+
+        public IReadOnlyList<LobbySeat>? NotReady;
+
+        public override bool Equals(object? obj) => obj is Derived;
+
+        public override int GetHashCode() => 0;
     }
 }

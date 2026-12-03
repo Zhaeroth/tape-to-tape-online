@@ -408,4 +408,16 @@ public static class LobbyPeople
         ArgumentNullException.ThrowIfNull(state);
         return state.NotHere.Count > 0 ? state.NotHere[0] : null;
     }
+
+    /// <summary>
+    /// The first seat a Start would wait for (D153): someone not here (<see cref="LobbyState.NotHere"/>), else a friend here who isn't
+    /// ready (<see cref="LobbyState.NotReady"/>); null when every friend is here and ready, and then Start counts down at once and a
+    /// wait starts by itself (<see cref="LobbyEvent.EveryoneHere"/>). An invited ghost never holds a Start. Logged by tag, as
+    /// <see cref="FirstNotHere"/> is.
+    /// </summary>
+    public static LobbySeat? FirstHoldingStart(LobbyState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return state.NotHere.Count > 0 ? state.NotHere[0] : state.NotReady.Count > 0 ? state.NotReady[0] : null;
+    }
 }

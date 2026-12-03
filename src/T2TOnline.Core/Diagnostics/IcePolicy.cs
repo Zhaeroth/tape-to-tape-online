@@ -100,7 +100,7 @@ public sealed class DirectLinkWatch
     /// <summary>Readings further apart than this start over (a report missed, a link that came back).</summary>
     public static readonly TimeSpan MaxGap = TimeSpan.FromSeconds(12);
 
-    /// <summary>The most links followed at once (a host has three friends; a flood of peers starts over).</summary>
+    /// <summary>The most links followed at once (a host has four friends; a flood of peers starts over).</summary>
     public const int MaxLinks = 16;
 
     private readonly Dictionary<ulong, (TimeSpan First, TimeSpan Last)> _direct = new();

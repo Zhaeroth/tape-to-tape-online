@@ -303,8 +303,11 @@ public enum LobbyStartKind
 /// and focus, the seats' layout, and how focus moves. Each is a pure function of plain state, so the screens hold no rule of
 /// their own, and each row of the tables has a test.
 /// </summary>
-public static class LobbyRules
+public static partial class LobbyRules
 {
+    /// <summary>The cards of today's layout: four vertical splits, until the layout of D152 replaces it.</summary>
+    private const int FourSplits = 4;
+
     /// <summary>The floor for anything that must be read, in text size on the 1080-high canvas (XAG 101's console floor, Deck's readability).</summary>
     public const int TextFloor = 26;
 
@@ -418,8 +421,8 @@ public static class LobbyRules
     }
 
     /// <summary>A lobby's layout: four vertical splits, or for more seats the 5 x 2 grid, with no device icon on the smaller cards.</summary>
-    public static SeatLayout LayoutFor(int capacity) => capacity <= LobbyState.TunedSeats
-        ? new SeatLayout(LobbyState.TunedSeats, 1, 277, 700, 184, 32, 57, ShowsDevice: true)
+    public static SeatLayout LayoutFor(int capacity) => capacity <= FourSplits
+        ? new SeatLayout(FourSplits, 1, 277, 700, 184, 32, 57, ShowsDevice: true)
         : new SeatLayout(5, 2, 222, 391, 96, 24, 46, ShowsDevice: false);
 
     /// <summary>True when focus can land on a seat: a host's on every one (an empty one invites), a friend's only on someone's card.</summary>
@@ -635,7 +638,8 @@ public static class LobbyRules
 
     /// <summary>
     /// True when another invite could still bring someone: a seat is empty, or held only for someone invited. Their mark holds a seat for two minutes, and an invite nobody answers must not
-    /// stop the host asking someone else: whoever arrives first sits, and an invited seat is nobody's yet.
+    /// stop the host asking someone else: whoever arrives first sits, and an invited seat is nobody's yet. It agrees with the places (D152): true whenever the Invite place shows
+    /// (a seat is open), and also when ghosts hold the last seats and there's no Invite place, where A on a ghost opens the friend list.
     /// </summary>
     public static bool HasRoomToInvite(LobbyState state)
     {

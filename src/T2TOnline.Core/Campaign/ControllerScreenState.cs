@@ -93,7 +93,7 @@ public sealed class ControllerScreenState
     /// <summary>The highest game mode or game type read (the game's enums are small; anything above isn't one of the game's).</summary>
     public const int MaxGameNumber = 15;
 
-    /// <summary>Most icons (the game makes ten: five players a side).</summary>
+    /// <summary>Most icons (the game makes twelve: six players a side, its prefabs' <c>m_MaxPlayersPerTeam</c>).</summary>
     public const int MaxIcons = 16;
 
     /// <summary>The highest game player (slot).</summary>

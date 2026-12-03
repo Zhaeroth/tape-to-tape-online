@@ -382,6 +382,17 @@ public static class LobbyWords
     /// <summary>Start, with several not here.</summary>
     public static readonly LobbyWord NotHereMany = W("t2t/not_here_many", WordFit.Sentence, "{0} players aren't here yet.", "{0} joueurs ne sont pas encore là.", "{0} jugadores aún no están aquí.", "{0} Spieler sind noch nicht da.", "{0} giocatori non sono ancora qui.", "{0} jogadores ainda não chegaram.", "{0} pelaajaa ei ole vielä paikalla.", "Ещё нет игроков: {0}.", "{0} spelare är inte här än.", "还有 {0} 名玩家未到。", "Hráčů, kteří tu ještě nejsou: {0}.", "Гравців, яких ще немає: {0}.", "Graczy, których jeszcze nie ma: {0}.", "{0} jucători nu au ajuns încă.", "まだ {0} 人のプレイヤーが来ていません。");
 
+    // Ready that counts (D153): Start's question for friends here who aren't ready.
+
+    /// <summary>Start, with one friend here who isn't ready.</summary>
+    public static readonly LobbyWord NotReadyOne = W("t2t/not_ready_one", WordFit.Sentence, "{0} isn't ready.", "{0} n'est pas prêt.", "{0} no está listo.", "{0} ist nicht bereit.", "{0} non è pronto.", "{0} não está pronto.", "{0} ei ole valmis.", "{0} не готов.", "{0} är inte redo.", "{0} 还未准备。", "{0} není připraven.", "{0} не готовий.", "{0} nie jest gotowy.", "{0} nu este pregătit.", "{0} はまだ準備中です。");
+
+    /// <summary>Start, with several friends here who aren't ready.</summary>
+    public static readonly LobbyWord NotReadyMany = W("t2t/not_ready_many", WordFit.Sentence, "{0} players aren't ready.", "{0} joueurs ne sont pas prêts.", "{0} jugadores no están listos.", "{0} Spieler sind nicht bereit.", "{0} giocatori non sono pronti.", "{0} jogadores não estão prontos.", "{0} pelaajaa ei ole valmiina.", "Игроков не готово: {0}.", "{0} spelare är inte redo.", "还有 {0} 名玩家未准备。", "Hráčů, kteří nejsou připraveni: {0}.", "Гравців, які не готові: {0}.", "Graczy, którzy nie są gotowi: {0}.", "{0} jucători nu sunt pregătiți.", "まだ {0} 人のプレイヤーが準備中です。");
+
+    /// <summary>Start, with several friends not here or not ready, both kinds together.</summary>
+    public static readonly LobbyWord HoldingMany = W("t2t/holding_many", WordFit.Sentence, "{0} players aren't here or ready yet.", "{0} joueurs ne sont pas encore là ou pas prêts.", "{0} jugadores aún no están aquí o no están listos.", "{0} Spieler sind noch nicht da oder nicht bereit.", "{0} giocatori non sono ancora qui o non sono pronti.", "{0} jogadores ainda não chegaram ou não estão prontos.", "{0} pelaajaa ei ole vielä paikalla tai valmiina.", "Игроков не пришло или не готово: {0}.", "{0} spelare är inte här eller redo än.", "还有 {0} 名玩家未到或未准备。", "Hráčů, kteří tu ještě nejsou nebo nejsou připraveni: {0}.", "Гравців, яких ще немає або які не готові: {0}.", "Graczy, których jeszcze nie ma lub nie są gotowi: {0}.", "{0} jucători nu au ajuns încă sau nu sunt pregătiți.", "まだ {0} 人のプレイヤーが来ていないか準備中です。");
+
     // The invite panel.
 
     /// <summary>A row in the invite panel.</summary>

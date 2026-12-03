@@ -20,6 +20,9 @@ public static class LobbyTerms
     /// <summary>{0}/{1} Players, a formatted count for a header.</summary>
     public const string PlayersOf = "v2/ui/controller_assignment/player_count";
 
+    /// <summary>{0}/{1}, the controller screen's own count in its team boxes: the lobby's ready count, after the game's ready tick.</summary>
+    public const string CountOf = "v2ui/controller_assignment/player_count";
+
     /// <summary>Game Mode, the mode selector's label.</summary>
     public const string GameMode = "v2ui/choose_meta/game_mode";
 

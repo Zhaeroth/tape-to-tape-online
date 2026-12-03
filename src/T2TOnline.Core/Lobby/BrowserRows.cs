@@ -64,7 +64,7 @@ public sealed record LobbyListing
     public int Players { get; init; }
 
     /// <summary>Its seats (Steam's member limit).</summary>
-    public int MaxPlayers { get; init; } = LobbyState.TunedSeats;
+    public int MaxPlayers { get; init; } = LobbyState.LobbySize;
 
     /// <summary>What it's doing.</summary>
     public ListingState State { get; init; }

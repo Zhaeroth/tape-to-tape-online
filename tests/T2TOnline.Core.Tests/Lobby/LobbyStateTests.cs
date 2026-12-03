@@ -171,11 +171,11 @@ public class LobbyStateTests
 
         LobbyState state = LobbyState.From(board, new LobbyViewInputs { Role = LobbyRole.Friend, Self = Sam });
 
-        Assert.Equal(4, state.Seats.Count);
-        Assert.Equal(new[] { 0, 1, 2, 3 }, state.Seats.Select(s => s.Index));
-        Assert.Equal(new[] { 1, 2, 3, 4 }, state.Seats.Select(s => s.PlayerNumber));
+        Assert.Equal(LobbyState.LobbySize, state.Seats.Count);
+        Assert.Equal(new[] { 0, 1, 2, 3, 4 }, state.Seats.Select(s => s.Index));
+        Assert.Equal(new[] { 1, 2, 3, 4, 5 }, state.Seats.Select(s => s.PlayerNumber));
         Assert.True(state.Seats[2].IsEmpty);
-        Assert.Equal(SeatStage.Open, state.Seats[3].Stage);
+        Assert.Equal(SeatStage.Open, state.Seats[4].Stage);
         Assert.Equal(HostId, state.HostSeat!.SteamId);
         Assert.Equal(Sam, state.SelfSeat!.SteamId);
         Assert.True(state.SelfSeat.Ready);
@@ -190,6 +190,30 @@ public class LobbyStateTests
 
         Assert.Equal(10, state.Seats.Count);
         Assert.True(state.Experimental);
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(4, false)]
+    [InlineData(5, false)]
+    [InlineData(6, true)]
+    [InlineData(10, true)]
+    public void Only_a_board_with_more_seats_than_the_lobbys_size_is_experimental(int seats, bool experimental)
+    {
+        LobbyState state = LobbyState.From(new LobbyBoardBuilder(HostId, seats).Build(new LobbyBoardInputs { Host = Person(HostId, "Alex") }), new LobbyViewInputs { Role = LobbyRole.Host, Self = HostId });
+
+        Assert.Equal(seats, state.Seats.Count);
+        Assert.Equal(experimental, state.Experimental);
+    }
+
+    [Fact]
+    public void A_lobby_is_made_for_five_and_its_defaults_follow()
+    {
+        Assert.Equal(5, LobbyState.LobbySize);
+        Assert.Equal(LobbyState.LobbySize, new LobbyBoardBuilder(HostId).Capacity);
+        Assert.Equal(LobbyState.LobbySize, new LobbyListing().MaxPlayers);
+        Assert.Equal(LobbyState.LobbySize, new LobbyBoardMessage().Capacity);
+        Assert.True(LobbyState.MaxSeats >= LobbyState.LobbySize);
     }
 
     [Fact]

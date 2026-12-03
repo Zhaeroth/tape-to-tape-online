@@ -16,7 +16,7 @@ public sealed class LeavingMembers
     /// <summary>How long a goodbye keeps someone from arriving while Steam still lists them.</summary>
     public const long LingerMicros = 10_000_000;
 
-    /// <summary>The most held at once (a lobby has four seats; goodbyes come from sessions the host had).</summary>
+    /// <summary>The most held at once (a lobby has five seats, a board at most ten; goodbyes come from sessions the host had).</summary>
     public const int MaxMembers = 16;
 
     private readonly Dictionary<ulong, long> _since = new();

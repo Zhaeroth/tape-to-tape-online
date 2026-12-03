@@ -91,7 +91,7 @@ public sealed class LobbyBoardBuilder
     private readonly List<LobbyBoardSeat> _build = new(LobbyState.MaxSeats);
 
     /// <summary>Creates a builder for a lobby of <paramref name="capacity"/> seats (clamped to 1 to <see cref="LobbyState.MaxSeats"/>), this PC on seat 0.</summary>
-    public LobbyBoardBuilder(ulong hostId, int capacity = LobbyState.TunedSeats)
+    public LobbyBoardBuilder(ulong hostId, int capacity = LobbyState.LobbySize)
     {
         Capacity = Math.Clamp(capacity, 1, LobbyState.MaxSeats);
         HostId = hostId;

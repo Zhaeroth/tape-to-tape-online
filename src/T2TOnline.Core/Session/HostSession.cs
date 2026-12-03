@@ -250,9 +250,9 @@ public sealed class HostSession
     /// <summary>Creates a host session.</summary>
     /// <param name="identity">The host's versions.</param>
     /// <param name="transport">Where messages go.</param>
-    /// <param name="maxFriends">Most friends at once (the couch game has four players).</param>
+    /// <param name="maxFriends">Most friends at once: the lobby's seats less the host's (<see cref="T2TOnline.Core.Lobby.LobbyState.LobbySize"/>, D151).</param>
     /// <param name="hostingSession">This hosting session's id (<see cref="HostingSession"/>); 0 makes a new one.</param>
-    public HostSession(SessionIdentity identity, ISessionTransport transport, int maxFriends = 3, ulong hostingSession = 0)
+    public HostSession(SessionIdentity identity, ISessionTransport transport, int maxFriends = T2TOnline.Core.Lobby.LobbyState.LobbySize - 1, ulong hostingSession = 0)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(transport);

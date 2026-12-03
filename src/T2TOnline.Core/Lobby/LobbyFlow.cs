@@ -91,13 +91,16 @@ public enum LobbyEvent
 
     // Host: the lobby's buttons.
 
-    /// <summary>Start, past the prompt for whoever isn't here (or with everyone here).</summary>
+    /// <summary>Start, past the prompt for whoever isn't here or ready (or with everyone here and ready).</summary>
     StartPressed,
 
     /// <summary>Start's prompt answered Wait: it starts by itself when <see cref="EveryoneHere"/> comes.</summary>
     WaitPressed,
 
-    /// <summary>Everyone seated is here. Level-triggered: raise it whenever that's so; it matters only while waiting.</summary>
+    /// <summary>
+    /// Everyone seated is here and every friend is ready (<see cref="LobbyPeople.FirstHoldingStart"/> is null, D153). Level-triggered:
+    /// raise it whenever that's so; it matters only while waiting. Nothing about readiness stops a countdown: only the host's B does (D93).
+    /// </summary>
     EveryoneHere,
 
     /// <summary>B during the countdown or the wait.</summary>
@@ -417,7 +420,7 @@ public sealed class LobbyFlow
     /// <summary>Friend: what <see cref="LobbyEffect.SendMember"/> sends (<c>FriendSession.SendMember</c>), with the ready mark the session keeps.</summary>
     public LobbyMemberMessage Member(bool ready) => new(ready, MemberStage, AckedEpoch);
 
-    /// <summary>Host: Start was answered Wait: it starts by itself when <see cref="LobbyEvent.EveryoneHere"/> comes, or B cancels.</summary>
+    /// <summary>Host: Start was answered Wait: it starts by itself when <see cref="LobbyEvent.EveryoneHere"/> comes (everyone here and ready), or B cancels.</summary>
     public bool IsWaitingForEveryone { get; private set; }
 
     /// <summary>Host: how long the last wait lasted before its Start, for the log (<c>Lobby: start: P#a1b2c3 not here, waited 4 s</c>); 0 if there was none.</summary>

@@ -64,7 +64,7 @@ public enum SessionVerdict
 /// One pass is <see cref="BeginPass"/>, a <see cref="Judge"/> for every lobby member, every removed peer and every peer
 /// <see cref="CopyPending"/> lists, then <see cref="EndPass"/>, which forgets the peers not judged in it (left the lobby and
 /// nothing waiting to close). At most <see cref="MaxPeers"/> peers are held; one more isn't held, and is accepted while in the
-/// lobby (the rule as it was), which a lobby of four can't reach. Pure logic; not thread-safe (one game thread).
+/// lobby (the rule as it was), which a lobby of five can't reach. Pure logic; not thread-safe (one game thread).
 /// </para>
 /// </remarks>
 public sealed class SessionAdmission
@@ -92,7 +92,7 @@ public sealed class SessionAdmission
     /// </summary>
     public const long ReopenAfterMicros = 10_000_000;
 
-    /// <summary>The most peers held (four lobby seats, the peers the host removed, and refusals waiting to close).</summary>
+    /// <summary>The most peers held (the lobby's five seats, the peers the host removed, and refusals waiting to close).</summary>
     public const int MaxPeers = 32;
 
     private const long Never = long.MinValue;
@@ -158,7 +158,7 @@ public sealed class SessionAdmission
             held = Hold(peer, nowMicros);
             if (held == null)
             {
-                // Past the limit (a lobby of four can't get here): the rule as it was, for this one.
+                // Past the limit (a lobby of five can't get here): the rule as it was, for this one.
                 return inLobby && standing != PeerStanding.Joined ? SessionVerdict.Accept : SessionVerdict.Leave;
             }
         }
