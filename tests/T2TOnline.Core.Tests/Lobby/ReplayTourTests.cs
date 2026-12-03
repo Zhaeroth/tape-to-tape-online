@@ -28,14 +28,15 @@ public class ReplayTourTests
     [Theory]
     [InlineData("replay")]
     [InlineData(" Replay ")]
-    public void Run_txt_picks_the_replay_tour_with_its_eight_minutes_and_no_keys(string line)
+    public void Run_txt_picks_the_replay_tour_with_its_eight_minutes_and_its_chosen_recordings_keys(string line)
     {
         Assert.True(UiCheckRequest.TryParse(line, UiCheckPlan.Tours, out UiCheckRequest? request, out string problem), problem);
         Assert.Same(ReplayTour.Steps, request!.Tour.Steps);
         Assert.Equal(TimeSpan.FromMinutes(8), request.Tour.Limit);
-        Assert.Empty(request.Tour.TakesKeys);
+        Assert.Equal(new[] { ReplayFileTour.FileKey, ReplayFileTour.PeopleKey }, request.Tour.TakesKeys.Select(k => k.Name));
+        Assert.Same(ReplayTour.Steps, UiCheckPlan.StepsFor(request));
         Assert.False(UiCheckRequest.TryParse("replay seed=3", UiCheckPlan.Tours, out _, out problem));
-        Assert.Contains("takes no arguments", problem, StringComparison.Ordinal);
+        Assert.Contains("takes no key \"seed\"", problem, StringComparison.Ordinal);
     }
 
     [Fact]

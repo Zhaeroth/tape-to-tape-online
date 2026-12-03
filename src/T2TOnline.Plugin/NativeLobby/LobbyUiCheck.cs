@@ -240,6 +240,10 @@ internal static partial class LobbyUiCheck
         AddOfflineSteps();
         AddCampaignSteps();
         AddRejoinSteps(); // the screens tour's rejoin question (LobbyUiCheck.Rejoin.cs)
+        AddReadySteps(); // onepc's ready=on, drops=on, five=on (LobbyUiCheck.Ready.cs, .Drops.cs, .Five.cs)
+        AddReplayFileSteps(); // replay file= (LobbyUiCheck.ReplayFile.cs)
+        AddFriendScreensSteps(); // screens friend (LobbyUiCheck.FriendScreens.cs)
+        AddInviteFirstSteps(); // screens invite (LobbyUiCheck.InviteFirst.cs)
         _quitWhenDone = quit;
         _armedAt = FrameClock.Seconds;
         _phase = Phase.Armed;

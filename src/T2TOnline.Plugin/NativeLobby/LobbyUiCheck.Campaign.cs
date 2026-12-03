@@ -177,6 +177,12 @@ internal static partial class LobbyUiCheck
             StepNote(SeatLine(FriendSeat()));
             _cpFriendSeated = Check("the friend seated", () => FriendSeat().Stage == SeatStage.Here, "Here on the first free seat");
         }
+
+        // friends=2 or more: the virtual friends seated at the lobby, beside the one-PC friend (with late=on, the one-PC friend alone joins late).
+        foreach (Wait wait in SeatVirtualFriends("campaign: the lobby"))
+        {
+            yield return wait;
+        }
         for (int i = 0; i < 3 && session.Actions.Snapshot().Mode != LobbyMode.Campaign; i++)
         {
             foreach (Wait wait in Press("LB", PadButtons.LeftBumper, () => session.Actions.Snapshot().Mode == LobbyMode.Campaign, "Campaign"))
@@ -227,6 +233,11 @@ internal static partial class LobbyUiCheck
         }
 
         yield return Soft(() => session.Actions.Snapshot().StartAllowed, 8, "Start allowed");
+        foreach (Wait wait in ReadyEveryone("Start, New Run"))
+        {
+            yield return wait;
+        }
+
         foreach (Wait wait in Press("Start, New Run", PadButtons.Start, () => Flow().Host is LobbyHostState.Counting or LobbyHostState.Starting or LobbyHostState.GameFlow, "the countdown"))
         {
             yield return wait;
@@ -390,6 +401,11 @@ internal static partial class LobbyUiCheck
         }
 
         yield return Soft(() => session.Actions.Snapshot().StartAllowed, 10, "Start allowed");
+        foreach (Wait wait in ReadyEveryone("Start, Continue"))
+        {
+            yield return wait;
+        }
+
         foreach (Wait wait in Press("Start, Continue", PadButtons.Start, () => Flow().Host is LobbyHostState.Counting or LobbyHostState.Starting or LobbyHostState.GameFlow, "the countdown"))
         {
             yield return wait;
@@ -536,6 +552,7 @@ internal static partial class LobbyUiCheck
     private static IEnumerable<Wait> PlayMatch()
     {
         OnlineSession session = Sd();
+        long seatFrom = SessionLogLength();
         int number = Tally.Matches + 1;
         string type = Tally.Current?.Type ?? TourCampaignWalker.LastNodeType();
         ReadRun(out int act, out _);
@@ -603,6 +620,15 @@ internal static partial class LobbyUiCheck
         }
 
         yield return Soft(() => { Watch(); return DwellDone(playStarted) || _brawlLeaveOn; }, CampaignTour.DwellSeconds + 1, "the dwell"); // brawlend=game: no dwell
+
+        // The match's seat line (D151): every person home on a skater, nobody waiting; written by now (20 s in play).
+        if (!_brawlLeaveOn)
+        {
+            yield return SeatLineWait(seatFrom, 5);
+        }
+
+        int people = PeopleSeated(_cpFriendSeated);
+        JudgeSeatLine(string.Create(CultureInfo.InvariantCulture, $"campaign: match {number} ({type}), {people} people seated"), seatFrom, reading => TourSeatLine.CampaignProblem(reading, people), missingFails: !_brawlLeaveOn);
 
         // brawl=on: a fight of this match still on is waited out; one past its limit has the state it shares with later
         // matches ended, so no fight runs into the forced end (LobbyUiCheck.Brawl.cs).
@@ -2035,6 +2061,11 @@ internal static partial class LobbyUiCheck
     {
         OnlineSession session = Sd();
         yield return Soft(() => FriendSeat().Stage == SeatStage.Here, 10, "the friend Here");
+        foreach (Wait wait in ReadyEveryone("Start (a failed load)"))
+        {
+            yield return wait;
+        }
+
         session.TourFailNextLoad(true);
         try
         {

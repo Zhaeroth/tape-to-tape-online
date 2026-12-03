@@ -8,14 +8,18 @@ namespace T2TOnline.Core.Lobby;
 /// <summary>One key a tour takes in <c>run.txt</c> (<c>seed=3</c>, <c>record=on</c>): its name and the values it allows.</summary>
 public sealed record UiCheckKey
 {
-    private UiCheckKey(string name, string what, IReadOnlyList<string>? choices, int min, int max)
+    private UiCheckKey(string name, string what, IReadOnlyList<string>? choices, int min, int max, bool anyToken = false)
     {
         Name = name;
         What = what;
         Choices = choices;
         Min = min;
         Max = max;
+        AnyToken = anyToken;
     }
+
+    /// <summary>True for a key taking any value <see cref="UiCheckRequest"/> reads (a file's name, say): <see cref="Token"/>.</summary>
+    public bool AnyToken { get; }
 
     /// <summary>The key's name: lower-case letters, digits and '_', at most <see cref="UiCheckRequest.MaxKeyLength"/>.</summary>
     public string Name { get; }
@@ -55,10 +59,21 @@ public sealed record UiCheckKey
         return new UiCheckKey(name, what, null, min, max);
     }
 
+    /// <summary>
+    /// A key taking any value the request reads: letters, digits, '_', '.' and '-', up to <see cref="UiCheckRequest.MaxValueLength"/>
+    /// (the tour checks what it means: <c>replay file=</c>'s name).
+    /// </summary>
+    public static UiCheckKey Token(string name, string what) => new(name, what, null, 0, 0, anyToken: true);
+
     /// <summary>True when <paramref name="value"/> is one this key allows.</summary>
     public bool Allows(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
+        if (AnyToken)
+        {
+            return value.Length > 0;
+        }
+
         if (Choices != null)
         {
             foreach (string choice in Choices)
@@ -76,7 +91,8 @@ public sealed record UiCheckKey
     }
 
     /// <summary>What it allows, in words ("on or off", "0 to 999").</summary>
-    public string Allowed => Choices != null
+    public string Allowed => AnyToken ? "a name of letters, digits, '_', '.' or '-'"
+        : Choices != null
         ? string.Join(" or ", Choices)
         : string.Create(CultureInfo.InvariantCulture, $"{Min} to {Max}");
 }

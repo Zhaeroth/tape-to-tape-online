@@ -3280,6 +3280,14 @@ Tape2Tape.Hockey.UI.GameMenu::get_CurrentContext  # called only: which menu is o
 # players: PlayersManager._players, controlledSkater), the game state, the brawl HUD's bars and its EndBrawl, a forward's state,
 # health and flags.
 Tape2Tape.Hockey.UI.EventChoiceMenu::m_IsInstantiatingMenu  # read: the event screen still making its cards (no press then)
+# The five-player tours (NativeLobby/LobbyUiCheck.Five.cs, .CampaignKeys.cs' sides=on; developer only). Nothing patched. The
+# controller screen's count labels read ("5/6" with five on a side); the rules page's skater and period lists read and, for 4
+# skaters or the shortest period, set by the list's own SelectIndex with its selection event. Also used, listed above:
+# ControllerAssignmentMenu::m_GameSettings, ::m_IsInGameSettings, ::m_Players, GameSettingsUI::m_GameSettings,
+# BaseGameSettings::m_SkaterCount, ::m_PeriodDuration, CycleList::m_Items, ::m_CurIndex, ::m_ItemText, ::SelectIndex,
+# ::RefreshCurrentItem, GameManager::currentPeriod, TMP_Text::text.
+Tape2Tape.Hockey.UI.ControllerAssignmentMenu::m_HomePlayerCountLabels  # read: the home side's "N/6" (the check tours)
+Tape2Tape.Hockey.UI.ControllerAssignmentMenu::m_VisitorPlayerCountLabels  # read: the visitor side's "N/6" (the check tours)
 # The campaign walk's takeovers (NativeLobby/LobbyUiCheck.Takeover.cs; developer only). Nothing patched. The game's walker drives
 # only an event's cards; under the Nurse's procedure screen (the menu's m_IsTakenOver, set by its Choose) the tour pauses the
 # walk, drives the screen by the pad (A, the d-pad when an A moved nothing; only while its input is open) and steps the walk on

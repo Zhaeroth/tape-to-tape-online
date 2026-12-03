@@ -32,13 +32,18 @@ internal static partial class LobbyUiCheck
             yield return wait;
         }
 
-        // A friend arrives: the pop half way, the row re-centred, and the cursor stays on the Invite place.
+        // A friend arrives: the pop near its peak (the game's clip peaks 0.033 s in, the mod's keys the same), the row re-centred, and the
+        // cursor stays on the Invite place. The view takes the arrival at its next look (15 a second): the picture is 0.035 s after the
+        // card's pop began, not after the state changed.
         AbstractNavigable? before = Navigation().CurrentNavigable;
+        long popFrom = SessionLogLength();
+        int cards = LiveCardCount();
         Fake.SetState(FakeLobbyActions.Arrive(Fake.HostAlone(self), 9000000002, FakeLobbyActions.NameFriend));
-        yield return Seconds(0.09);
+        yield return Soft(() => LiveCardCount() > cards, 0.5, "the arrival's card");
+        yield return Seconds(PopPeakSeconds);
         ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(_folder, "lobby_arrival_pop_mid.png")); // no dump: its time would pass the pop
         yield return Seconds(0.4);
-        StepNote($"an arrival: the cursor was on {ObjectName(before)}, is on {ObjectName(Navigation().CurrentNavigable)}");
+        StepNote($"an arrival: the cursor was on {ObjectName(before)}, is on {ObjectName(Navigation().CurrentNavigable)}; the picture 0.035 s into the pop, near its peak; {PopWay(popFrom)}");
         if (before?.Pointer != Navigation().CurrentNavigable?.Pointer)
         {
             Problem("an arrival moved the cursor");

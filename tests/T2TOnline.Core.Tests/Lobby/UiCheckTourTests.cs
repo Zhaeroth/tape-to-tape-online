@@ -67,13 +67,14 @@ public class UiCheckTourTests
     [Fact]
     public void Only_the_offline_start_the_campaign_tours_and_the_keyed_walks_take_arguments()
     {
-        string[] keyed = { "padwalk", "selfdrive", "onepc" };
+        string[] keyed = { "padwalk", "selfdrive", "onepc", "replay" };
         Assert.All(UiCheckPlan.Tours.Where(t => t.Name != OfflineStart.TourName && CampaignTour.KindOf(t.Name) == null && !keyed.Contains(t.Name)), t => Assert.Empty(t.TakesKeys));
         Assert.Equal(new[] { OfflineStart.ReasonKey, OfflineStart.LanguagesKey }, UiCheckRequest.Find(UiCheckPlan.Tours, OfflineStart.TourName)!.TakesKeys.Select(k => k.Name));
         Assert.All(UiCheckPlan.Tours.Where(t => CampaignTour.KindOf(t.Name) != null), t => Assert.Equal(new[] { "seed", "record", "kbhost", "events", "late", "sides", "brawl", "brawlend", "friends", "lag", "jitter", "loss" }, t.TakesKeys.Select(k => k.Name)));
         Assert.Equal(new[] { "endonline" }, UiCheckRequest.Find(UiCheckPlan.Tours, "padwalk")!.TakesKeys.Select(k => k.Name));
         Assert.Equal(new[] { "team", "friends", "lag", "jitter", "loss" }, UiCheckRequest.Find(UiCheckPlan.Tours, "selfdrive")!.TakesKeys.Select(k => k.Name));
-        Assert.Equal(new[] { "dc", "friends", "lag", "jitter", "loss" }, UiCheckRequest.Find(UiCheckPlan.Tours, "onepc")!.TakesKeys.Select(k => k.Name));
+        Assert.Equal(new[] { "dc", "ready", "drops", "five", "record", "period", "friends", "lag", "jitter", "loss" }, UiCheckRequest.Find(UiCheckPlan.Tours, "onepc")!.TakesKeys.Select(k => k.Name));
+        Assert.Equal(new[] { "file", "people" }, UiCheckRequest.Find(UiCheckPlan.Tours, "replay")!.TakesKeys.Select(k => k.Name));
         Assert.False(UiCheckRequest.TryParse("kbwalk x=1", UiCheckPlan.Tours, out _, out string problem));
         Assert.Equal("the tour \"kbwalk\" takes no arguments (x)", problem);
         Assert.False(UiCheckRequest.TryParse("selfdrive x=1", UiCheckPlan.Tours, out _, out problem));

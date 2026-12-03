@@ -27,6 +27,9 @@ internal static partial class LobbyUiCheck
 {
     private const double MatchSeconds = 8;
 
+    // Where the session log stood at the Quick Game's start: its seat line comes after.
+    private static long _sdSeatFrom;
+
     /// <summary>The session, for the self-driving tour. Set once by the runtime.</summary>
     public static OnlineSession? Session { get; set; }
 
@@ -276,6 +279,11 @@ internal static partial class LobbyUiCheck
 
         actions.SetMode(LobbyMode.QuickGame);
         yield return Seconds(0.5);
+        foreach (Wait wait in SeatVirtualFriends("selfdrive: the lobby")) // friends=N: all virtual (no one-PC friend in this tour)
+        {
+            yield return wait;
+        }
+
         yield return Until(() => actions.Snapshot().StartAllowed, 15, "Start allowed");
         LobbyState state = actions.Snapshot();
         StepNote($"the board: role {state.Role}, phase {state.Phase}, epoch {state.Epoch}, mode {state.Mode}, save {state.Save}, seats {state.Seats.Count}, host seat {(state.HostSeat is { } hostSeat ? LogNames.TextShape(hostSeat.Name) : "none")}, players {state.Players}, start allowed {state.StartAllowed} ({state.WhyNot})");
@@ -365,6 +373,15 @@ internal static partial class LobbyUiCheck
     {
         OnlineSession session = Sd();
         ILobbyActions actions = session.Actions;
+        if (VirtualCount() > 0)
+        {
+            foreach (Wait wait in ReadyEveryone("Start"))
+            {
+                yield return wait;
+            }
+        }
+
+        _sdSeatFrom = SessionLogLength();
         actions.Start(newRun: false, anyway: false);
         yield return Until(() => Flow().Host == LobbyHostState.Counting, 2, "the countdown");
         yield return Seconds(1);
@@ -413,6 +430,13 @@ internal static partial class LobbyUiCheck
         yield return Until(() => Flow().Host == LobbyHostState.InGame, 30, "the scene left the title");
         yield return Until(() => HudModel.GameManagerInstance() != null && !MatchSetup.Loading, 45, "the match loaded");
         yield return Seconds(MatchSeconds);
+        if (VirtualCount() > 0)
+        {
+            // friends=N: the match's seat line (D151); the friends sit in the middle of the controller screen the step leaves forward.
+            yield return SeatLineWait(_sdSeatFrom, OnePcTour.SeatLineSeconds);
+            JudgeSeatLine("selfdrive: the Quick Game's seat line", _sdSeatFrom, TourSeatLine.QuickProblem);
+        }
+
         LobbyState state = session.Actions.Snapshot();
         StepNote($"in the match: flow {Flow().Host}, phase {state.Phase}, shell open {LobbyShell.IsOpen}, scene {WorldMap.SceneName}, ended {HudModel.GameManagerInstance()?.isGameEnded}");
         if (state.Phase != LobbyPhase.Playing)

@@ -96,7 +96,7 @@ public class TourKeysTests
     [InlineData("selfdrive team=game", "\"team\" takes custom or last, not \"game\"")]
     [InlineData("selfdrive endonline=on", "the tour \"selfdrive\" takes no key \"endonline\" (it takes team, friends, lag, jitter, loss)")]
     [InlineData("onepc dc=yes", "\"dc\" takes on or off, not \"yes\"")]
-    [InlineData("onepc team=custom", "the tour \"onepc\" takes no key \"team\" (it takes dc, friends, lag, jitter, loss)")]
+    [InlineData("onepc team=custom", "the tour \"onepc\" takes no key \"team\" (it takes dc, ready, drops, five, record, period, friends, lag, jitter, loss)")]
     [InlineData("kbwalk endonline=on", "the tour \"kbwalk\" takes no arguments (endonline)")]
     [InlineData("screens dc=on", "the tour \"screens\" takes no arguments (dc)")]
     [InlineData("campaign act1 team=custom", "the tour \"campaign act1\" takes no key \"team\"")]

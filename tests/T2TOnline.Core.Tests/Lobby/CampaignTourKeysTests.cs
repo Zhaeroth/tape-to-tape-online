@@ -110,7 +110,7 @@ public class CampaignTourKeysTests
     [InlineData("campaign act1 events=yes", "\"events\" takes on or off, not \"yes\"")]
     [InlineData("campaign act1 late=1", "\"late\" takes on or off, not \"1\"")]
     [InlineData("padwalk brawl=on", "the tour \"padwalk\" takes no key \"brawl\" (it takes endonline)")]
-    [InlineData("onepc sides=on", "the tour \"onepc\" takes no key \"sides\" (it takes dc, friends, lag, jitter, loss)")]
+    [InlineData("onepc sides=on", "the tour \"onepc\" takes no key \"sides\" (it takes dc, ready, drops, five, record, period, friends, lag, jitter, loss)")]
     [InlineData("kbwalk late=on", "the tour \"kbwalk\" takes no arguments (late)")]
     public void A_new_key_with_another_value_or_on_another_tour_is_refused(string line, string why)
     {

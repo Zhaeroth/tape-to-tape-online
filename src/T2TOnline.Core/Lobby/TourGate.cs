@@ -200,12 +200,17 @@ public static class TourStarts
         Add(TourPlace.Lobby, false, "op_arrive", "op_board", "op_close_prompt", "op_start", "op_match", "op_drop", "op_failload", "op_kick");
         Add(TourPlace.Lobby, false, UiCheckPlan.DirectConnectionsStep); // dc=on: from the lobby with the friend in, back to it
         Add(TourPlace.Lobby, false, UiCheckPlan.VirtualFriendsStep); // friends=2 or more: from the lobby with the friend in, back to it
+        Add(TourPlace.Lobby, false, OnePcTour.ReadyStep, OnePcTour.DropsStep); // ready=on, drops=on: from the lobby, back to it
+        Add(TourPlace.Lobby, false, OnePcTour.FiveStep, OnePcTour.FourStep); // five=on: a Quick Game from the lobby, back to it
         Add(TourPlace.Lobby, true, "op_close");
 
         // replay: Play Now from the title, a match, back at the title for F2 (a call, from any of its groups).
         Add(TitleStart, false, "rp_playnow");
         Add(TourPlace.Title, false, "rp_rehearsal", "rp_campaign");
         Add(TourPlace.Match, false, "rp_record", "rp_playback", "rp_quit");
+        Add(TourPlace.Title, false, ReplayFileTour.FileStep); // file=: F2 on a chosen recording, from the title's groups (a call)
+        Add(TourPlace.Title, false, UiCheckPlan.FriendScreensStep); // screens friend: a friend's own screens over the title
+        Add(TourPlace.Title, false, UiCheckPlan.InviteFirstStep); // screens invite: the lobby on the fake session, from the title
 
         // offline: the title's screens with online off (a notice or prompt may be up at its start).
         Add(TourPlace.Home, false, "off_state", "off_settings", "off_report", "off_backups", "off_offer", "off_notice");

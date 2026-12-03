@@ -993,6 +993,21 @@ internal static partial class LobbyUiCheck
         }
 
         yield return Soft(() => Flow().Host == LobbyHostState.GameFlow, 8, "the game's flow");
+        if (VirtualCount() > 0)
+        {
+            // The moment the game adds the friends' players: whether its own "player connected" pop-up shows.
+            foreach (Wait wait in Snap("players_added", 0))
+            {
+                yield return wait;
+            }
+
+            yield return Seconds(0.7);
+            foreach (Wait wait in Snap("players_added_2", 0))
+            {
+                yield return wait;
+            }
+        }
+
         yield return Soft(() => Top()?.TryCast<ControllerAssignmentMenu>() != null, 8, "the game's controller screen");
         Check("after the countdown", () => Flow().Host == LobbyHostState.GameFlow && Top()?.TryCast<ControllerAssignmentMenu>() != null && LobbyShell.IsShown && LobbyShell.HandingOver && !Title().m_IsExiting, "the game's controller screen, the shell under it, the title not leaving");
         yield return Seconds(1.2);

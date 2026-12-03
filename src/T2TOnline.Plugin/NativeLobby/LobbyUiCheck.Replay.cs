@@ -55,7 +55,7 @@ internal static partial class LobbyUiCheck
     public static string? TourStreamsFolder => Running && _folder.Length > 0 ? _folder : null;
 
     /// <summary>Whether the replay tour is the one running: its steps share a match.</summary>
-    private static bool Replaying => ReferenceEquals(_tour, ReplayTour.Steps);
+    private static bool Replaying => ReferenceEquals(_tour, ReplayTour.Steps) || ReferenceEquals(_tour, ReplayFileTour.Steps);
 
     private static void AddReplaySteps()
     {

@@ -189,6 +189,7 @@ internal static partial class LobbyUiCheck
             ? string.Create(CultureInfo.InvariantCulture, $"{FrameClock.Seconds - _settingsClosedAt:0.0} s after Settings closed")
             : "no End Online Game before it";
         StepNote($"{when}: the title's run file {SlotText(RunSync.Instance?.RunFileSlot ?? -1)}, reloading {Title().m_IsRefreshingCampaignState}");
+        long writesBefore = TourHolds.Counts.Writes; // the save guard's refusals: New Run's answers must not grow them by a run's replacement
         foreach (Wait wait in MainTo("Campaign"))
         {
             yield return wait;
@@ -334,6 +335,7 @@ internal static partial class LobbyUiCheck
         }
 
         Check("back on Main", () => OnMain() && !Title().m_IsStartingRun, "Main, no run started");
+        StepNote(string.Create(CultureInfo.InvariantCulture, $"the save guard's refused writes: {writesBefore} before New Run, {TourHolds.Counts.Writes} after (the run files themselves are compared at the tour's end)"));
     }
 
     /// <summary>The title's Campaign group, nothing over it.</summary>

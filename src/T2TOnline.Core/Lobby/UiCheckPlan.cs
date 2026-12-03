@@ -150,11 +150,11 @@ public static class UiCheckPlan
         new UiCheckStep("pw_start", "Press-to-start by the pad's first press: the game's own join, the pad the controlling player, the main group", Needs: UiCheckNeeds.PlayersSettings),
         new UiCheckStep("pw_group", "Down, down to Online; A: the Online group, focus by the rule; B: back on Online; again", Needs: UiCheckNeeds.PlayersSettings),
         new UiCheckStep("pw_join", "Join Lobby by A: the real Join list; B: back on Join Lobby", Needs: UiCheckNeeds.PlayersSettings),
-        new UiCheckStep("pw_host", "Host Lobby by A: a real session, the lobby, the cursor on the first empty seat", Needs: UiCheckNeeds.PlayersSettings),
+        new UiCheckStep("pw_host", "Host Lobby by A: a real session, the lobby, the cursor on the Invite place", Needs: UiCheckNeeds.PlayersSettings),
         new UiCheckStep("pw_moves", "All four directions through the seats, the column and both ends: the table's neighbours, no wrap", Needs: UiCheckNeeds.PlayersSettings),
         new UiCheckStep("pw_tabs", "RB and LB once each: the mode changes once per tap, the save row goes and comes, a cursor on it is put right", Needs: UiCheckNeeds.PlayersSettings),
         new UiCheckStep("pw_selectors", "Left and right on the mode and slot selectors: each press one change, the player's slot back", Needs: UiCheckNeeds.PlayersSettings),
-        new UiCheckStep("pw_invite", "A on an empty seat: the friends list; down and up; B back on that seat. Y: the list; B", Needs: UiCheckNeeds.PlayersSettings),
+        new UiCheckStep("pw_invite", "A on the Invite place: the friends list; down and up; B back on it. Y on the bar: the list; B", Needs: UiCheckNeeds.PlayersSettings),
         new UiCheckStep("pw_hold", "A direction held past the game's repeat, on the D-pad and the stick: the repeat's timing, the ends hold, nothing opens", Needs: UiCheckNeeds.PlayersSettings),
         new UiCheckStep("pw_count", "Start: the countdown; Y and the bumpers do nothing; B cancels, the cursor on Start; A on Start the same", Needs: UiCheckNeeds.PlayersSettings),
         new UiCheckStep("pw_backout", "Start again: the game's controller screen; B as a person would: the lobby alive, the cursor on Start", Needs: UiCheckNeeds.PlayersSettings),
@@ -240,6 +240,42 @@ public static class UiCheckPlan
         ScrBackups,
         new UiCheckStep("scr_sizes", "The screens at each shape, English and German", UiCheckStepKind.Window),
         ScrLobbyShapes,
+        new UiCheckStep("finish", "Everything back; the files compared", UiCheckStepKind.Finish),
+    };
+
+    /// <summary>The tour of a friend's own screens: <c>screens friend</c>.</summary>
+    public const string ScreensFriendName = "screens friend";
+
+    /// <summary><c>screens friend</c>'s step: a friend's own screens from made-up state.</summary>
+    public const string FriendScreensStep = "scr_friend";
+
+    /// <summary>
+    /// A friend's own screens from made-up state (no session): the follow question (D121), the two notes as the game's toast (D142),
+    /// the text panel from the game's parts and its fallback (D43), the joined-run and reconnecting toasts; each in all 15 languages,
+    /// then at every shape. Its one step changes the language and the window and puts both back itself.
+    /// </summary>
+    public static IReadOnlyList<UiCheckStep> ScreensFriend { get; } = new[]
+    {
+        new UiCheckStep("title", "The title with the Online row"),
+        new UiCheckStep(FriendScreensStep, "A friend's own screens on made-up state: the follow question, the host-in-Settings and no-new-unlocks notes, the text panel (the game's parts, then its fallback), the joined-run and reconnecting toasts; each in all 15 languages with its words read back where the game shows them, then at each shape", UiCheckStepKind.Language),
+        new UiCheckStep("finish", "Everything back; the files compared", UiCheckStepKind.Finish),
+    };
+
+    /// <summary>The tour of the lobby's first arrival under the invite list: <c>screens invite</c>.</summary>
+    public const string ScreensInviteName = "screens invite";
+
+    /// <summary><c>screens invite</c>'s step: the host's first invite from the list, then an arrival with the board shown.</summary>
+    public const string InviteFirstStep = "scr_invite_first";
+
+    /// <summary>
+    /// The lobby's first arrival pop of a launch made under the invite list (fake session, no Steam invite): the first invite sent from the
+    /// list with the board hidden under it and the invited friend's card made there, the list closed, a friend arriving with the board shown.
+    /// Its own tour, so the pop's once-a-launch line is this scene's.
+    /// </summary>
+    public static IReadOnlyList<UiCheckStep> ScreensInvite { get; } = new[]
+    {
+        new UiCheckStep("title", "The title with the Online row"),
+        new UiCheckStep(InviteFirstStep, "The host alone; the invite list at once; the first invite sent from it, the invited friend's card made under it; the list closed; a friend arriving with the board shown, pictured near the pop's peak; the pop's way read from the log"),
         new UiCheckStep("finish", "Everything back; the files compared", UiCheckStepKind.Finish),
     };
 
@@ -337,11 +373,11 @@ public static class UiCheckPlan
         UiCheckKey.Choice(TeamKey, "custom: the Quick Game on this PC's first custom team, and no typed name of it in the session log (last by default: the tour runs as before)", CustomTeam, "last"),
     }, VirtualFriendKeys);
 
-    /// <summary>The keys <c>onepc</c> takes.</summary>
-    public static IReadOnlyList<UiCheckKey> OnePcKeys { get; } = With(new[]
+    /// <summary>The keys <c>onepc</c> takes: Direct Connections, the five-player steps' (<see cref="OnePcTour.Keys"/>), the virtual friends'.</summary>
+    public static IReadOnlyList<UiCheckKey> OnePcKeys { get; } = With(With(new[]
     {
         UiCheckKey.Choice(DirectConnectionsKey, "adds Direct Connections pressed with the friend in: refused, the game's notice (off by default: the tour runs as before)", "on", "off"),
-    }, VirtualFriendKeys);
+    }, OnePcTour.Keys), VirtualFriendKeys);
 
     /// <summary>The keys the campaign tours take: their own (<see cref="CampaignTour.Keys"/>), then the virtual friends'.</summary>
     public static IReadOnlyList<UiCheckKey> CampaignKeys { get; } = With(CampaignTour.Keys, VirtualFriendKeys);
@@ -387,11 +423,14 @@ public static class UiCheckPlan
             : null;
     }
 
-    /// <summary><c>onepc</c>'s check of its keys together: the virtual friends' (<see cref="VirtualFriendKeysProblem"/>), and <c>dc=on</c> only with the one friend its step counts.</summary>
+    /// <summary>
+    /// <c>onepc</c>'s check of its keys together: the virtual friends' (<see cref="VirtualFriendKeysProblem"/>), the five-player steps'
+    /// (<see cref="OnePcTour.KeysProblem"/>), and <c>dc=on</c> only with the one friend its step counts.
+    /// </summary>
     public static string? OnePcKeysCheck(IReadOnlyList<KeyValuePair<string, string>> arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
-        if (VirtualFriendKeysProblem(arguments, onePcFriend: true) is { } problem)
+        if ((VirtualFriendKeysProblem(arguments, onePcFriend: true) ?? OnePcTour.KeysProblem(arguments, NumberIn(arguments, FriendsKey))) is { } problem)
         {
             return problem;
         }
@@ -463,7 +502,14 @@ public static class UiCheckPlan
         "op_drop", "op_failload", "op_kick");
 
     /// <summary>Every plan a key makes (the plans of <see cref="Tours"/> are the plans without their keys).</summary>
-    public static IReadOnlyList<IReadOnlyList<UiCheckStep>> KeyedPlans { get; } = new[] { PadWalkWithEndOnline, SelfDriveWithCustomTeam, OnePcWithDirectConnections, OnePcWithVirtualFriends, OfflineStart.StepsWithLanguages };
+    public static IReadOnlyList<IReadOnlyList<UiCheckStep>> KeyedPlans { get; } = Plans(new[] { PadWalkWithEndOnline, SelfDriveWithCustomTeam, OnePcWithDirectConnections, OfflineStart.StepsWithLanguages, ReplayFileTour.Steps }, OnePcTour.AllPlans);
+
+    private static IReadOnlyList<UiCheckStep>[] Plans(IReadOnlyList<UiCheckStep>[] first, IReadOnlyList<IReadOnlyList<UiCheckStep>> then)
+    {
+        var plans = new List<IReadOnlyList<UiCheckStep>>(first);
+        plans.AddRange(then);
+        return plans.ToArray();
+    }
 
     /// <summary>True when <paramref name="steps"/> is <see cref="SelfDrive"/> or its keyed plan.</summary>
     public static bool IsSelfDrivePlan(IReadOnlyList<UiCheckStep> steps) => ReferenceEquals(steps, SelfDrive) || ReferenceEquals(steps, SelfDriveWithCustomTeam);
@@ -471,7 +517,7 @@ public static class UiCheckPlan
     /// <summary>True when <paramref name="steps"/> is a walk by a virtual pad or keyboard on the real session (<c>padwalk</c>, <c>onepc</c>, <c>kbwalk</c>), keyed or not.</summary>
     public static bool IsWalkPlan(IReadOnlyList<UiCheckStep> steps) =>
         ReferenceEquals(steps, PadWalk) || ReferenceEquals(steps, PadWalkWithEndOnline) || ReferenceEquals(steps, OnePc) || ReferenceEquals(steps, OnePcWithDirectConnections)
-        || ReferenceEquals(steps, OnePcWithVirtualFriends) || ReferenceEquals(steps, KbWalk);
+        || OnePcTour.ExtrasOfPlan(steps) != null || ReferenceEquals(steps, KbWalk);
 
     /// <summary>
     /// The steps <paramref name="request"/>'s tour runs: <c>padwalk</c>, <c>selfdrive</c> and <c>onepc</c> with the steps their keys add,
@@ -484,7 +530,8 @@ public static class UiCheckPlan
         return ReferenceEquals(steps, PadWalk) && IsOn(request, EndOnlineKey) ? PadWalkWithEndOnline
             : ReferenceEquals(steps, SelfDrive) && string.Equals(request.Value(TeamKey), CustomTeam, StringComparison.Ordinal) ? SelfDriveWithCustomTeam
             : ReferenceEquals(steps, OnePc) && IsOn(request, DirectConnectionsKey) ? OnePcWithDirectConnections
-            : ReferenceEquals(steps, OnePc) && VirtualFriendsIn(request) > 0 ? OnePcWithVirtualFriends
+            : ReferenceEquals(steps, OnePc) && VirtualFriendsIn(request) > 0 ? OnePcTour.StepsWith(OnePcTour.ExtrasOf(request.Arguments))
+            : ReferenceEquals(steps, ReplayTour.Steps) && request.Value(ReplayFileTour.FileKey) != null ? ReplayFileTour.Steps
             : OfflineStart.AddsLanguages(request) ? OfflineStart.StepsWithLanguages
             : CampaignTour.StepsFor(request);
     }
@@ -498,7 +545,7 @@ public static class UiCheckPlan
             : ReferenceEquals(steps, OnePcWithDirectConnections) ? string.Create(CultureInfo.InvariantCulture, $"onepc: the plan has {steps.Count} steps, {DirectConnectionsStep} after op_board ({DirectConnectionsKey}=on)")
             : ReferenceEquals(steps, OnePcWithVirtualFriends) ? string.Create(CultureInfo.InvariantCulture, $"onepc: the plan has {steps.Count} steps, {VirtualFriendsStep} after op_board, without op_drop, op_failload and op_kick ({FriendsKey}=2 or more)")
             : ReferenceEquals(steps, OfflineStart.StepsWithLanguages) ? string.Create(CultureInfo.InvariantCulture, $"offline: the plan has {steps.Count} steps, {OfflineStart.LanguagesStep} after off_notice ({OfflineStart.LanguagesKey}=on)")
-            : null;
+            : OnePcTour.PlanLine(steps);
     }
 
     private static bool IsOn(UiCheckRequest request, string key) => string.Equals(request.Value(key), "on", StringComparison.Ordinal);
@@ -554,7 +601,9 @@ public static class UiCheckPlan
     /// Every tour <c>run.txt</c> can name (<see cref="UiCheckRequest.TryParse"/>), each with its time limit and the keys it takes: <c>all</c> the whole tour (also
     /// a blank line, and Ctrl+F12), <c>screens</c> a look round the screens on the fake session, <c>screens en</c> the same in English alone, <c>screens quick</c>
     /// that at one shape, <c>selfdrive</c> the session's flow driven through its actions, <c>padwalk</c> the same screens pressed by a pad alone, <c>kbwalk</c>
-    /// the new screens by a keyboard and the mouse, <c>onepc</c> a friend really in a seat, <c>replay</c> a friend's match drawn on one PC, the offline start's
+    /// the new screens by a keyboard and the mouse, <c>onepc</c> a friend really in a seat (with <c>friends=</c>, <c>ready=on</c>, <c>drops=on</c>, <c>five=on</c>,
+    /// <c>record=on</c> and <c>period=short</c>: five players on one PC, <see cref="OnePcTour"/>), <c>replay</c> a friend's match drawn on one PC (<c>file=</c>
+    /// and <c>people=</c>: a chosen recording, <see cref="ReplayFileTour"/>), <c>screens friend</c> a friend's own screens, <c>screens invite</c> the lobby's first arrival under the invite list, the offline start's
     /// walk (<see cref="OfflineStart"/>), <c>campaign act1</c> and <c>campaign full</c> a hosted co-op run. A tour not here is refused. To add one: its steps,
     /// then a row here with its limit and keys. A key that adds steps makes a plan of its own (<see cref="KeyedPlans"/>, <see cref="StepsFor"/>); the
     /// plan here is always the tour without it. Declared after the step lists: static initializers run in the file's order.
@@ -569,7 +618,9 @@ public static class UiCheckPlan
         new UiCheckTour("padwalk", "The screens pressed by a pad alone: the title, the lobby, Settings > Online, the Backups screen, the problem report, a match", PadWalk, TimeSpan.FromMinutes(10), PadWalkKeys),
         new UiCheckTour("kbwalk", "The new screens and the lobby by a keyboard's keys, and by the mouse in the game's own mouse mode", KbWalk, TimeSpan.FromMinutes(6)),
         new UiCheckTour("onepc", "A friend really in a seat: this game over Steam's loopback", OnePc, DefaultLimit, OnePcKeys, OnePcKeysCheck),
-        new UiCheckTour(ReplayTour.Name, "A friend's match drawing on one PC: a Play Now match recorded (F3), played back in place (F4), loaded fresh and played (F2)", ReplayTour.Steps, ReplayTour.Limit),
+        new UiCheckTour(ReplayTour.Name, "A friend's match drawing on one PC: a Play Now match recorded (F3), played back in place (F4), loaded fresh and played (F2); with file=, F2 on a chosen recording", ReplayTour.Steps, ReplayTour.Limit, ReplayFileTour.Keys, ReplayFileTour.KeysCheck),
+        new UiCheckTour(ScreensInviteName, "The lobby's first arrival of a launch under the invite list, then one with the board shown (fake session)", ScreensInvite, TimeSpan.FromMinutes(3)),
+        new UiCheckTour(ScreensFriendName, "A friend's own screens from made-up state: the follow question, the two notes, the text panel, the toasts; in all 15 languages and at every shape", ScreensFriend, TimeSpan.FromMinutes(15)),
         OfflineStart.Tour,
         new UiCheckTour(CampaignTour.Act1Name, "A hosted co-op run through act 1 by the game's own walker, the one-PC friend seated; Continue once, a drop, a concede", CampaignTour.Steps, CampaignTour.Act1Limit, CampaignKeys, CampaignKeysCheck),
         new UiCheckTour(CampaignTour.FullName, "A hosted co-op run to its end by the game's own walker, the one-PC friend seated; Continue once, a drop", CampaignTour.Steps, CampaignTour.FullLimit, CampaignKeys, CampaignKeysCheck),

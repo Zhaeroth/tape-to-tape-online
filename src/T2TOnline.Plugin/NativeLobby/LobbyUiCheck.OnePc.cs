@@ -116,12 +116,16 @@ internal static partial class LobbyUiCheck
             yield return wait;
         }
 
-        // Their hello goes: AcceptFriend, a virtual pad, the seat. The wait comes true by itself.
+        // Their hello goes: AcceptFriend, a virtual pad, the seat. Here but not ready, the wait holds (D153); their ready mark makes it come true by itself.
         session.TourLetHelloGo();
         yield return Soft(() => FriendSeat().Stage == SeatStage.Here, 10, "the friend Here");
         StepNote(SeatLine(FriendSeat()));
-        yield return Soft(() => Flow().Host == LobbyHostState.Counting, 3, "the countdown by itself");
-        Expect("the wait came true", () => Flow().Host == LobbyHostState.Counting && FriendSeat().Stage == SeatStage.Here, "the countdown by itself, the friend Here");
+        yield return Seconds(1.5); // a board publish or more: the wait would have counted down by now if a mark didn't count
+        Expect("the wait holds for a friend not ready", () => Flow().IsWaitingForEveryone && Flow().Host == LobbyHostState.Open && FriendSeat().Stage == SeatStage.Here && !FriendSeat().Ready,
+            "still waiting: the friend Here, not ready (D153)");
+        session.TourFriendReady(true);
+        yield return Soft(() => Flow().Host == LobbyHostState.Counting, 4, "the countdown by itself");
+        Expect("the wait came true", () => Flow().Host == LobbyHostState.Counting && FriendSeat().Stage == SeatStage.Here && FriendSeat().Ready, "the countdown by itself, the friend Here and ready");
         foreach (Wait wait in Press("B in the countdown", PadButtons.B, () => Flow().Host == LobbyHostState.Open && FocusIs(Row(LobbyFocusKind.StartRow)), "the lobby, the cursor on Start"))
         {
             yield return wait;
@@ -148,6 +152,8 @@ internal static partial class LobbyUiCheck
         }
 
         session.TourNotices = null;
+        session.TourFriendReady(false); // op_board shows the mark both ways from not ready
+        yield return Soft(() => !FriendSeat().Ready, 3, "the ready mark gone");
     }
 
     private static IEnumerable<Wait> StepOnePcBoard()
@@ -319,6 +325,11 @@ internal static partial class LobbyUiCheck
     private static IEnumerable<Wait> StepOnePcStart()
     {
         OnlineSession session = Sd();
+        foreach (Wait wait in ReadyEveryone("A on Start"))
+        {
+            yield return wait;
+        }
+
         foreach (Wait wait in MoveTo(Row(LobbyFocusKind.StartRow)))
         {
             yield return wait;
@@ -379,6 +390,13 @@ internal static partial class LobbyUiCheck
         }
     }
 
+    /// <summary>In a Quick Game the tour hosts: its seat line, read and judged (D151: nobody on a side waits while it has a skater free).</summary>
+    private static IEnumerable<Wait> QuickSeatLine(long from)
+    {
+        yield return SeatLineWait(from, OnePcTour.SeatLineSeconds);
+        JudgeSeatLine("the Quick Game's seat line", from, TourSeatLine.QuickProblem);
+    }
+
     /// <summary>With virtual friends in (friends=2 or more): each is home on its card again, as the one-PC friend is.</summary>
     private static IEnumerable<Wait> VirtualFriendsHome(string when)
     {
@@ -408,6 +426,12 @@ internal static partial class LobbyUiCheck
     private static IEnumerable<Wait> StepOnePcMatch()
     {
         OnlineSession session = Sd();
+        foreach (Wait wait in ReadyEveryone("Start"))
+        {
+            yield return wait;
+        }
+
+        long from = SessionLogLength();
         foreach (Wait wait in StartToController("Start", PadButtons.Start))
         {
             yield return wait;
@@ -418,7 +442,7 @@ internal static partial class LobbyUiCheck
             yield return wait;
         }
 
-        foreach (Wait wait in MatchAndMashedReturn())
+        foreach (Wait wait in MatchAndMashedReturn(() => QuickSeatLine(from)))
         {
             yield return wait;
         }

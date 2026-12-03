@@ -369,6 +369,17 @@ internal static partial class LobbyUiCheck
             yield return Soft(() => SeatOf(open, friend, out _, out bool ready) && ready, ControllerAnswerSeconds, "the friend ready");
         }
 
+        // friends=4 (three virtual friends): all five on the campaign's side, its count label read.
+        StepNote($"campaign: {CampaignTour.SidesKey}=on: the count labels: {CountLabels(open)}");
+        if (moved && wanted == CampaignTour.SideRight && VirtualCount() == 3)
+        {
+            Check($"campaign: {CampaignTour.SidesKey}=on: five on the team", () => LabelReads(open, "5/6"), "a count label reading 5/6: five people on the campaign's side of six");
+            foreach (Wait wait in Snap("sides_five", 0))
+            {
+                yield return wait;
+            }
+        }
+
         // The host: A to ready (when not), then A to save once both teams are ready (the screen's own rule).
         bool saved = false;
         for (int press = 0; moved && press < 3 && ScreenUp(); press++)
