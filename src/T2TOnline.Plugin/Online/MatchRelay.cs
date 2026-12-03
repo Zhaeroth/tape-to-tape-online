@@ -909,7 +909,7 @@ internal sealed partial class MatchRelay
             return;
         }
 
-        if (_measureOnly ? _handledSetup > 0 && _handledSetup != _tourFailedSetup : _phase == FriendPhase.Playing && _loadedHash != 0 && _loadedHash == _client.SetupHash)
+        if (_measureOnly ? StreamMeter.AnnouncesOnJoin(_handledSetup, _tourFailedSetup) : _phase == FriendPhase.Playing && _loadedHash != 0 && _loadedHash == _client.SetupHash)
         {
             _client.SendReady(_client.SetupHash, true);
             _streaming.StreamRestarted();
@@ -1414,7 +1414,7 @@ internal sealed partial class MatchRelay
     /// <summary>The one-PC test: everything is received and acknowledged; the numbers go in the log.</summary>
     private void Measure()
     {
-        if (_client!.SetupVersion != _handledSetup && _client.Setup.Count > 0)
+        if (StreamMeter.HasNewSetup(_client!.SetupVersion, _client.Setup.Count, _handledSetup))
         {
             _handledSetup = _client.SetupVersion;
             if (TourFailsThisLoad())

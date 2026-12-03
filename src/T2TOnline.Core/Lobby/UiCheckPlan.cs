@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using T2TOnline.Core.Session;
 
 namespace T2TOnline.Core.Lobby;
 
@@ -285,6 +286,38 @@ public static class UiCheckPlan
     /// <summary><c>onepc</c>'s Direct Connections with the one-PC friend in: the row pressed, the game's notice to leave first, the setting off.</summary>
     public const string DirectConnectionsStep = "op_direct";
 
+    // ---- Virtual friends and the simulated link (D154): developer tools only, as every tour is ----
+
+    /// <summary>
+    /// The friends in all (<c>friends=1</c> to <see cref="VirtualFriends.MaxFriends"/>): in a tour that seats the one-PC friend
+    /// (<see cref="SeatsOnePcFriend"/>) it is one of them and the others are virtual; in one that seats nobody all are.
+    /// </summary>
+    public const string FriendsKey = "friends";
+
+    /// <summary>Each virtual friend's one-way delay in milliseconds (<c>lag=0</c> to <see cref="VirtualLink.MaxLagMs"/>).</summary>
+    public const string LagKey = "lag";
+
+    /// <summary>The most added to each virtual friend's delay per message, in milliseconds (<c>jitter=0</c> to <see cref="VirtualLink.MaxJitterMs"/>).</summary>
+    public const string JitterKey = "jitter";
+
+    /// <summary>The loss on each virtual friend's link, in percent (<c>loss=0</c> to <see cref="VirtualLink.MaxLossPercent"/>): realtime messages lost, reliable ones late.</summary>
+    public const string LossKey = "loss";
+
+    /// <summary>The links' seed when the request gives none (the campaign tours' <c>seed</c> seeds them too).</summary>
+    public const ulong DefaultLinkSeed = 1;
+
+    /// <summary><c>onepc</c>'s virtual friends seated after the one-PC friend's board (<c>friends=2</c> or more).</summary>
+    public const string VirtualFriendsStep = "op_virtual";
+
+    /// <summary>The keys of virtual friends and their link, on <c>onepc</c>, the campaign tours and <c>selfdrive</c> (its Quick Game).</summary>
+    public static IReadOnlyList<UiCheckKey> VirtualFriendKeys { get; } = new[]
+    {
+        UiCheckKey.Number(FriendsKey, "friends in all, the one-PC friend among them where the tour seats it, the others virtual (developer tools; without it the tour runs as before)", 1, VirtualFriends.MaxFriends),
+        UiCheckKey.Number(LagKey, "each virtual friend's one-way delay, in ms (0 by default)", 0, VirtualLink.MaxLagMs),
+        UiCheckKey.Number(JitterKey, "the most added to that delay per message, in ms (0 by default)", 0, VirtualLink.MaxJitterMs),
+        UiCheckKey.Number(LossKey, "each virtual friend's loss, in percent: realtime messages lost, reliable ones late (0 by default)", 0, VirtualLink.MaxLossPercent),
+    };
+
     /// <summary>The keys <c>padwalk</c> takes.</summary>
     public static IReadOnlyList<UiCheckKey> PadWalkKeys { get; } = new[]
     {
@@ -292,16 +325,111 @@ public static class UiCheckPlan
     };
 
     /// <summary>The keys <c>selfdrive</c> takes.</summary>
-    public static IReadOnlyList<UiCheckKey> SelfDriveKeys { get; } = new[]
+    public static IReadOnlyList<UiCheckKey> SelfDriveKeys { get; } = With(new[]
     {
         UiCheckKey.Choice(TeamKey, "custom: the Quick Game on this PC's first custom team, and no typed name of it in the session log (last by default: the tour runs as before)", CustomTeam, "last"),
-    };
+    }, VirtualFriendKeys);
 
     /// <summary>The keys <c>onepc</c> takes.</summary>
-    public static IReadOnlyList<UiCheckKey> OnePcKeys { get; } = new[]
+    public static IReadOnlyList<UiCheckKey> OnePcKeys { get; } = With(new[]
     {
         UiCheckKey.Choice(DirectConnectionsKey, "adds Direct Connections pressed with the friend in: refused, the game's notice (off by default: the tour runs as before)", "on", "off"),
-    };
+    }, VirtualFriendKeys);
+
+    /// <summary>The keys the campaign tours take: their own (<see cref="CampaignTour.Keys"/>), then the virtual friends'.</summary>
+    public static IReadOnlyList<UiCheckKey> CampaignKeys { get; } = With(CampaignTour.Keys, VirtualFriendKeys);
+
+    /// <summary>True for a tour that seats the one-PC friend (<c>onepc</c>, the campaign tours): <c>friends=</c> counts it.</summary>
+    public static bool SeatsOnePcFriend(UiCheckTour tour)
+    {
+        ArgumentNullException.ThrowIfNull(tour);
+        return ReferenceEquals(tour.Steps, OnePc) || ReferenceEquals(tour.Steps, CampaignTour.Steps);
+    }
+
+    /// <summary>How many virtual friends <paramref name="request"/> asks for: <c>friends=</c> less the one-PC friend where the tour seats it; 0 without the key.</summary>
+    public static int VirtualFriendsIn(UiCheckRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return VirtualFriendsIn(request.Arguments, SeatsOnePcFriend(request.Tour));
+    }
+
+    /// <summary>The virtual friends' link <paramref name="request"/> asks for (clean without the keys).</summary>
+    public static VirtualLink LinkIn(UiCheckRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new VirtualLink(NumberIn(request.Arguments, LagKey), NumberIn(request.Arguments, JitterKey), NumberIn(request.Arguments, LossKey));
+    }
+
+    /// <summary>The links' seed: the request's <c>seed</c> where the tour takes one, else <see cref="DefaultLinkSeed"/>.</summary>
+    public static ulong LinkSeedIn(UiCheckRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return request.Value("seed") is { } seed && ulong.TryParse(seed, NumberStyles.None, CultureInfo.InvariantCulture, out ulong value) ? value : DefaultLinkSeed;
+    }
+
+    /// <summary>
+    /// What's wrong with a request's virtual friend keys together, or null: a link key with no virtual friend to act on (the
+    /// one-PC friend's link is Steam's own loopback, which the mod doesn't shape).
+    /// </summary>
+    public static string? VirtualFriendKeysProblem(IReadOnlyList<KeyValuePair<string, string>> arguments, bool onePcFriend)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        bool linkKey = HasKey(arguments, LagKey) || HasKey(arguments, JitterKey) || HasKey(arguments, LossKey);
+        return linkKey && VirtualFriendsIn(arguments, onePcFriend) == 0
+            ? $"{LagKey}, {JitterKey} and {LossKey} act on virtual friends only: they need {FriendsKey}={(onePcFriend ? 2 : 1)} or more (the one-PC friend's link is Steam's own)"
+            : null;
+    }
+
+    /// <summary><c>onepc</c>'s check of its keys together: the virtual friends' (<see cref="VirtualFriendKeysProblem"/>), and <c>dc=on</c> only with the one friend its step counts.</summary>
+    public static string? OnePcKeysCheck(IReadOnlyList<KeyValuePair<string, string>> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        if (VirtualFriendKeysProblem(arguments, onePcFriend: true) is { } problem)
+        {
+            return problem;
+        }
+
+        return string.Equals(Value(arguments, DirectConnectionsKey), "on", StringComparison.Ordinal) && VirtualFriendsIn(arguments, onePcFriend: true) > 0
+            ? $"{DirectConnectionsKey}=on and {FriendsKey}=2 or more can't both hold: {DirectConnectionsStep} counts the one-PC friend alone"
+            : null;
+    }
+
+    /// <summary>The campaign tours' check of their keys together: their own (<see cref="CampaignTour.KeysCheck"/>), then the virtual friends'.</summary>
+    public static string? CampaignKeysCheck(IReadOnlyList<KeyValuePair<string, string>> arguments) =>
+        CampaignTour.KeysCheck(arguments) ?? VirtualFriendKeysProblem(arguments, onePcFriend: true);
+
+    private static int VirtualFriendsIn(IReadOnlyList<KeyValuePair<string, string>> arguments, bool onePcFriend)
+    {
+        int friends = NumberIn(arguments, FriendsKey);
+        return Math.Max(0, onePcFriend ? friends - 1 : friends);
+    }
+
+    private static int NumberIn(IReadOnlyList<KeyValuePair<string, string>> arguments, string key) =>
+        int.TryParse(Value(arguments, key), NumberStyles.None, CultureInfo.InvariantCulture, out int value) ? value : 0;
+
+    private static bool HasKey(IReadOnlyList<KeyValuePair<string, string>> arguments, string key) => Value(arguments, key) != null;
+
+    private static string? Value(IReadOnlyList<KeyValuePair<string, string>> arguments, string key)
+    {
+        foreach (KeyValuePair<string, string> argument in arguments)
+        {
+            if (string.Equals(argument.Key, key, StringComparison.Ordinal))
+            {
+                return argument.Value;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary><paramref name="first"/>, then <paramref name="then"/>: a tour's own keys first, as the refusals list them.</summary>
+    private static UiCheckKey[] With(IReadOnlyList<UiCheckKey> first, IReadOnlyList<UiCheckKey> then)
+    {
+        var keys = new List<UiCheckKey>(first.Count + then.Count);
+        keys.AddRange(first);
+        keys.AddRange(then);
+        return keys.ToArray();
+    }
 
     /// <summary><see cref="PadWalk"/> with <see cref="EndOnlineStep"/> and <see cref="TitleNewRunStep"/> last before <c>finish</c> (<c>endonline=on</c>).</summary>
     public static IReadOnlyList<UiCheckStep> PadWalkWithEndOnline { get; } = Before(PadWalk, "finish",
@@ -318,8 +446,17 @@ public static class UiCheckPlan
     public static IReadOnlyList<UiCheckStep> OnePcWithDirectConnections { get; } = Before(OnePc, "op_close_prompt",
         new UiCheckStep(DirectConnectionsStep, "With the friend in: RT, the Online tab with Direct Connections shown through the check-only rows context (Steam's relay refusal stood in), A on it: refused for the session, the game's notice to leave first, the setting off; B, B: the lobby", Needs: UiCheckNeeds.PlayersSettings));
 
+    /// <summary>
+    /// <see cref="OnePc"/> with <see cref="VirtualFriendsStep"/> after the friend's board, and without the steps that count one friend
+    /// (<c>op_drop</c>, <c>op_failload</c>, <c>op_kick</c>): the virtual friends seated beside the one-PC friend, a Start with all of
+    /// them and a match (<c>friends=2</c> or more).
+    /// </summary>
+    public static IReadOnlyList<UiCheckStep> OnePcWithVirtualFriends { get; } = Without(Before(OnePc, "op_close_prompt",
+        new UiCheckStep(VirtualFriendsStep, "The virtual friends say hello beside the one-PC friend: each Joining then Here on its own card, a toast each, the count; their ready marks in real member messages, both ways", Needs: UiCheckNeeds.PlayersSettings)),
+        "op_drop", "op_failload", "op_kick");
+
     /// <summary>Every plan a key makes (the plans of <see cref="Tours"/> are the plans without their keys).</summary>
-    public static IReadOnlyList<IReadOnlyList<UiCheckStep>> KeyedPlans { get; } = new[] { PadWalkWithEndOnline, SelfDriveWithCustomTeam, OnePcWithDirectConnections };
+    public static IReadOnlyList<IReadOnlyList<UiCheckStep>> KeyedPlans { get; } = new[] { PadWalkWithEndOnline, SelfDriveWithCustomTeam, OnePcWithDirectConnections, OnePcWithVirtualFriends };
 
     /// <summary>True when <paramref name="steps"/> is <see cref="SelfDrive"/> or its keyed plan.</summary>
     public static bool IsSelfDrivePlan(IReadOnlyList<UiCheckStep> steps) => ReferenceEquals(steps, SelfDrive) || ReferenceEquals(steps, SelfDriveWithCustomTeam);
@@ -327,7 +464,7 @@ public static class UiCheckPlan
     /// <summary>True when <paramref name="steps"/> is a walk by a virtual pad or keyboard on the real session (<c>padwalk</c>, <c>onepc</c>, <c>kbwalk</c>), keyed or not.</summary>
     public static bool IsWalkPlan(IReadOnlyList<UiCheckStep> steps) =>
         ReferenceEquals(steps, PadWalk) || ReferenceEquals(steps, PadWalkWithEndOnline) || ReferenceEquals(steps, OnePc) || ReferenceEquals(steps, OnePcWithDirectConnections)
-        || ReferenceEquals(steps, KbWalk);
+        || ReferenceEquals(steps, OnePcWithVirtualFriends) || ReferenceEquals(steps, KbWalk);
 
     /// <summary>
     /// The steps <paramref name="request"/>'s tour runs: <c>padwalk</c>, <c>selfdrive</c> and <c>onepc</c> with the steps their keys add,
@@ -340,6 +477,7 @@ public static class UiCheckPlan
         return ReferenceEquals(steps, PadWalk) && IsOn(request, EndOnlineKey) ? PadWalkWithEndOnline
             : ReferenceEquals(steps, SelfDrive) && string.Equals(request.Value(TeamKey), CustomTeam, StringComparison.Ordinal) ? SelfDriveWithCustomTeam
             : ReferenceEquals(steps, OnePc) && IsOn(request, DirectConnectionsKey) ? OnePcWithDirectConnections
+            : ReferenceEquals(steps, OnePc) && VirtualFriendsIn(request) > 0 ? OnePcWithVirtualFriends
             : CampaignTour.StepsFor(request);
     }
 
@@ -350,6 +488,7 @@ public static class UiCheckPlan
         return ReferenceEquals(steps, PadWalkWithEndOnline) ? string.Create(CultureInfo.InvariantCulture, $"padwalk: the plan has {steps.Count} steps, {EndOnlineStep} and {TitleNewRunStep} after pw_quick ({EndOnlineKey}=on)")
             : ReferenceEquals(steps, SelfDriveWithCustomTeam) ? string.Create(CultureInfo.InvariantCulture, $"selfdrive: the plan has {steps.Count} steps, {CustomTeamStep} before sd_start and {CustomNamesStep} after sd_return ({TeamKey}={CustomTeam})")
             : ReferenceEquals(steps, OnePcWithDirectConnections) ? string.Create(CultureInfo.InvariantCulture, $"onepc: the plan has {steps.Count} steps, {DirectConnectionsStep} after op_board ({DirectConnectionsKey}=on)")
+            : ReferenceEquals(steps, OnePcWithVirtualFriends) ? string.Create(CultureInfo.InvariantCulture, $"onepc: the plan has {steps.Count} steps, {VirtualFriendsStep} after op_board, without op_drop, op_failload and op_kick ({FriendsKey}=2 or more)")
             : null;
     }
 
@@ -372,6 +511,26 @@ public static class UiCheckPlan
         }
 
         return found ? list.ToArray() : throw new InvalidOperationException($"no step {id}");
+    }
+
+    /// <summary><paramref name="steps"/> without the steps <paramref name="ids"/> (each must be there).</summary>
+    private static UiCheckStep[] Without(UiCheckStep[] steps, params string[] ids)
+    {
+        var list = new List<UiCheckStep>(steps.Length);
+        int left = 0;
+        foreach (UiCheckStep step in steps)
+        {
+            if (Array.IndexOf(ids, step.Id) >= 0)
+            {
+                left++;
+            }
+            else
+            {
+                list.Add(step);
+            }
+        }
+
+        return left == ids.Length ? list.ToArray() : throw new InvalidOperationException($"not every step of {string.Join(", ", ids)}");
     }
 
     /// <summary>Stage one's steps with the screens' before its language and window blocks: everything but the screens at each shape, which <see cref="Screens"/> has.</summary>
@@ -397,14 +556,14 @@ public static class UiCheckPlan
         new UiCheckTour("screens", "Every screen on the fake session, in all 15 languages and at every shape", Screens, TimeSpan.FromMinutes(12)),
         new UiCheckTour("screens en", "Every screen on the fake session, in English, at every shape", ScreensEnglish, DefaultLimit),
         new UiCheckTour("screens quick", "Every screen on the fake session, in English, at one shape", ScreensQuick, DefaultLimit),
-        new UiCheckTour("selfdrive", "The session's flow as host, driven through its actions", SelfDrive, DefaultLimit, SelfDriveKeys),
+        new UiCheckTour("selfdrive", "The session's flow as host, driven through its actions", SelfDrive, DefaultLimit, SelfDriveKeys, arguments => VirtualFriendKeysProblem(arguments, onePcFriend: false)),
         new UiCheckTour("padwalk", "The screens pressed by a pad alone: the title, the lobby, Settings > Online, the Backups screen, the problem report, a match", PadWalk, TimeSpan.FromMinutes(10), PadWalkKeys),
         new UiCheckTour("kbwalk", "The new screens and the lobby by a keyboard's keys, and by the mouse in the game's own mouse mode", KbWalk, TimeSpan.FromMinutes(6)),
-        new UiCheckTour("onepc", "A friend really in a seat: this game over Steam's loopback", OnePc, DefaultLimit, OnePcKeys),
+        new UiCheckTour("onepc", "A friend really in a seat: this game over Steam's loopback", OnePc, DefaultLimit, OnePcKeys, OnePcKeysCheck),
         new UiCheckTour(ReplayTour.Name, "A friend's match drawing on one PC: a Play Now match recorded (F3), played back in place (F4), loaded fresh and played (F2)", ReplayTour.Steps, ReplayTour.Limit),
         OfflineStart.Tour,
-        new UiCheckTour(CampaignTour.Act1Name, "A hosted co-op run through act 1 by the game's own walker, the one-PC friend seated; Continue once, a drop, a concede", CampaignTour.Steps, CampaignTour.Act1Limit, CampaignTour.Keys, CampaignTour.KeysCheck),
-        new UiCheckTour(CampaignTour.FullName, "A hosted co-op run to its end by the game's own walker, the one-PC friend seated; Continue once, a drop", CampaignTour.Steps, CampaignTour.FullLimit, CampaignTour.Keys, CampaignTour.KeysCheck),
+        new UiCheckTour(CampaignTour.Act1Name, "A hosted co-op run through act 1 by the game's own walker, the one-PC friend seated; Continue once, a drop, a concede", CampaignTour.Steps, CampaignTour.Act1Limit, CampaignKeys, CampaignKeysCheck),
+        new UiCheckTour(CampaignTour.FullName, "A hosted co-op run to its end by the game's own walker, the one-PC friend seated; Continue once, a drop", CampaignTour.Steps, CampaignTour.FullLimit, CampaignKeys, CampaignKeysCheck),
     };
 
     /// <summary>The step of <paramref name="steps"/> with the id <paramref name="id"/> (a list declared above holds it).</summary>

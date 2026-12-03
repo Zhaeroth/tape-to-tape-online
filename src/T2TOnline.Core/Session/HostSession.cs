@@ -21,6 +21,12 @@ public sealed class RemoteFriend
     /// <summary>The friend's Steam ID (from Steam, not from anything they sent).</summary>
     public ulong SteamId { get; }
 
+    /// <summary>
+    /// True for a developer's virtual friend (D154): their first hello came through <see cref="HostSession.ReceiveVirtual"/>,
+    /// and only that path is heard from them from then on.
+    /// </summary>
+    public bool IsVirtual { get; internal set; }
+
     /// <summary>What they said about themselves (in their latest hello).</summary>
     public HelloMessage Hello { get; internal set; }
 
@@ -241,6 +247,7 @@ public sealed class HostSession
     private readonly Dictionary<ulong, RemoteFriend> _friends = new();
     private readonly Dictionary<ulong, long> _newHelloAt = new();
     private readonly HashSet<ulong> _members = new();
+    private readonly HashSet<ulong> _virtualMembers = new();
     private readonly Queue<HostEvent> _events = new();
     private readonly List<RemoteFriend> _updateScratch = new();
     private readonly BitWriter _writer = new(256);
@@ -312,12 +319,13 @@ public sealed class HostSession
     public SessionPhase WelcomePhase { get; set; } = SessionPhase.Unknown;
 
     /// <summary>
-    /// While not 0, the only sender let in: every other hello is refused with <see cref="RejectReason.HostUnavailable"/>
-    /// before anything else about it is looked at, and a joined friend who isn't this one is refused and dropped at their
-    /// next hello. The developer's check tour sets it to its one-PC stand-in (this same account) for as long as it runs, so
-    /// nobody else gets a seat in a tour's lobby. 0 (the default) lets in anyone the other rules do.
+    /// While set, the only senders let in: every other hello is refused with <see cref="RejectReason.HostUnavailable"/>
+    /// before anything else about it is looked at, and a joined friend who isn't one of them is refused and dropped at their
+    /// next hello; an empty set lets in nobody. The developer's check tour sets it to its one-PC stand-in (this same account)
+    /// and its virtual friends for as long as it runs, so nobody else gets a seat in a tour's lobby. Null (the default) lets
+    /// in anyone the other rules do.
     /// </summary>
-    public ulong AdmitOnly { get; set; }
+    public IReadOnlySet<ulong>? AdmitOnly { get; set; }
 
     /// <summary>The newest board published (<see cref="PublishBoard"/>), or null.</summary>
     public LobbyBoardMessage? Board { get; private set; }
@@ -344,16 +352,44 @@ public sealed class HostSession
         _members.UnionWith(members);
     }
 
-    /// <summary>Handles one message from <paramref name="sender"/>.</summary>
-    public void Receive(ulong sender, Channel channel, ReadOnlySpan<byte> message, long nowMicros)
+    /// <summary>
+    /// Sets the developer's virtual friends who are in the lobby now (D154): members as Steam's are, heard only through
+    /// <see cref="ReceiveVirtual"/>. Empty (the default) outside a check tour that made them.
+    /// </summary>
+    public void SetVirtualMembers(IEnumerable<ulong> members)
     {
-        if (!_members.Contains(sender) && !_friends.ContainsKey(sender))
+        ArgumentNullException.ThrowIfNull(members);
+
+        _virtualMembers.Clear();
+        _virtualMembers.UnionWith(members);
+    }
+
+    /// <summary>
+    /// Handles one message from <paramref name="sender"/>, from the network. A virtual member's id, or a virtual friend's,
+    /// is a stranger here: they're heard only through <see cref="ReceiveVirtual"/>, whoever names them.
+    /// </summary>
+    public void Receive(ulong sender, Channel channel, ReadOnlySpan<byte> message, long nowMicros) =>
+        ReceiveFrom(sender, channel, message, nowMicros, fromHub: false);
+
+    /// <summary>
+    /// Handles one message from a developer's virtual friend, handed on by their hub (D154): heard only for a virtual member
+    /// (<see cref="SetVirtualMembers"/>) or a virtual friend in the session; anyone else is a stranger here.
+    /// </summary>
+    public void ReceiveVirtual(ulong sender, Channel channel, ReadOnlySpan<byte> message, long nowMicros) =>
+        ReceiveFrom(sender, channel, message, nowMicros, fromHub: true);
+
+    private void ReceiveFrom(ulong sender, Channel channel, ReadOnlySpan<byte> message, long nowMicros, bool fromHub)
+    {
+        _friends.TryGetValue(sender, out RemoteFriend? friend);
+        bool heard = fromHub
+            ? friend?.IsVirtual == true || (friend == null && _virtualMembers.Contains(sender))
+            : friend != null ? !friend.IsVirtual : _members.Contains(sender) && !_virtualMembers.Contains(sender);
+        if (!heard)
         {
             FromStrangers++;
             return;
         }
 
-        _friends.TryGetValue(sender, out RemoteFriend? friend);
         var reader = new BitReader(message);
         if (!MessageHeader.TryRead(ref reader, out MessageHeader header))
         {
@@ -369,7 +405,7 @@ public sealed class HostSession
         switch (header.Type)
         {
             case MessageType.Hello:
-                OnHello(sender, friend, ref reader, message.Length, nowMicros);
+                OnHello(sender, friend, ref reader, message.Length, nowMicros, fromHub);
                 break;
             case MessageType.LobbyMember when friend is { IsJoined: true }:
                 if (channel != Channel.Events || !LobbyMemberMessage.TryRead(ref reader, out LobbyMemberMessage member))
@@ -605,7 +641,7 @@ public sealed class HostSession
                 continue;
             }
 
-            if (silence > SessionTiming.LaggingAfterMicros && !_members.Contains(friend.SteamId))
+            if (silence > SessionTiming.LaggingAfterMicros && !(friend.IsVirtual ? _virtualMembers : _members).Contains(friend.SteamId))
             {
                 // Out of the lobby and silent: they left (out of the lobby alone can be a poll that missed them).
                 Drop(friend.SteamId, LeaveReason.LeftLobby, tell: true);
@@ -650,7 +686,7 @@ public sealed class HostSession
         _updateScratch.Clear();
     }
 
-    private void OnHello(ulong sender, RemoteFriend? friend, ref BitReader reader, int length, long nowMicros)
+    private void OnHello(ulong sender, RemoteFriend? friend, ref BitReader reader, int length, long nowMicros, bool fromHub)
     {
         if (!HelloMessage.TryRead(ref reader, out HelloMessage hello))
         {
@@ -659,7 +695,7 @@ public sealed class HostSession
         }
 
         RejectReason reject =
-            AdmitOnly != 0 && sender != AdmitOnly ? RejectReason.HostUnavailable
+            AdmitOnly != null && !AdmitOnly.Contains(sender) ? RejectReason.HostUnavailable
             : hello.ProtocolVersion != _identity.ProtocolVersion ? RejectReason.ProtocolMismatch
             : hello.GameBuild != _identity.GameBuild ? RejectReason.GameBuildMismatch
             : hello.Input is not (InputKind.Gamepad or InputKind.KeyboardMouse) ? RejectReason.UnsupportedInput
@@ -740,7 +776,7 @@ public sealed class HostSession
             return;
         }
 
-        var waiting = new RemoteFriend(sender, hello, nowMicros);
+        var waiting = new RemoteFriend(sender, hello, nowMicros) { IsVirtual = fromHub };
         Heard(waiting, length, nowMicros);
         _friends[sender] = waiting;
         _events.Enqueue(new HostEvent(HostEventKind.JoinRequested, sender, Hello: hello));

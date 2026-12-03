@@ -1119,13 +1119,14 @@ internal sealed partial class OnlineSession
         NewLogTagKey(); // this hosting session's log tags (OnlineSession.LogTags.cs)
         PublishLobbyData();
         DiscardQueued(shifted: false);
-        var transport = new RetryingTransport(new SteamSessionTransport(_self, shiftMessagesToSelf: true, _sessions));
+        // A check tour's virtual friends (DevTools only) sit under the retrying transport; with none it's Steam's alone (OnlineSession.Virtual.cs).
+        var transport = new RetryingTransport(HostWire(new SteamSessionTransport(_self, shiftMessagesToSelf: true, _sessions)));
         _hostTransport = transport;
         ulong hosting = HostSession.NewHostingSession(); // in every welcome, and the progress batches' session (D34)
         _campaign.HostingSession = hosting;
         _host = new HostSession(_identity, transport, MaxFriends, hosting)
         {
-            AdmitOnly = UiCheckHolds.AdmitOnly(TourRuns, _self),
+            AdmitOnly = TourAdmits(),
             StreamMessages = _relay.StartHosting(transport),
             CampaignMessages = _campaign.StartHosting(transport),
         };
@@ -1368,6 +1369,7 @@ internal sealed partial class OnlineSession
             DrainHostRealtime(now);
             _receiver.Drain(SteamSessionTransport.SteamChannel(Channel.Events, shifted: false), _hostEvents, SessionTiming.EventMessagesPerDrain);
             DiscardHostBulk(); // only a host sends on it (OnlineSession.Admission.cs)
+            TickVirtualFriends(); // a check tour's virtual friends, DevTools only (OnlineSession.Virtual.cs)
         }
 
         if (_friend != null && _friendTransport is { Cut: true })
@@ -1451,6 +1453,7 @@ internal sealed partial class OnlineSession
     {
         _drainNow = now;
         _receiver.Drain(SteamSessionTransport.SteamChannel(Channel.Realtime, shifted: false), _hostRealtime, SessionTiming.RealtimeMessagesPerDrain);
+        DeliverVirtualFriends(); // what a check tour's virtual friends sent, through the hub, never Steam (OnlineSession.Virtual.cs)
     }
 
     /// <summary>
@@ -1502,7 +1505,7 @@ internal sealed partial class OnlineSession
                     NoteRefusedSession(e.SteamId); // their Steam session closes once the refusal has left (OnlineSession.Admission.cs)
                     break;
                 case HostEventKind.Joined:
-                    if (e.SteamId != _self)
+                    if (e.SteamId != _self && !IsVirtualPeer(e.SteamId))
                     {
                         _sessions.Watch(e.SteamId);
                     }
@@ -1671,8 +1674,9 @@ internal sealed partial class OnlineSession
 
         // Only the host's Steam friends get a seat (a friends-only lobby can still be entered by its id, or through a
         // friend of a friend). When Steam can't tell, they're refused too (D134). Only the one-PC test's own friend
-        // (this same account) is exempt, also while the test runs.
-        if (e.SteamId != _self)
+        // (this same account) is exempt, also while the test runs, and a check tour's virtual friends, whom Steam doesn't
+        // know and whose hellos came through their hub, never Steam (D154).
+        if (e.SteamId != _self && !IsVirtualPeer(e.SteamId))
         {
             FriendCheckResult friendship = CheckFriend(e.SteamId, out string friendProblem);
             RejectReason refusal = FriendCheck.HostRefusal(friendship);
@@ -2295,7 +2299,7 @@ internal sealed partial class OnlineSession
         if (_host != null)
         {
             HostSession host = _host;
-            ulong[] told = _gameClosing ? host.Friends.Select(f => f.SteamId).Where(id => id != _self).ToArray() : Array.Empty<ulong>();
+            ulong[] told = _gameClosing ? host.Friends.Select(f => f.SteamId).Where(id => id != _self && !IsVirtualPeer(id)).ToArray() : Array.Empty<ulong>();
 
             // First, while friends' players are still in the match and it isn't paused: their skaters back from the AI (so
             // the game's own reassignment as their players go sees them selectable), and waiting punches resolved (so the
@@ -2315,6 +2319,7 @@ internal sealed partial class OnlineSession
             }
 
             _host = null;
+            Step("the virtual friends", () => EndVirtualFriends(reason)); // a check tour's, DevTools only (OnlineSession.Virtual.cs)
             LogRetries("to friends", _hostTransport);
             _hostTransport = null;
             _campaign.QueuedBytesSource = null;

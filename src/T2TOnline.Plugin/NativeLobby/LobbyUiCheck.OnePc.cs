@@ -31,6 +31,7 @@ internal static partial class LobbyUiCheck
         Steps["op_kick"] = StepOnePcKick;
         Steps["op_close"] = StepOnePcClose;
         Steps[UiCheckPlan.DirectConnectionsStep] = StepOnePcDirect; // dc=on's
+        Steps[UiCheckPlan.VirtualFriendsStep] = StepVirtualFriends; // friends=2 or more (LobbyUiCheck.VirtualFriends.cs)
     }
 
     private static LobbySeat FriendSeat() => Sd().Actions.Snapshot().Seats is { Count: > 1 } seats ? seats[1] : new LobbySeat();
@@ -333,7 +334,10 @@ internal static partial class LobbyUiCheck
         StepNote($"the barrier: last ack {Flow().LastAckAfterMicros / 1000} ms after it began, awaiting {Flow().AwaitingAcks.Count}, the friend game player {session.TourFriendGamePlayer}, following {Flow().IsFollowing(Il2CppSteamId())}");
         Check("the barrier", () => Flow().LastAckAfterMicros >= 0 && Flow().AwaitingAcks.Count == 0 && Flow().IsFollowing(Il2CppSteamId()), "their ack taken, nobody awaited");
         Check("seat order at Start", () => session.TourFriendGamePlayer >= 0, "the friend a game player, by the game's own AssignNextPlayer");
-        Check("the controller screen", () => ControllerPlayers() == 3, "three players: the keyboard, the host's pad, the friend");
+        CheckVirtualFollowing(); // friends=2 or more: each virtual friend too (LobbyUiCheck.VirtualFriends.cs)
+        int players = 3 + VirtualCount();
+        Check("the controller screen", () => ControllerPlayers() == players,
+            players == 3 ? "three players: the keyboard, the host's pad, the friend" : $"{players} players: the keyboard, the host's pad, the one-PC friend and each virtual friend");
 
         // Their press, over Steam, on the real screen: their own card moves. Only on that screen: theirs is a press too.
         string before = ControllerScreenLine();
@@ -369,6 +373,23 @@ internal static partial class LobbyUiCheck
         yield return Soft(() => FriendSeat().Stage == SeatStage.Here, 6, "the friend home");
         StepNote($"{SeatLine(FriendSeat())}; {session.TourFriendLine()}");
         Check("the friend after the back-out", () => FriendSeat().Stage == SeatStage.Here, "Here again");
+        foreach (Wait wait in VirtualFriendsHome("after the back-out"))
+        {
+            yield return wait;
+        }
+    }
+
+    /// <summary>With virtual friends in (friends=2 or more): each is home on its card again, as the one-PC friend is.</summary>
+    private static IEnumerable<Wait> VirtualFriendsHome(string when)
+    {
+        if (VirtualCount() == 0)
+        {
+            yield break;
+        }
+
+        yield return Soft(() => VirtualAll(SeatStage.Here), VirtualWithin(8), "every virtual friend home");
+        NoteVirtualSeats(when);
+        Check($"the virtual friends {when}", () => VirtualAll(SeatStage.Here), "each Here again");
     }
 
     private static int ControllerPlayers()
@@ -405,6 +426,10 @@ internal static partial class LobbyUiCheck
         StepNote($"{SeatLine(FriendSeat())}; {session.TourFriendLine()}");
         yield return Soft(() => FriendSeat().Stage == SeatStage.Here, 8, "the friend home");
         Check("the friend after the return", () => FriendSeat().Stage == SeatStage.Here, "Here again");
+        foreach (Wait wait in VirtualFriendsHome("after the return"))
+        {
+            yield return wait;
+        }
     }
 
     private static IEnumerable<Wait> StepOnePcDrop()
@@ -545,6 +570,7 @@ internal static partial class LobbyUiCheck
     private static IEnumerable<Wait> StepOnePcClose()
     {
         OnlineSession session = Sd();
+        bool hadVirtual = VirtualCount() > 0;
         foreach (Wait wait in AskClose())
         {
             yield return wait;
@@ -562,6 +588,11 @@ internal static partial class LobbyUiCheck
 
         yield return Soft(() => session.TourFriendGone && InGroup() && Cursor() == "HostLobby", 8, "the Online group, the friend told");
         Check("after the close", () => session.TourFriendGone && session.TourStuckLine().Length == 0, "the friend gone, nothing held");
+        if (hadVirtual)
+        {
+            Check("the virtual friends after the close", () => session.VirtualFriends == null, "ended with the hosting");
+        }
+
         Expect("after the close, the title", () => InGroup() && Cursor() == "HostLobby", "the Online group on Host Lobby");
         foreach (Wait wait in Snap("closed", 0))
         {

@@ -116,9 +116,9 @@ internal sealed partial class OnlineSession
         long reliable = 0, unreliable = 0;
         foreach (RemoteFriend friend in _host!.Friends)
         {
-            if (!friend.IsJoined || friend.SteamId == _self)
+            if (!friend.IsJoined || friend.SteamId == _self || IsVirtualPeer(friend.SteamId))
             {
-                continue;
+                continue; // Steam's count only: the one-PC friend's loopback and a virtual friend's hub have none (OnlineSession.Virtual.cs)
             }
 
             if (SteamMessages.GetSessionInfo(friend.SteamId, out _, out SteamNetConnectionRealTimeStatus status) != SteamNetworkingConnectionState.Connected)

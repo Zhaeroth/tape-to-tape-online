@@ -79,7 +79,7 @@ public class CampaignTourTests
     [InlineData("campaign act1 seed=1000000", "\"seed\" takes 0 to 999999, not \"1000000\"")]
     [InlineData("campaign act1 seed=-1", "\"seed\" takes 0 to 999999, not \"-1\"")]
     [InlineData("campaign full record=yes", "\"record\" takes on or off, not \"yes\"")]
-    [InlineData("campaign full route=3", "the tour \"campaign full\" takes no key \"route\" (it takes seed, record, kbhost, events, late, sides, brawl, brawlend)")]
+    [InlineData("campaign full route=3", "the tour \"campaign full\" takes no key \"route\" (it takes seed, record, kbhost, events, late, sides, brawl, brawlend, friends, lag, jitter, loss)")]
     [InlineData("campaign half", "no tour is called \"campaign half\"")]
     [InlineData("campaign full seed=1 seed=2", "the key \"seed\" is given twice")]
     public void What_the_campaign_tours_dont_take_is_refused(string line, string why)

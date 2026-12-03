@@ -70,14 +70,14 @@ public class UiCheckTourTests
         string[] keyed = { "padwalk", "selfdrive", "onepc" };
         Assert.All(UiCheckPlan.Tours.Where(t => t.Name != OfflineStart.TourName && CampaignTour.KindOf(t.Name) == null && !keyed.Contains(t.Name)), t => Assert.Empty(t.TakesKeys));
         Assert.Equal(new[] { OfflineStart.ReasonKey }, UiCheckRequest.Find(UiCheckPlan.Tours, OfflineStart.TourName)!.TakesKeys.Select(k => k.Name));
-        Assert.All(UiCheckPlan.Tours.Where(t => CampaignTour.KindOf(t.Name) != null), t => Assert.Equal(new[] { "seed", "record", "kbhost", "events", "late", "sides", "brawl", "brawlend" }, t.TakesKeys.Select(k => k.Name)));
+        Assert.All(UiCheckPlan.Tours.Where(t => CampaignTour.KindOf(t.Name) != null), t => Assert.Equal(new[] { "seed", "record", "kbhost", "events", "late", "sides", "brawl", "brawlend", "friends", "lag", "jitter", "loss" }, t.TakesKeys.Select(k => k.Name)));
         Assert.Equal(new[] { "endonline" }, UiCheckRequest.Find(UiCheckPlan.Tours, "padwalk")!.TakesKeys.Select(k => k.Name));
-        Assert.Equal(new[] { "team" }, UiCheckRequest.Find(UiCheckPlan.Tours, "selfdrive")!.TakesKeys.Select(k => k.Name));
-        Assert.Equal(new[] { "dc" }, UiCheckRequest.Find(UiCheckPlan.Tours, "onepc")!.TakesKeys.Select(k => k.Name));
+        Assert.Equal(new[] { "team", "friends", "lag", "jitter", "loss" }, UiCheckRequest.Find(UiCheckPlan.Tours, "selfdrive")!.TakesKeys.Select(k => k.Name));
+        Assert.Equal(new[] { "dc", "friends", "lag", "jitter", "loss" }, UiCheckRequest.Find(UiCheckPlan.Tours, "onepc")!.TakesKeys.Select(k => k.Name));
         Assert.False(UiCheckRequest.TryParse("kbwalk x=1", UiCheckPlan.Tours, out _, out string problem));
         Assert.Equal("the tour \"kbwalk\" takes no arguments (x)", problem);
         Assert.False(UiCheckRequest.TryParse("selfdrive x=1", UiCheckPlan.Tours, out _, out problem));
-        Assert.Equal("the tour \"selfdrive\" takes no key \"x\" (it takes team)", problem);
+        Assert.Equal("the tour \"selfdrive\" takes no key \"x\" (it takes team, friends, lag, jitter, loss)", problem);
     }
 
     [Theory]

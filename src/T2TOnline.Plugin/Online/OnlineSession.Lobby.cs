@@ -1119,14 +1119,25 @@ internal sealed partial class OnlineSession
         long now = Now;
         foreach (ulong member in _link.Members)
         {
-            if (member != _self && !_pads.ContainsKey(member) && !_parked.ContainsKey(member) && !IsRefused(member) && !_leaving.IsLeaving(member, now) &&
-                _arriving.Add(member))
-            {
-                ModLog.Info($"Lobby: {Tag(member)} is arriving (in the Steam lobby, no seat yet).");
-            }
+            NoteArriving(member, now, "in the Steam lobby, no seat yet");
         }
 
-        _arriving.RemoveWhere(id => Array.IndexOf(_link.Members, id) < 0);
+        foreach (ulong member in VirtualMembers())
+        {
+            NoteArriving(member, now, "a virtual friend in the lobby, no seat yet");
+        }
+
+        _arriving.RemoveWhere(id => Array.IndexOf(_link.Members, id) < 0 && !IsVirtualMember(id));
+    }
+
+    /// <summary>One lobby member with no seat yet: said once, until they have one or leave.</summary>
+    private void NoteArriving(ulong member, long now, string where)
+    {
+        if (member != _self && !_pads.ContainsKey(member) && !_parked.ContainsKey(member) && !IsRefused(member) && !_leaving.IsLeaving(member, now) &&
+            _arriving.Add(member))
+        {
+            ModLog.Info($"Lobby: {Tag(member)} is arriving ({where}).");
+        }
     }
 
     /// <summary>Someone this host won't seat (removed, or refused for a reason their last hello gave): still in the Steam lobby they aren't arriving.</summary>
@@ -1865,7 +1876,8 @@ internal sealed partial class OnlineSession
 
         public bool OpenInviteOverlay() => _session.InviteFriends().Opened;
 
-        public bool OpenProfile(ulong steamId) => OnlineSession.OpenProfile(_session.FromBoardId(steamId)) == SteamOverlayResult.Opened;
+        // A check tour's virtual friend has no Steam profile: nothing is asked of Steam for them (D154, OnlineSession.Virtual.cs).
+        public bool OpenProfile(ulong steamId) => !_session.IsVirtualPeer(steamId) && OnlineSession.OpenProfile(_session.FromBoardId(steamId)) == SteamOverlayResult.Opened;
 
         public void Remove(ulong steamId) => _session.RemoveFromLobby(steamId);
 

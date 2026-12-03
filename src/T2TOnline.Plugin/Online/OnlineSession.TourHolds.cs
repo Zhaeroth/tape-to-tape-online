@@ -21,12 +21,12 @@ internal sealed partial class OnlineSession
     /// <summary>True while the check tour holds (from before its first step until after its last restore: <see cref="TourHolds.On"/>).</summary>
     private static bool TourRuns => TourHolds.On;
 
-    /// <summary>Every frame before the network is read: whom the host lets in.</summary>
+    /// <summary>Every frame before the network is read: whom the host lets in (made again only when it changed: OnlineSession.Virtual.cs).</summary>
     private void SyncTourAdmission()
     {
         if (_host != null)
         {
-            _host.AdmitOnly = UiCheckHolds.AdmitOnly(TourRuns, _self);
+            _host.AdmitOnly = TourAdmits();
         }
     }
 
@@ -37,7 +37,7 @@ internal sealed partial class OnlineSession
     private string HostedLobbyKind() => _link.IsPrivate ? "private lobby" : "friends-only lobby";
 
     /// <summary>The hosting line's end for a tour's private lobby.</summary>
-    private const string TourLobbyNote = "A check tour runs: no join key, no invites, only its one-PC stand-in is let in.";
+    private const string TourLobbyNote = "A check tour runs: no join key, no invites, only its one-PC stand-in and its virtual friends are let in.";
 
     /// <summary>True when the session's rich presence is held off: said once per tour.</summary>
     private bool TourHoldsPresence()

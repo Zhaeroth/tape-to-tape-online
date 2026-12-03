@@ -108,7 +108,7 @@ internal sealed partial class OnlineSession
 
         foreach (ulong removed in _removed)
         {
-            if (removed != _self && Array.IndexOf(members, removed) < 0)
+            if (removed != _self && !IsVirtualPeer(removed) && Array.IndexOf(members, removed) < 0)
             {
                 Admit(removed, inLobby: false, now);
             }
@@ -184,10 +184,13 @@ internal sealed partial class OnlineSession
         };
     }
 
-    /// <summary>Host: a refusal went to <paramref name="peer"/> (<see cref="HostEventKind.Refused"/>): their session closes once it has left.</summary>
+    /// <summary>
+    /// Host: a refusal went to <paramref name="peer"/> (<see cref="HostEventKind.Refused"/>): their session closes once it has left.
+    /// Never this PC's own account, nor a check tour's virtual friend (no Steam session: OnlineSession.Virtual.cs).
+    /// </summary>
     private void NoteRefusedSession(ulong peer)
     {
-        if (peer == _self || _host == null)
+        if (peer == _self || IsVirtualPeer(peer) || _host == null)
         {
             return;
         }
@@ -321,7 +324,10 @@ internal sealed partial class OnlineSession
         _inboundPeers.Clear();
         foreach (RemoteFriend friend in _host.Friends)
         {
-            AddInboundPeer(friend.SteamId);
+            if (!friend.IsVirtual)
+            {
+                AddInboundPeer(friend.SteamId); // a check tour's virtual friend has no Steam session to count (OnlineSession.Virtual.cs)
+            }
         }
 
         foreach (ulong member in _link.Members)

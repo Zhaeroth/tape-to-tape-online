@@ -198,6 +198,7 @@ public static class TourStarts
         Add(TitleStart, false, "op_host");
         Add(TourPlace.Lobby, false, "op_arrive", "op_board", "op_close_prompt", "op_start", "op_match", "op_drop", "op_failload", "op_kick");
         Add(TourPlace.Lobby, false, UiCheckPlan.DirectConnectionsStep); // dc=on: from the lobby with the friend in, back to it
+        Add(TourPlace.Lobby, false, UiCheckPlan.VirtualFriendsStep); // friends=2 or more: from the lobby with the friend in, back to it
         Add(TourPlace.Lobby, true, "op_close");
 
         // replay: Play Now from the title, a match, back at the title for F2 (a call, from any of its groups).

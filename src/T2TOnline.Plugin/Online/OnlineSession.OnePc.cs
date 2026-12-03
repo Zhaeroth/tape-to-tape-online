@@ -41,18 +41,41 @@ internal sealed partial class OnlineSession
         return IsRefused(id) || _leaving.IsLeaving(id, Now);
     }
 
-    /// <summary>Who's in the Steam lobby, for the board: this PC is the host there, and the one-PC test's friend, until seated, is arriving as anyone in the lobby with no seat is.</summary>
+    /// <summary>
+    /// Who's in the Steam lobby, for the board: this PC is the host there, and the one-PC test's friend, until seated, is arriving as anyone in the lobby with no seat is;
+    /// so is each of a check tour's virtual friends in the lobby (D154: they're in no Steam lobby).
+    /// </summary>
     private ulong[] BoardMembers()
     {
         ulong[] members = _link.Members;
-        if (!_solo || _pads.ContainsKey(_self) || _parked.ContainsKey(_self))
+        bool solo = _solo && !_pads.ContainsKey(_self) && !_parked.ContainsKey(_self);
+        int virtualArriving = 0;
+        foreach (ulong id in VirtualMembers())
+        {
+            virtualArriving += _pads.ContainsKey(id) || _parked.ContainsKey(id) ? 0 : 1;
+        }
+
+        if (!solo && virtualArriving == 0)
         {
             return members;
         }
 
-        var arriving = new ulong[members.Length + 1];
+        var arriving = new ulong[members.Length + (solo ? 1 : 0) + virtualArriving];
         Array.Copy(members, arriving, members.Length);
-        arriving[members.Length] = SoloSeatId;
+        int at = members.Length;
+        if (solo)
+        {
+            arriving[at++] = SoloSeatId;
+        }
+
+        foreach (ulong id in VirtualMembers())
+        {
+            if (!_pads.ContainsKey(id) && !_parked.ContainsKey(id))
+            {
+                arriving[at++] = id;
+            }
+        }
+
         return arriving;
     }
 

@@ -262,6 +262,12 @@ internal sealed partial class OnlineSession
             return "route: loopback";
         }
 
+        if (IsVirtualPeer(peer))
+        {
+            kind = "virtual";
+            return "route: virtual (developer tool; no Steam session)";
+        }
+
         // A session without a route yet isn't "direct": IsRelayed is false until a route is found. Relayed or direct only:
         // a relay's data centre would say where a player is (D127), and "two relays" (each side's nearest differs) is all a
         // stall needs from it; the queue and pending bytes explain the rest.
@@ -557,7 +563,7 @@ internal sealed partial class OnlineSession
     // Steam names, and anything a peer sent, are cleaned before they reach the screen (a name by the label's rules,
     // ScreenName: no typed escape survives into a toast or a prompt). The log never holds a name or a Steam ID: it names
     // players by their tags (D127, OnlineSession.LogTags.cs).
-    private string DisplayNameOf(ulong steamId) => steamId == _self ? "you (one-PC test)" : ScreenName.Of(SteamFriends.GetFriendPersonaName(steamId), 64);
+    private string DisplayNameOf(ulong steamId) => steamId == _self ? "you (one-PC test)" : _virtual?.NameFor(steamId) ?? ScreenName.Of(SteamFriends.GetFriendPersonaName(steamId), 64);
 
     /// <summary>The log tags in use now (the lobby's, or this launch's own outside one).</summary>
     private static LogTags Tags => ModLog.Scrub.Tags;

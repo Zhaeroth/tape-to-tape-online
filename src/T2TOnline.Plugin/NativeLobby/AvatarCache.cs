@@ -85,6 +85,7 @@ internal static class AvatarCache
     private static bool _flipLogged;
     private static ulong _standIn = ulong.MaxValue;
     private static ulong _standInFor;
+    private static readonly HashSet<ulong> NotOnSteam = new();
 
     /// <summary>Changes whenever a texture appears, is replaced or goes, so a card knows to ask again.</summary>
     public static int Version { get; private set; }
@@ -99,7 +100,7 @@ internal static class AvatarCache
     public static Texture2D? Get(ulong steamId, AvatarSize size, out AvatarStatus status)
     {
         steamId = steamId == _standIn ? _standInFor : steamId;
-        if (_off || steamId == 0)
+        if (_off || steamId == 0 || NotOnSteam.Contains(steamId))
         {
             status = AvatarStatus.None;
             return null;
@@ -140,10 +141,23 @@ internal static class AvatarCache
         _standInFor = steamId;
     }
 
+    /// <summary>
+    /// Ids Steam knows nobody by (the developer's virtual friends, D154): never asked of Steam, their cards show the game's art.
+    /// Null forgets them.
+    /// </summary>
+    public static void SetNotOnSteam(IEnumerable<ulong>? steamIds)
+    {
+        NotOnSteam.Clear();
+        if (steamIds != null)
+        {
+            NotOnSteam.UnionWith(steamIds);
+        }
+    }
+
     /// <summary>Where an avatar is, without asking for it.</summary>
     public static AvatarStatus StatusOf(ulong steamId, AvatarSize size)
     {
-        if (_off || steamId == 0)
+        if (_off || steamId == 0 || NotOnSteam.Contains(steamId))
         {
             return AvatarStatus.None;
         }

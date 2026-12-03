@@ -22,7 +22,7 @@ public class TourAdmissionTests
     public void During_a_tour_a_friends_hello_is_refused_and_nobody_waits_for_a_seat()
     {
         var transport = new Capture();
-        var host = new HostSession(Identity, transport) { AdmitOnly = SelfId };
+        var host = new HostSession(Identity, transport) { AdmitOnly = new HashSet<ulong> { SelfId } };
         host.SetMembers(new[] { SelfId, FriendId });
 
         host.Receive(FriendId, Channel.Events, Hello(), 0);
@@ -40,7 +40,7 @@ public class TourAdmissionTests
     [Fact]
     public void The_tours_refusal_comes_before_any_other_so_it_is_always_the_tours()
     {
-        var host = new HostSession(Identity, new Capture(), maxFriends: 1) { AdmitOnly = SelfId };
+        var host = new HostSession(Identity, new Capture(), maxFriends: 1) { AdmitOnly = new HashSet<ulong> { SelfId } };
         host.SetMembers(new[] { SelfId, FriendId, StrangerId });
         host.Receive(StrangerId, Channel.Events, Hello(protocol: 3), 0);
         Assert.Equal(RejectReason.HostUnavailable, Take(host).Single().Reject);
@@ -49,7 +49,7 @@ public class TourAdmissionTests
     [Fact]
     public void During_a_tour_the_one_pc_stand_in_is_let_in()
     {
-        var host = new HostSession(Identity, new Capture()) { AdmitOnly = SelfId };
+        var host = new HostSession(Identity, new Capture()) { AdmitOnly = new HashSet<ulong> { SelfId } };
         host.SetMembers(new[] { SelfId });
 
         host.Receive(SelfId, Channel.Events, Hello(), 0);
@@ -63,7 +63,7 @@ public class TourAdmissionTests
     public void With_no_tour_everyone_the_other_rules_allow_is_let_in()
     {
         var host = new HostSession(Identity, new Capture());
-        Assert.Equal(0UL, host.AdmitOnly);
+        Assert.Null(host.AdmitOnly);
         host.SetMembers(new[] { SelfId, FriendId });
         host.Receive(FriendId, Channel.Events, Hello(), 0);
         Assert.Equal(HostEventKind.JoinRequested, Take(host).Single().Kind);
@@ -79,7 +79,7 @@ public class TourAdmissionTests
         Assert.True(host.Accept(FriendId, 1, 0));
         Take(host);
 
-        host.AdmitOnly = SelfId;
+        host.AdmitOnly = new HashSet<ulong> { SelfId };
         host.Receive(FriendId, Channel.Events, Hello(), Second);
 
         List<HostEvent> events = Take(host);
@@ -88,13 +88,30 @@ public class TourAdmissionTests
         Assert.Null(host.Find(FriendId));
     }
 
-    [Theory]
-    [InlineData(false, 7UL, 0UL)]
-    [InlineData(true, 7UL, 7UL)]
-    [InlineData(true, 0UL, ulong.MaxValue)]
-    public void The_host_admits_only_this_account_while_a_tour_runs_and_nobody_when_it_isnt_known(bool tour, ulong self, ulong admitOnly)
+    [Fact]
+    public void The_host_admits_only_this_account_while_a_tour_runs_and_nobody_when_it_isnt_known()
     {
-        Assert.Equal(admitOnly, UiCheckHolds.AdmitOnly(tour, self));
+        Assert.Null(UiCheckHolds.AdmitOnly(false, 7));
+        Assert.Null(UiCheckHolds.AdmitOnly(false, 7, new ulong[] { VirtualFriends.FirstId }));
+        Assert.Equal(new ulong[] { 7 }, UiCheckHolds.AdmitOnly(true, 7)!.OrderBy(id => id));
+        Assert.Empty(UiCheckHolds.AdmitOnly(true, 0)!);
+    }
+
+    [Fact]
+    public void During_a_tour_its_virtual_friends_are_admitted_beside_the_stand_in_and_no_one_else()
+    {
+        IReadOnlySet<ulong> admitted = UiCheckHolds.AdmitOnly(true, SelfId, new[] { VirtualFriends.FirstId, VirtualFriends.FirstId + 1 })!;
+        Assert.Equal(new[] { VirtualFriends.FirstId, VirtualFriends.FirstId + 1, SelfId }, admitted.OrderBy(id => id));
+
+        var host = new HostSession(Identity, new Capture()) { AdmitOnly = admitted };
+        host.SetVirtualMembers(new[] { VirtualFriends.FirstId });
+        host.SetMembers(new[] { FriendId });
+        host.ReceiveVirtual(VirtualFriends.FirstId, Channel.Events, Hello(), 0);
+        host.Receive(FriendId, Channel.Events, Hello(), Second);
+        List<HostEvent> events = Take(host);
+        Assert.Equal((HostEventKind.JoinRequested, VirtualFriends.FirstId), (events[0].Kind, events[0].SteamId));
+        Assert.Equal((HostEventKind.Refused, FriendId, RejectReason.HostUnavailable), (events[1].Kind, events[1].SteamId, events[1].Reject));
+        Assert.True(host.Find(VirtualFriends.FirstId)!.IsVirtual);
     }
 
     [Theory]
