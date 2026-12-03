@@ -32,7 +32,6 @@ internal sealed class FakeLobbyActions : ILobbyActions
     private LobbyState _state = LobbyState.None;
     private IReadOnlyList<LobbyListing> _listings = Array.Empty<LobbyListing>();
     private IReadOnlyList<PickerFriend> _friends = NoFriends;
-    private FailureMessage? _whyNot;
 
     /// <summary>This PC's id on its own seat: the tour gives it the real one, so its picture is real; other ids are ones Steam knows nobody by.</summary>
     public ulong OwnId { get; set; } = 9000000000;
@@ -64,14 +63,11 @@ internal sealed class FakeLobbyActions : ILobbyActions
     /// <summary>Friends for the invite panel.</summary>
     public void SetFriends(params PickerFriend[] friends) => _friends = friends;
 
-    /// <summary>Why Online can't be used, or null.</summary>
-    public void SetWhyNot(FailureMessage? why) => _whyNot = why;
-
     /// <inheritdoc/>
     public LobbyState Snapshot() => _state;
 
     /// <inheritdoc/>
-    public FailureMessage? WhyNotOnline() => _whyNot;
+    public FailureMessage? WhyNotOnline() => null;
 
     /// <inheritdoc/>
     public void HostLobby()

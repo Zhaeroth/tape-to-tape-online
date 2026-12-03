@@ -130,9 +130,6 @@ internal static class NativeArt
     /// <summary>Changes when a source that only icons need has come: what's drawn may have a better sprite now.</summary>
     public static int Version { get; private set; }
 
-    /// <summary>The roles the kit knows.</summary>
-    public static IEnumerable<string> Roles => Chains.Keys;
-
     /// <summary>The sprite for <paramref name="role"/>, or null: none of its chain is loaded. <paramref name="fellBack"/>: it isn't the chain's first.</summary>
     public static Sprite? Get(string role, out bool fellBack)
     {

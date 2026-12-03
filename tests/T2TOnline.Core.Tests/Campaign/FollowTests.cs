@@ -394,24 +394,6 @@ public class FollowTests
         Assert.Equal(FollowState.None, none.State);
         Assert.Null(follower.Current);
     }
-
-    [Fact]
-    public void The_tracker_knows_when_every_friend_follows_a_view()
-    {
-        var tracker = new FollowTracker();
-        ulong[] friends = { 1, 2 };
-        Assert.False(tracker.AllFollowing(friends, 3));
-        tracker.Record(1, new FollowReport(3, FollowState.Following, 0, ""));
-        tracker.Record(2, new FollowReport(3, FollowState.Moving, 0, ""));
-        Assert.False(tracker.AllFollowing(friends, 3));
-        tracker.Record(2, new FollowReport(4, FollowState.Moving, 0, "")); // already past it
-        Assert.True(tracker.AllFollowing(friends, 3));
-        Assert.False(tracker.AllFollowing(friends, 4));
-        tracker.Forget(2);
-        Assert.True(tracker.AllFollowing(new ulong[] { 1 }, 3));
-        Assert.True(tracker.AllFollowing(Array.Empty<ulong>(), 9));
-    }
-
     private static bool TryReadHandmade(Action<BitWriter> body)
     {
         var writer = new BitWriter();

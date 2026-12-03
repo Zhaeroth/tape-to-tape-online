@@ -22,10 +22,9 @@ internal delegate void NoticeAboutSink(ulong who, NoticeId id, string name);
 
 /// <summary>What the campaign modules get from the runtime when they're made.</summary>
 /// <param name="Matches">The match half of the session (campaign matches stream through it).</param>
-/// <param name="UserData">The mod's folder in UserData (<c>UserData/T2TOnline</c>).</param>
 /// <param name="Notify">Tells the player something: a native toast or prompt, else the status box.</param>
 /// <param name="NotifyAbout">Tells the player something about a player: their name on the screen, their tag in the log.</param>
-internal sealed record CampaignContext(MatchRelay Matches, string UserData, NoticeSink Notify, NoticeAboutSink NotifyAbout);
+internal sealed record CampaignContext(MatchRelay Matches, NoticeSink Notify, NoticeAboutSink NotifyAbout);
 
 /// <summary>
 /// The campaign's parts. Each part adds its module and its patches in its own file,

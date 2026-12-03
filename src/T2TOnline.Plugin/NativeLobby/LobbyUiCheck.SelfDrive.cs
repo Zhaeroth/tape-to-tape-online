@@ -15,7 +15,6 @@ using T2TOnline.Plugin.Match;
 using T2TOnline.Plugin.NativeLobby.Widgets;
 using T2TOnline.Plugin.Online;
 using T2TOnline.Plugin.Streaming;
-using UnityEngine;
 
 namespace T2TOnline.Plugin.NativeLobby;
 
@@ -27,8 +26,6 @@ namespace T2TOnline.Plugin.NativeLobby;
 internal static partial class LobbyUiCheck
 {
     private const double MatchSeconds = 8;
-
-    private static TourScreens? _tourScreens;
 
     /// <summary>The session, for the self-driving tour. Set once by the runtime.</summary>
     public static OnlineSession? Session { get; set; }
@@ -55,9 +52,6 @@ internal static partial class LobbyUiCheck
     private static OnlineSession Sd() => Session ?? throw new InvalidOperationException("the runtime gave the tour no session");
 
     private static LobbyFlow Flow() => Sd().Flow;
-
-    /// <summary>The tour's screens when no real ones are wired: only the shell, so the hand-over, the return and focus are the real things. Every frame.</summary>
-    private static void TickTourScreens() => _tourScreens?.Tick();
 
     /// <summary>A friend's two steps with no host: everything taken, everything given back. This is the worst failure there is: a stuck lock or guard.</summary>
     private static IEnumerable<Wait> StepPlayPeriod()
@@ -220,13 +214,6 @@ internal static partial class LobbyUiCheck
     private static IEnumerable<Wait> StepHost()
     {
         OnlineSession session = Sd();
-        if (session.Screens == null)
-        {
-            _tourScreens = new TourScreens();
-            session.Screens = _tourScreens;
-            StepNote("no native screens are wired: the tour's own stands in, the shell alone");
-        }
-
         ILobbyActions actions = session.Actions;
         if (LobbyShell.IsShown && LobbyShell.Kind == ShellKind.Browser && LobbyScreens.Instance.Hosts.IsEmpty)
         {
@@ -418,7 +405,7 @@ internal static partial class LobbyUiCheck
         controllers.FinishExitMenu();
     }
 
-    private static ILobbyScreens? Screens() => ReferenceEquals(Session?.Screens, _tourScreens) ? null : Session?.Screens;
+    private static ILobbyScreens? Screens() => Session?.Screens;
 
     private static IEnumerable<Wait> StepMatch()
     {
@@ -793,91 +780,6 @@ internal static partial class LobbyUiCheck
         Session.TourLeave();
         yield return Until(() => Flow().Role == LobbyRole.None, 5, "the session over");
         yield return Until(() => !LobbyShell.IsOpen, ShellSeconds, "the shell closed");
-        if (_tourScreens != null)
-        {
-            if (ReferenceEquals(Session.Screens, _tourScreens))
-            {
-                Session.Screens = null;
-            }
-
-            _tourScreens = null;
-        }
-    }
-
-    /// <summary>The tour's stand-in for the native screens: the shell alone, opened when the title allows it, with a button to hold the selection.</summary>
-    private sealed class TourScreens : ILobbyScreens
-    {
-        private bool _wanted;
-        private bool _focusOn;
-
-        public void Tick()
-        {
-            if (_wanted && !LobbyShell.IsOpen && LobbyShell.Available && LobbyShell.TitleAllowingOpen() != null)
-            {
-                UiAssets.Request(OnlineGroup.Sources);
-                if (LobbyShell.RequestOpen(ShellKind.Lobby, new ShellOptions(), out string problem))
-                {
-                    _focusOn = false;
-                }
-                else
-                {
-                    ModLog.Warn($"Lobby check: the shell didn't open: {problem}");
-                }
-            }
-
-            // The held prefabs went with the last title, and may be on their way back.
-            if (!_focusOn && LobbyShell.IsShown && LobbyShell.Parts is { } parts && UiAssets.Ready("GameSettings"))
-            {
-                _focusOn = true;
-                AddButton(parts);
-            }
-        }
-
-        private static void AddButton(ShellParts parts)
-        {
-            GameObject? source = UiAssets.Part("GameSettings", "ScaledContainer/BottomButtons/Button_Back");
-            GameObject? clone = source == null ? null : UiClone.Make(source, UiClone.Widgets, "a button", out _);
-            if (clone == null)
-            {
-                return;
-            }
-
-            UiClone.Place(clone, parts.ScrollContent);
-            AbstractNavigable? button = clone.GetComponent<AbstractNavigable>();
-            if (button != null)
-            {
-                LobbyShell.SetDefaultNavigables(button);
-                AbstractNavigableUtils.SelectOnNextFrame(button, AbstractNavigable.ESelectFx.Default);
-            }
-        }
-
-        public void ShowLobby() => _wanted = true;
-
-        public void HideLobby()
-        {
-            _wanted = false;
-            LobbyShell.Close("the session's flow");
-        }
-
-        public void HandOverForStart(string what)
-        {
-            _wanted = false;
-            LobbyShell.BeginHandOver(what);
-        }
-
-        public void ShowJoinList(ulong lobby) => ModLog.Info($"Lobby check: the flow says the Join list (lobby {ModLog.Scrub.Tags.Lobby(lobby)}).");
-
-        public void CloseJoinList() => ModLog.Info("Lobby check: the flow says the Join list closes.");
-
-        public void JoinLobbyAgain(ulong lobby, string hostName) => ModLog.Info($"Lobby check: the session says join lobby {ModLog.Scrub.Tags.Lobby(lobby)} again.");
-
-        public void ShowOnlineGroup() => ModLog.Info("Lobby check: the flow says the Online group.");
-
-        public void ShowFailure(FailureMessage message) => ModLog.Warn($"Lobby check: the flow says a failure: {message.Reason}.");
-
-        public void ShowToast(LobbyLine line) => ModLog.Info($"Lobby check: the flow says a toast: {line.Term}.");
-
-        public void ShowReconnecting(bool reconnecting) => ModLog.Info($"Lobby check: the flow says reconnecting {reconnecting}.");
     }
 }
 #endif

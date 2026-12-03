@@ -1,7 +1,5 @@
 #if HAS_INTEROP
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using Il2CppI2.Loc;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Il2CppTMPro;
@@ -10,32 +8,6 @@ using T2TOnline.Core.Lobby;
 using T2TOnline.Plugin.Diagnostics;
 
 namespace T2TOnline.Plugin.NativeLobby;
-
-/// <summary>
-/// What <see cref="LobbyLocalization"/> adds to the game's I2 source: <see cref="LobbyWordTable"/>, over <c>T2TOnline.Core.Lobby.LobbyWords</c>.
-/// </summary>
-internal interface ILobbyWordTable
-{
-    /// <summary>Every term, "t2t/..." .</summary>
-    IEnumerable<string> Terms { get; }
-
-    /// <summary>The term's text in a language column (I2's language name), or null to leave it blank (I2 falls back).</summary>
-    string? Text(string term, string languageName);
-}
-
-/// <summary>The real table: every word of <see cref="LobbyWords"/>, by the game's language names.</summary>
-internal sealed class LobbyWordTable : ILobbyWordTable
-{
-    /// <inheritdoc/>
-    public IEnumerable<string> Terms => LobbyWords.All.Select(word => word.Key);
-
-    /// <inheritdoc/>
-    public string? Text(string term, string languageName)
-    {
-        int column = LobbyLocalization.LanguageIndexOf(languageName);
-        return column < 0 ? null : LobbyWords.Find(term)?.Texts[column];
-    }
-}
 
 /// <summary>
 /// The native lobby's words in the game's own I2 source: <c>LanguageSourceData.AddTerm</c>
@@ -59,9 +31,6 @@ internal static class LobbyLocalization
     public const string JoinLobby = "t2t/join_lobby";
 
     private static bool _tried;
-
-    /// <summary>The words added to the game's source.</summary>
-    public static ILobbyWordTable Words { get; set; } = new LobbyWordTable();
 
     /// <summary>True when the words are in the game's source.</summary>
     public static bool Installed { get; private set; }
@@ -93,8 +62,9 @@ internal static class LobbyLocalization
             int terms = 0;
             int texts = 0;
             int blanks = 0;
-            foreach (string key in Words.Terms)
+            foreach (LobbyWord word in LobbyWords.All)
             {
+                string key = word.Key;
                 TermData? term = source.AddTerm(key, eTermType.Text, false);
                 Il2CppStringArray? column = term?.Languages;
                 if (term == null || column == null)
@@ -105,7 +75,7 @@ internal static class LobbyLocalization
                 terms++;
                 for (int i = 0; i < languages.Count && i < column.Length; i++)
                 {
-                    string? text = Words.Text(key, languages[i].Name);
+                    string? text = WordText(key, languages[i].Name);
                     if (string.IsNullOrEmpty(text))
                     {
                         blanks++; // a language added by a game patch stays blank, and I2 falls back
@@ -145,7 +115,14 @@ internal static class LobbyLocalization
             UiClone.Destroy(localize);
         }
 
-        label.text = Words.Text(term, LocalizationManager.CurrentLanguage ?? "English") ?? Words.Text(term, "English") ?? GameWord(term) ?? term;
+        label.text = WordText(term, LocalizationManager.CurrentLanguage ?? "English") ?? WordText(term, "English") ?? GameWord(term) ?? term;
+    }
+
+    /// <summary>The term's text in a language column (I2's language name), or null to leave it blank (I2 falls back).</summary>
+    private static string? WordText(string term, string languageName)
+    {
+        int column = LanguageIndexOf(languageName);
+        return column < 0 ? null : LobbyWords.Find(term)?.Texts[column];
     }
 
     /// <summary>A language's place in <see cref="LobbyWords.Languages"/>, or -1, by the one rule (<see cref="GameLanguages.IndexOf"/>).</summary>

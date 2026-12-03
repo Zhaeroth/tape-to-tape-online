@@ -2337,8 +2337,6 @@ Rogue.BenchQuests.BenchQuestProfileData::isCassouletCompleted
 Rogue.BenchQuests.BenchQuestProfileData::isKirbyCompleted
 Rogue.BenchQuests.BenchQuestProfileData::isStumpleCompleted
 Rogue.BenchQuests.BenchQuestProfileData::isSallyCompleted
-State.GolferOutro.GolferComicProgress::GetStates
-State.GolferOutro.GolferComicProgress::StripCount
 State.GolferOutro.GolferOutroSettings::Load
 State.RunHistory.RunHistoryFiles::Index
 State.RunHistory.RunHistoryFiles::MaxRuns

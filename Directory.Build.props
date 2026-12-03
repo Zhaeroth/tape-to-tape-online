@@ -37,11 +37,6 @@
     <EnableSourceLink>false</EnableSourceLink>
   </PropertyGroup>
 
-  <!-- Game-independent libraries must not depend on Unity or the game. -->
-  <PropertyGroup Condition="'$(IsGameIndependent)' == 'true'">
-    <IsTrimmable>false</IsTrimmable>
-  </PropertyGroup>
-
   <!-- The game folder the plugin builds against: -p:T2TGameDir=... first, then the T2T_GAME_DIR environment variable,
        then Directory.Build.local.props (not committed; see Directory.Build.local.props.example). -->
   <PropertyGroup>

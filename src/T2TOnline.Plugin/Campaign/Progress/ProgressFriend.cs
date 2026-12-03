@@ -9,13 +9,11 @@ using Il2CppCysharp.Threading.Tasks;
 using Il2CppData;
 using Il2CppInjection;
 using Il2CppInterop.Runtime;
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Il2CppRogue;
 using Il2CppRogue.BenchQuests;
 using Il2CppRogue.BenchSnapshots;
 using Il2CppRogue.NPC.NurseNPC.Procedures;
 using Il2CppState;
-using Il2CppState.GolferOutro;
 using Il2CppState.RunHistory;
 using Il2CppStats.PersistentStats;
 using Il2CppTape2Tape.Hockey.UI;
@@ -151,7 +149,6 @@ internal sealed class ProgressFriend : IProgressTarget
     private readonly ProgressKeptRuns _kept;
     private readonly ProgressRunEnds _runEnds = new();
     private readonly QuietBurst _cameAgain = new(CameAgainQuietMicros);
-    private readonly NoticeSink _notify;
     private readonly NoticeAboutSink _notifyAbout;
     private readonly string _hostTag;
     private string? _ownSquad;
@@ -192,7 +189,6 @@ internal sealed class ProgressFriend : IProgressTarget
     {
         _relay = relay;
         _matches = context.Matches;
-        _notify = context.Notify;
         _notifyAbout = context.NotifyAbout;
         _kept = kept;
         _credit = credit;
@@ -918,9 +914,6 @@ internal sealed class ProgressFriend : IProgressTarget
                 break;
             case UnlockPassEntry pass:
                 ApplyCheck(_unlocks!, pass, line);
-                break;
-            case ComicsEntry:
-                ApplyComics(line);
                 break;
             case QuestEntry quest:
                 ApplyQuest(_quests!, quest, line);
@@ -1670,33 +1663,6 @@ internal sealed class ProgressFriend : IProgressTarget
         {
             timer._isRunning = running;
             timer._stoppedElapsed = stopped;
-        }
-    }
-
-    /// <summary>
-    /// An entry saying the host's game showed the golfer's comic. This build's hosts send none (the game's
-    /// <c>RunComicSequence</c> inlines the <c>MarkSeen</c> that recorded it, so its patch never fired, and it was removed); the
-    /// kind stays on the wire. This only says which strips of this profile are waiting to be revealed.
-    /// </summary>
-    private static void ApplyComics(ApplyLog log)
-    {
-        int count = 3; // the game's StripCount (Oct 29 build), if it can't say
-        try
-        {
-            count = Math.Clamp(GolferComicProgress.StripCount, 1, 31);
-        }
-        catch (Exception)
-        {
-            // a constant the interop may not read: the build's own value stands
-        }
-
-        var states = new Il2CppStructArray<GolferComicStripState>(count);
-        GolferComicProgress.GetStates(states, GolferOutroSettings.Load());
-        var unseen = Enumerable.Range(0, count).Where(i => states[i] == GolferComicStripState.NewlyUnlocked).Select(i => i + 1).ToList();
-        if (unseen.Count > 0)
-        {
-            log.Part($"comic strip{(unseen.Count == 1 ? string.Empty : "s")} {string.Join(", ", unseen)} unlocked on this profile and not seen yet " +
-                "(revealed at your own next golfer outro)");
         }
     }
 

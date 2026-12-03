@@ -43,7 +43,13 @@ public class CampaignLinkTests
         }
 
         h.Run(100 * Ms);
-        Assert.True(h.Campaign.Follows.AllFollowing(h.FriendIds, view.Epoch));
+        foreach (ulong friend in h.FriendIds)
+        {
+            Assert.True(h.Campaign.Follows.TryGet(friend, out FollowReport report));
+            Assert.Equal(view.Epoch, report.Epoch);
+            Assert.Equal(FollowState.Following, report.State);
+        }
+
         Assert.Equal(0, h.Campaign.RefusedSends);
     }
 

@@ -86,14 +86,6 @@ internal static class AvatarCache
     private static ulong _standIn = ulong.MaxValue;
     private static ulong _standInFor;
 
-    /// <summary>
-    /// Whether the rows are turned upside down before they go into the texture. Steam hands the top row first and Unity's
-    /// textures start at the bottom row, so they must be (Steamworks' documentation doesn't say which order it is; the
-    /// first load logs this, and the check tour's screenshot shows whether the avatar stands the right way up). The one
-    /// place to change if it doesn't.
-    /// </summary>
-    public static bool FlipRows { get; set; } = true;
-
     /// <summary>Changes whenever a texture appears, is replaced or goes, so a card knows to ask again.</summary>
     public static int Version { get; private set; }
 
@@ -271,9 +263,7 @@ internal static class AvatarCache
         {
             _flipLogged = true;
             ModLog.Info($"Avatars: the first avatar read ({(AvatarSize)key.Size}, handle {handle}, {width}x{height}); " +
-                (FlipRows
-                    ? "rows are flipped before the upload (Steam sends the top row first, Unity's textures start at the bottom row); the check tour's screenshot shows whether the avatar stands upright."
-                    : "rows are NOT flipped before the upload (FlipRows is off)."));
+                "rows are flipped before the upload (Steam sends the top row first, Unity's textures start at the bottom row); the check tour's screenshot shows whether the avatar stands upright.");
         }
         else
         {
@@ -298,7 +288,7 @@ internal static class AvatarCache
         GCHandle pin = default;
         try
         {
-            if (FlipRows && !SteamAvatars.FlipRows(pixels.AsSpan(0, size), width, height))
+            if (!SteamAvatars.FlipRows(pixels.AsSpan(0, size), width, height))
             {
                 problem = "the rows couldn't be flipped";
                 return null;

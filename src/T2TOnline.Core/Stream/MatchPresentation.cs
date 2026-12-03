@@ -291,9 +291,6 @@ public sealed class IntroGate
     /// <summary>How long it held, once open (microseconds).</summary>
     public long HeldMicros { get; private set; }
 
-    /// <summary>The host's step as last heard.</summary>
-    public IntroStep HostStep => _step;
-
     /// <summary>A new host match is loading here: forgets the last one.</summary>
     public void Reset()
     {

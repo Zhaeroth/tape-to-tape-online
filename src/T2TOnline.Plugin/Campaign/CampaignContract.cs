@@ -27,9 +27,6 @@ internal static class Screens
 
     /// <summary>A campaign match (standard_game): the match relay loads and plays it.</summary>
     public const string Match = "match";
-
-    /// <summary>A menu (rewards, events, squad select, run end, ...). Details: <see cref="Details.Menu"/>.</summary>
-    public const string Menu = "menu";
 }
 
 /// <summary>Detail names in <see cref="HostView.Values"/>, shared by the host's capture and the friend's glue.</summary>
@@ -43,9 +40,6 @@ internal static class Details
 
     /// <summary>Text: the run's id (<c>RunData.runID</c>), so a friend can tell a new run from the one it holds.</summary>
     public const string Run = "run";
-
-    /// <summary>Text: a menu's id (its <c>MenuDefinition</c> name).</summary>
-    public const string Menu = "menu";
 
     /// <summary>Text: the scene the host's game is in.</summary>
     public const string Scene = "scene";

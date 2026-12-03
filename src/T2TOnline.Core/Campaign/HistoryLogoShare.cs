@@ -16,7 +16,7 @@ public readonly record struct HistoryLogoVerdict(bool Sent, string Why);
 /// The logo of the page the host settles on goes through the custom content carrier (<see cref="Stream.CustomContentSender"/>:
 /// in pieces, paced by the link, each item to each friend once a session), bounded so browsing can't flood a link:
 /// <list type="bullet">
-/// <item>one logo a page, and only the page the host has rested on for <see cref="SettleSeconds"/> (flipping through
+/// <item>one logo a page, and only the page the host has rested on for <see cref="SettleMicros"/> (flipping through
 /// pages sends nothing for the pages passed);</item>
 /// <item>each logo once a session (a page seen again, or a friend who joins, asks nothing more of the disk or the link than
 /// the carrier's own once-per-friend rule);</item>
@@ -31,9 +31,6 @@ public sealed class HistoryLogoShare
 {
     /// <summary>How long a page must be up before its logo is read and queued (microseconds): a flip through pages sends nothing.</summary>
     public const long SettleMicros = 1_000_000;
-
-    /// <summary>The same, in seconds (for the log).</summary>
-    public const int SettleSeconds = 1;
 
     /// <summary>Most different logos sent for pages in one hosting session.</summary>
     public const int MaxLogos = 8;
@@ -88,7 +85,7 @@ public sealed class HistoryLogoShare
     }
 
     /// <summary>
-    /// True once, when the logo of the page now up has been up for <see cref="SettleSeconds"/> and hasn't been read for it
+    /// True once, when the logo of the page now up has been up for <see cref="SettleMicros"/> and hasn't been read for it
     /// yet: <paramref name="name"/> is to be read from the host's custom logo folder and <see cref="Admit"/>ted. False for a
     /// page that wears none, one passed through, a logo already read for this page, and one refused before.
     /// </summary>

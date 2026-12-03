@@ -6,20 +6,13 @@ namespace T2TOnline.Core.Tests;
 public class ProjectLinksTests
 {
     [Fact]
-    public void The_pages_are_the_one_repository_and_its_tails()
+    public void The_short_forms_are_the_one_repository_and_its_tails()
     {
-        Assert.StartsWith("https://", ProjectLinks.Repository, StringComparison.Ordinal);
-        Assert.False(ProjectLinks.Repository.EndsWith('/'));
-        Assert.Equal(ProjectLinks.Repository + "/issues", ProjectLinks.Issues);
-        Assert.Equal(ProjectLinks.Repository + "/releases", ProjectLinks.Releases);
-        Assert.Equal(ProjectLinks.Releases + "/latest", ProjectLinks.LatestRelease);
-    }
-
-    [Fact]
-    public void The_short_forms_are_the_pages_without_the_scheme()
-    {
-        Assert.Equal(ProjectLinks.IssuesShort, ProjectLinks.Issues["https://".Length..]);
-        Assert.Equal(ProjectLinks.ReleasesShort, ProjectLinks.Releases["https://".Length..]);
+        Assert.EndsWith("/issues", ProjectLinks.IssuesShort, StringComparison.Ordinal);
+        Assert.EndsWith("/releases", ProjectLinks.ReleasesShort, StringComparison.Ordinal);
+        string repository = ProjectLinks.IssuesShort[..^"/issues".Length];
+        Assert.Equal(repository, ProjectLinks.ReleasesShort[..^"/releases".Length]);
+        Assert.False(repository.EndsWith('/'));
     }
 
     [Fact]
@@ -36,7 +29,7 @@ public class ProjectLinksTests
     [Fact]
     public void Every_page_is_one_line_without_spaces()
     {
-        foreach (string text in new[] { ProjectLinks.Repository, ProjectLinks.Issues, ProjectLinks.Releases, ProjectLinks.LatestRelease, ProjectLinks.IssuesShort, ProjectLinks.ReleasesShort })
+        foreach (string text in new[] { ProjectLinks.IssuesShort, ProjectLinks.ReleasesShort })
         {
             Assert.False(text.Any(char.IsWhiteSpace), text);
         }

@@ -33,7 +33,7 @@ public sealed class HoldTracker
             }
             else
             {
-                completed.Add(new CompletedHold(button, _pressedAt[i], timestamp - _pressedAt[i]));
+                completed.Add(new CompletedHold(button, timestamp - _pressedAt[i]));
             }
         }
 
@@ -43,6 +43,5 @@ public sealed class HoldTracker
 
 /// <summary>One finished button hold.</summary>
 /// <param name="Button">The button.</param>
-/// <param name="PressedAt">When it went down.</param>
 /// <param name="Duration">How long it stayed down, in the observation timestamps' unit.</param>
-public readonly record struct CompletedHold(PadButtons Button, long PressedAt, long Duration);
+public readonly record struct CompletedHold(PadButtons Button, long Duration);

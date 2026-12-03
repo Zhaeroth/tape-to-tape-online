@@ -343,7 +343,6 @@ internal static partial class LobbyUiCheck
     /// <summary>One frame of the tour: a press or the timeout turns it to restoring; else the current wait, then the current step's next stretch.</summary>
     private static void Run()
     {
-        TickTourScreens();
         TickWalk();
         if (_phase == Phase.Running)
         {

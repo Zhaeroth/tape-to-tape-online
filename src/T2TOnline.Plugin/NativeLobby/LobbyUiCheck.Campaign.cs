@@ -1384,7 +1384,7 @@ internal static partial class LobbyUiCheck
     // ---- The walker's pump ----
 
     /// <summary>
-    /// A walker coroutine pumped by the tour's frames (the tour's coroutine pump, LobbyUiCheck.Tour.cs) while no prompt of the mod's is up: one the walker would
+    /// A walker coroutine pumped by the tour's frames (Core's CoroutinePump over a TourCoroutine) while no prompt of the mod's is up: one the walker would
     /// answer yes. A mod prompt pauses it; one up for <see cref="ModPromptSeconds"/> fails the step with its title.
     /// <paramref name="doneWhen"/> ends it early as done (a state the coroutine has nothing more to do in). Its end goes in
     /// <see cref="_cpPumpState"/>; a failure or timeout is the step's problem.

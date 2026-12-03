@@ -46,9 +46,6 @@ internal static class LobbyUi
     /// <summary>Body text, the game's #E8E8E8.</summary>
     public static readonly Color BodyText = Hex(0xE8E8E8);
 
-    /// <summary>Secondary text on a panel, the game's #A6CADB (a selector's value).</summary>
-    public static readonly Color SoftText = Hex(0xA6CADB);
-
     /// <summary>Disabled text, the game's #909090.</summary>
     public static readonly Color Disabled = Hex(0x909090);
 
@@ -60,9 +57,6 @@ internal static class LobbyUi
 
     /// <summary>The game's green, #29B25E.</summary>
     public static readonly Color Green = Hex(0x29B25E);
-
-    /// <summary>The game's blue accent, #3698E8.</summary>
-    public static readonly Color Blue = Hex(0x3698E8);
 
     /// <summary>A panel's fill, the game's #1B2D37.</summary>
     public static readonly Color Well = Hex(0x1B2D37);

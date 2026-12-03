@@ -41,9 +41,6 @@ public static class LobbyTerms
     /// <summary>Select.</summary>
     public const string Select = "navbar/select";
 
-    /// <summary>Confirm.</summary>
-    public const string Confirm = "general/confirm";
-
     /// <summary>Cancel: the countdown's and the Wait's B.</summary>
     public const string Cancel = "general/cancel";
 
@@ -52,12 +49,6 @@ public static class LobbyTerms
 
     /// <summary>Ok: a failure's only button.</summary>
     public const string Ok = "general/ok";
-
-    /// <summary>Yes.</summary>
-    public const string Yes = "general/yes";
-
-    /// <summary>No.</summary>
-    public const string No = "general/no";
 
     /// <summary>Settings: a player's own settings from the lobby.</summary>
     public const string Settings = "general/settings";

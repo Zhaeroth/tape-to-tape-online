@@ -41,9 +41,6 @@ internal static class PromptNames
     private static bool _off;
     private static bool _forcedLogged;
 
-    /// <summary>True while any friend's table answers prompts on this PC.</summary>
-    public static bool Any => ByPlayer.Count > 0;
-
     /// <summary>
     /// The friend's side: every action <paramref name="device"/>'s own maps bind, named on its family by the game's own
     /// matcher (<c>GetRawInputNameFromMaps</c>, as the prompt pin names this PC's prompts), each over the whole axis and each

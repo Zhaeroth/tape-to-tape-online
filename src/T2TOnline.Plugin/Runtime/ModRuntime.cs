@@ -84,7 +84,7 @@ internal sealed partial class ModRuntime
         _streamDirectory = DevOutput.StreamsFolder;
         var matches = new MatchRelay(_streaming, _streamDirectory, modVersion, gameBuild);
         OnlineSession? online = null;
-        var context = new Campaign.CampaignContext(matches, System.IO.Path.Combine(gameRoot, "UserData", "T2TOnline"), (id, args) => online?.Notify(id, args),
+        var context = new Campaign.CampaignContext(matches, (id, args) => online?.Notify(id, args),
             (who, id, name) => online?.NotifyAbout(who, id, name));
         online = new OnlineSession(modVersion, gameBuild, gameRoot, matches, Campaign.CampaignModules.Create(context));
         _online = online;
@@ -218,10 +218,7 @@ internal sealed partial class ModRuntime
         {
             if (control)
             {
-                if (_devTools)
-                {
-                    Safely("Snapshot capture (Ctrl+F9)", () => SnapshotProbe.RequestCapture("Ctrl+F9 pressed"));
-                }
+                Safely("Snapshot capture (Ctrl+F9)", () => SnapshotProbe.RequestCapture("Ctrl+F9 pressed"));
             }
             else
             {

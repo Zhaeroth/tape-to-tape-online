@@ -55,9 +55,6 @@ internal static class CustomContent
     private static string? _runLogoName;
     private static CustomItem? _runLogo;
 
-    /// <summary>Friend: true while the host's custom content is being received (a session with a host).</summary>
-    public static bool Receiving => _source != null;
-
     // ------------------------------------------------------------------ host
 
     /// <summary>

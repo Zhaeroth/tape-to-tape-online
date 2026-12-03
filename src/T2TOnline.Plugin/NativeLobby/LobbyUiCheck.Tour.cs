@@ -15,8 +15,7 @@ namespace T2TOnline.Plugin.NativeLobby;
 
 // The tour's core, shared by every tour: what run.txt asks for (Core's UiCheckRequest: the tour, its time limit, its
 // arguments), the ERROR count since the tour began (ModLog.ErrorCount) with the errors its steps stage, the layout flags per
-// screen for diffing two runs (flags.tsv), the files hashed at the start and compared at the end (Core's UiCheckFiles), and
-// the coroutine pump a step drives a game coroutine with (Core's CoroutinePump, TourCoroutine).
+// screen for diffing two runs (flags.tsv), and the files hashed at the start and compared at the end (Core's UiCheckFiles).
 internal static partial class LobbyUiCheck
 {
     private const string FlagsFile = "flags.tsv";
@@ -128,37 +127,6 @@ internal static partial class LobbyUiCheck
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             ModLog.Warn($"Lobby check: {FlagsFile} couldn't be written ({ModLog.SafeErrorText(ex)}).");
-        }
-    }
-
-    // ---- The coroutine pump ----
-
-    /// <summary>
-    /// Drives <paramref name="routine"/>, a game coroutine, once a frame as Unity would (<see cref="CoroutinePump"/>), until
-    /// it ends, fails, stops (a press or the limit: <see cref="Stopping"/>) or runs past <paramref name="timeoutSeconds"/>.
-    /// <paramref name="started"/> gets the pump before its first frame (to hand the coroutine's failure callback to
-    /// <see cref="CoroutinePump.Fail"/>). A failure or a timeout is the step's problem; the line says how far it got.
-    /// </summary>
-    private static IEnumerable<Wait> Pump(string what, Il2CppSystem.Collections.IEnumerator routine, double timeoutSeconds, Action<CoroutinePump>? started = null)
-    {
-        var pump = new CoroutinePump(new TourCoroutine(routine, what), () => Stopping);
-        started?.Invoke(pump);
-        yield return Until(() => pump.Tick(Time.timeAsDouble, Time.realtimeSinceStartupAsDouble) != CoroutinePumpState.Running, timeoutSeconds, what);
-        string how = string.Create(CultureInfo.InvariantCulture, $"{pump.Moves} stretches in {pump.Ticks} frames, {pump.Deepest} deep{(pump.Unknowns.Count > 0 ? $"; unknown yields taken as a frame: {string.Join(", ", pump.Unknowns)}" : string.Empty)}");
-        switch (pump.State)
-        {
-            case CoroutinePumpState.Done:
-                StepNote($"{what}: done after {how}");
-                break;
-            case CoroutinePumpState.Stopped:
-                StepNote($"{what}: stopped (the tour is restoring) after {how}");
-                break;
-            case CoroutinePumpState.Failed:
-                Problem($"{what}: {pump.Failure}; {how}");
-                break;
-            default:
-                Problem(string.Create(CultureInfo.InvariantCulture, $"{what}: still running after {timeoutSeconds:0} s, in {pump.Top}; {how}"));
-                break;
         }
     }
 

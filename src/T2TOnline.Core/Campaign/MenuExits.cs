@@ -55,16 +55,6 @@ public static class MenuExits
     /// <summary>The old squad menu's transition: on for the superstar pick, a load for the old school draft.</summary>
     public static MenuTransition ForOldSquad(int mode) => mode == SuperStarOnlyMode ? MenuTransition.Progress : MenuTransition.Loading;
 
-    /// <summary>The new-unlocks menu's transition: a load unless it was told to skip it.</summary>
-    public static MenuTransition ForPermanentUnlock(bool skipTransition) => skipTransition ? MenuTransition.None : MenuTransition.Loading;
-
-    /// <summary>
-    /// The run-end menu's transition: none unless it plays one (at the run's end); then on to the new unlocks when there
-    /// are some to show, else a load.
-    /// </summary>
-    public static MenuTransition ForRunEnd(bool playsTransition, bool visibleUnlocks) =>
-        !playsTransition ? MenuTransition.None : visibleUnlocks ? MenuTransition.Progress : MenuTransition.Loading;
-
     /// <summary>The game's name of a transition ("WooshLoading"), for logs.</summary>
     public static string Name(MenuTransition transition) => transition switch
     {

@@ -1072,7 +1072,6 @@ internal sealed class CampaignRelay
         Screens.Map => "world map",
         Screens.Preview => "match preview",
         Screens.Match => "match",
-        Screens.Menu => "menu",
         _ => view.Screen,
     };
 

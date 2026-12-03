@@ -40,13 +40,6 @@ public class MenuExitsTests
         Assert.Equal(MenuTransition.Progress, MenuExits.ForOldSquad(MenuExits.SuperStarOnlyMode));
         Assert.Equal(MenuTransition.Loading, MenuExits.ForOldSquad(0));
         Assert.Equal(MenuTransition.Loading, MenuExits.ForOldSquad(7));
-
-        // The new-unlocks menu and the run-end menu.
-        Assert.Equal(MenuTransition.Loading, MenuExits.ForPermanentUnlock(skipTransition: false));
-        Assert.Equal(MenuTransition.None, MenuExits.ForPermanentUnlock(skipTransition: true));
-        Assert.Equal(MenuTransition.None, MenuExits.ForRunEnd(playsTransition: false, visibleUnlocks: true));
-        Assert.Equal(MenuTransition.Progress, MenuExits.ForRunEnd(playsTransition: true, visibleUnlocks: true));
-        Assert.Equal(MenuTransition.Loading, MenuExits.ForRunEnd(playsTransition: true, visibleUnlocks: false));
     }
 
     [Fact]

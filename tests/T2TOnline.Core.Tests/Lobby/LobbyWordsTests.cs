@@ -213,12 +213,6 @@ public class LobbyWordsTests
         Assert.Contains(OffSentence(LobbyWords.ShareProgressTip), T2TOnline.Core.SettingsFiles.SettingDescriptions.ShareProgress, System.StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void The_translations_say_they_are_drafts()
-    {
-        Assert.False(LobbyWords.TranslationsReviewed);
-    }
-
     private static string OffSentence(LobbyWord tooltip)
     {
         string english = tooltip.Texts[0];

@@ -86,7 +86,7 @@ internal static class OnlineGroup
     private static Il2CppSystem.Action? _chosen;
     private static OnlineChoice _pending;
 
-    /// <summary>Host Lobby or Join Lobby was clicked (the seam the lobby's screens listen on: LobbyScreens). With no listener, the kit opens its shell with a placeholder.</summary>
+    /// <summary>Host Lobby or Join Lobby was clicked (the seam the lobby's screens listen on: LobbyScreens).</summary>
     public static event Action<OnlineChoice>? Clicked;
 
     /// <summary>The Online row was pressed: the play test's count starts.</summary>
@@ -775,14 +775,7 @@ internal static class OnlineGroup
         Guard("the Online group's choice", () =>
         {
             ModLog.Info($"Lobby: {(_pending == OnlineChoice.Host ? "Host Lobby" : "Join Lobby")} clicked.");
-            if (Clicked != null)
-            {
-                Clicked.Invoke(_pending);
-            }
-            else if (!LobbyShell.RequestOpen(_pending == OnlineChoice.Host ? ShellKind.Lobby : ShellKind.Browser, new ShellOptions(), out string problem))
-            {
-                ModLog.Warn($"Lobby: {problem}");
-            }
+            Clicked?.Invoke(_pending);
         });
     }
 

@@ -320,7 +320,6 @@ internal static class UnlockablesView
             index++;
         }
 
-        plan.TabCount = index;
         plan.Done = true;
         List<int> theirs = plan.States.TabCodes.Where(c => !plan.Tabs.ContainsKey(c)).ToList();
         string tabsNote = theirs.Count > 0 ? $"; the host's tab(s) {string.Join(", ", theirs)} aren't here (not followed)" : string.Empty;
@@ -625,9 +624,6 @@ internal sealed class UnlockPlan
 
     /// <summary>This PC's tab index by tab code.</summary>
     public Dictionary<int, int> Tabs { get; } = new();
-
-    /// <summary>This PC's tab count.</summary>
-    public int TabCount { get; set; }
 
     /// <summary>Rows given the host's states, rows whose state differed here, rows the host didn't send.</summary>
     public int Applied { get; set; }

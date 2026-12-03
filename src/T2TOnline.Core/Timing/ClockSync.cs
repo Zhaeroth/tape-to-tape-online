@@ -30,9 +30,6 @@ public sealed class ClockSync
     /// <summary>Median round-trip time.</summary>
     public long RoundTripMicros { get; private set; }
 
-    /// <summary>Estimated one-way delay: half the median round trip.</summary>
-    public long OneWayDelayMicros => RoundTripMicros / 2;
-
     /// <summary>Adds one ping exchange.</summary>
     /// <param name="localSendMicros">Local time the ping left.</param>
     /// <param name="remoteMicros">Host time stamped in the reply.</param>
@@ -53,12 +50,6 @@ public sealed class ClockSync
         Recompute();
         return true;
     }
-
-    /// <summary>Converts a local time to host time.</summary>
-    public long ToHost(long localMicros) => localMicros + OffsetMicros;
-
-    /// <summary>Converts a host time to local time.</summary>
-    public long ToLocal(long hostMicros) => hostMicros - OffsetMicros;
 
     /// <summary>Forgets all samples, for example after a reconnect.</summary>
     public void Reset()

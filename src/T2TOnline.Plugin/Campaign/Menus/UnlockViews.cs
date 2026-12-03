@@ -103,9 +103,6 @@ internal static class UnlockViews
         }
     }
 
-    /// <summary>True when the host's run ended here (its run-end menu at the run's end came up) and no new-unlocks menu of its came after it.</summary>
-    public static bool RunEndedWithoutScreen => _runEnded && !_screenCame;
-
     /// <summary>True when the host's run ended here: its run-end menu at the run's end came up this session.</summary>
     public static bool RunEndedHere => _runEnded;
 

@@ -30,9 +30,6 @@ internal static class ReplaySceneTracker
     /// <summary>Seconds since the game's recorder last captured a snapshot (infinity before the first).</summary>
     public static double SecondsSinceLastSnapshot => _lastCaptureAt < 0 ? double.PositiveInfinity : Clock.Elapsed.TotalSeconds - _lastCaptureAt;
 
-    /// <summary>Seconds on the tracker's clock (the probe's windows and captures use it too).</summary>
-    public static double Now => Clock.Elapsed.TotalSeconds;
-
     /// <summary>Patches the recorder (once). Returns false, logging why, if it can't.</summary>
     public static bool Install(HarmonyLib.Harmony harmony)
     {

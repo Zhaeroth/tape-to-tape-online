@@ -313,22 +313,4 @@ public sealed class FollowTracker
     public void Forget(ulong friend) => _reports.Remove(friend);
 
     /// <summary><paramref name="friend"/>'s newest report, or false.</summary>
-    public bool TryGet(ulong friend, out FollowReport report) => _reports.TryGetValue(friend, out report);
-
-    /// <summary>True when every one of <paramref name="friends"/> is following view <paramref name="epoch"/> (or a later one).</summary>
-    public bool AllFollowing(IEnumerable<ulong> friends, uint epoch)
-    {
-        ArgumentNullException.ThrowIfNull(friends);
-        foreach (ulong friend in friends)
-        {
-            if (!_reports.TryGetValue(friend, out FollowReport report) ||
-                SequenceMath.IsNewer(epoch, report.Epoch) ||
-                (report.Epoch == epoch && report.State != FollowState.Following))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-}
+    public bool TryGet(ulong friend, out FollowReport report) => _reports.TryGetValue(friend, out report);}

@@ -4,7 +4,6 @@
   <PropertyGroup>
     <TargetFramework>$(T2TModTargetFramework)</TargetFramework>
     <RootNamespace>T2TOnline.Core</RootNamespace>
-    <IsGameIndependent>true</IsGameIndependent>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>

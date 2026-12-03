@@ -13,8 +13,6 @@ public class DerivedStatsTests
         // Oct 29 build: UpdateWonLostStats (GamesWon, GamesLost -> GamesWonLost; OT likewise), UpdatePercentageStats with
         // FaceOffs 79/80 -> 81, TotalGoals/ShotsOnNet -> 47, ShotsOnNet/MissedShots -> 49, PassesAttempted/Completed -> 86.
         Assert.Equal(new[] { 3, 7, 81, 47, 49, 86 }, DerivedStats.All.Select(d => d.Stat));
-        Assert.True(DerivedStats.IsDerived(86));
-        Assert.False(DerivedStats.IsDerived(9));
     }
 
     [Fact]

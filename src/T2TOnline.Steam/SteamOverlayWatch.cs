@@ -5,8 +5,7 @@ namespace T2TOnline.Steam;
 /// <summary>
 /// Whether Steam's in-game overlay is open, as the game's Facepunch.Steamworks says it (its <c>OnGameOverlayActivated</c>
 /// event, which the mod's plugin listens to: this library registers no callbacks, D20). The lobby ignores the game's pad
-/// and keyboard while it is open, and a host who opened the invite window is told it closed. Written by the event's
-/// handler and read on the main thread; never throws.
+/// and keyboard while it is open. Written by the event's handler and read on the main thread; never throws.
 /// <para>
 /// A close that is never heard must not leave the lobby deaf for good, so <see cref="IsOpen"/> stops believing an overlay
 /// that has been "open" for longer than <see cref="MaxOpen"/>; <see cref="Active"/> is the raw last event.
@@ -19,7 +18,6 @@ public sealed class SteamOverlayWatch
 
     private readonly Func<long> _tickMs;
     private long _changedAt;
-    private bool _closedUntaken;
 
     /// <summary>A watch on the real clock.</summary>
     public SteamOverlayWatch()
@@ -41,9 +39,6 @@ public sealed class SteamOverlayWatch
     /// </summary>
     public bool IsOpen => Active && _tickMs() - _changedAt <= (long)MaxOpen.TotalMilliseconds;
 
-    /// <summary>How many times the overlay has opened since the game started.</summary>
-    public int Opened { get; private set; }
-
     /// <summary>Records an overlay event: <paramref name="active"/> is true as it opens and false as it closes.</summary>
     public void Set(bool active)
     {
@@ -54,21 +49,5 @@ public sealed class SteamOverlayWatch
 
         Active = active;
         _changedAt = _tickMs();
-        if (active)
-        {
-            Opened++;
-        }
-        else
-        {
-            _closedUntaken = true;
-        }
-    }
-
-    /// <summary>True once after the overlay has closed (for "Steam's invite window closed"); false until it closes again.</summary>
-    public bool TryTakeClosed()
-    {
-        bool closed = _closedUntaken;
-        _closedUntaken = false;
-        return closed;
     }
 }

@@ -85,7 +85,7 @@ public class GamepadInputTests
         tracker.Observe(400, PadButtons.X, done);
         tracker.Observe(500, PadButtons.None, done);
 
-        Assert.Equal(new[] { new CompletedHold(PadButtons.A, 100, 300), new CompletedHold(PadButtons.X, 150, 350) }, done);
+        Assert.Equal(new[] { new CompletedHold(PadButtons.A, 300), new CompletedHold(PadButtons.X, 350) }, done);
     }
 
     [Fact]

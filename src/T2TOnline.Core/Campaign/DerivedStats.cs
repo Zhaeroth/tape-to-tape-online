@@ -46,20 +46,6 @@ public static class DerivedStats
         new DerivedStat(86, DerivedKind.Ratio, 85, 84), // PassAccuracy: PassesCompleted over PassesAttempted
     };
 
-    /// <summary>True for a stat the game derives (a host never needs to send its value).</summary>
-    public static bool IsDerived(int stat)
-    {
-        foreach (DerivedStat derived in All)
-        {
-            if (derived.Stat == stat)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /// <summary>
     /// The derived stats to work out again, and for which value, after the counters in <paramref name="changed"/> changed
     /// (each at most once, in <see cref="All"/>'s order; play-now and lifetime inputs give play-now and lifetime results).

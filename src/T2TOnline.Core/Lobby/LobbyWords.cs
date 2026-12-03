@@ -149,7 +149,7 @@ public sealed record LobbyLine(string Term, IReadOnlyList<string> Args)
 /// <remarks>
 /// Drafted translations, not yet reviewed by native speakers: short, plain, in the game's own vocabulary where it has one
 /// (the run is "aventure" in French, "matka" in Finnish, "výprava" in Czech; French is Canadian and says "vous", as the game
-/// does). Until a native speaker has read them (<see cref="TranslationsReviewed"/>), a word may read oddly; fix on report.
+/// does). Until a native speaker has read them, a word may read oddly; fix on report.
 /// The Chinese and Japanese atlases are static, and every string must be drawable: zh invite is 拉好友 and ja invite is 呼ぶ
 /// because 邀, 招 and 誘 are in no atlas. <c>tools/checks/lobbywords_check.py</c> reads this file and checks every glyph and
 /// width against the game's fonts. Each word stays on one line: that tool reads them by line.
@@ -158,9 +158,6 @@ public static class LobbyWords
 {
     /// <summary>The languages, as many as the game has.</summary>
     public const int LanguageCount = 15;
-
-    /// <summary>False: every translation here is a draft no native speaker has read.</summary>
-    public const bool TranslationsReviewed = false;
 
     /// <summary>What goes between the parts of a row (a mode, then a save's act): the fonts have this one, and not the middle dot.</summary>
     public const string Separator = " \u2022 ";
@@ -524,9 +521,6 @@ public static class LobbyWords
 
     /// <summary>A friend dropped, and their seat is kept.</summary>
     public static readonly LobbyWord ToastDropped = W("t2t/toast_dropped", WordFit.Sentence, "{0} dropped. Their seat is kept.", "{0} a décroché. Sa place est gardée.", "{0} se desconectó. Su lugar se guarda.", "{0} ist weg. Der Platz bleibt reserviert.", "{0} ha perso la connessione. Il suo posto resta.", "{0} caiu. A vaga fica guardada.", "{0} putosi. Paikka säilyy.", "{0} отключился. Место сохранено.", "{0} tappade anslutningen. Platsen sparas.", "{0} 掉线了。座位已保留。", "{0} vypadl. Místo zůstává.", "{0} відключився. Місце збережено.", "{0} rozłączył się. Miejsce zostaje.", "{0} a picat. Locul rămâne păstrat.", "{0} の接続が切れました。席は保持されます。");
-
-    /// <summary>Someone's seat is empty after a game.</summary>
-    public static readonly LobbyWord ToastLeftDuringGame = W("t2t/toast_left_game", WordFit.Sentence, "{0} left during the game.", "{0} est parti pendant la partie.", "{0} se fue durante la partida.", "{0} ist während des Spiels gegangen.", "{0} è uscito durante la partita.", "{0} saiu durante a partida.", "{0} poistui pelin aikana.", "{0} вышел во время игры.", "{0} lämnade under spelet.", "{0} 在游戏中离开了。", "{0} odešel během hry.", "{0} вийшов під час гри.", "{0} wyszedł w trakcie gry.", "{0} a ieșit în timpul jocului.", "{0} はゲーム中に退出しました。");
 
     /// <summary>Hosting alone while a friend hosts too: the both-host fix's other half.</summary>
     public static readonly LobbyWord ToastHostingToo = W("t2t/toast_hosting_too", WordFit.Sentence, "{0} is hosting too.", "{0} a aussi un salon.", "{0} también tiene una sala.", "{0} hostet auch.", "Anche {0} ospita.", "{0} também está hospedando.", "Myös {0} isännöi.", "{0} тоже создал лобби.", "{0} är också värd.", "{0} 也创建了房间。", "{0} taky hostuje.", "{0} теж створив лобі.", "{0} też hostuje.", "Și {0} găzduiește.", "{0} もホスト中です。");

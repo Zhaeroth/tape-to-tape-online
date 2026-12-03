@@ -77,9 +77,6 @@ internal static partial class SpeechMirror
     private static bool _refusalSaid;
     private static bool _fallbackSaid;
 
-    /// <summary>True while the mod itself presses a bubble (its skip): the friend's refusal lets it through.</summary>
-    public static bool Driving => _driving;
-
     /// <summary>True while any host speaker is mirrored (the press patch has work to do).</summary>
     public static bool HostSpeaking => Hosts.Count > 0;
 

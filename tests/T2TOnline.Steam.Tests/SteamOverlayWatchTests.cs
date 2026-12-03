@@ -10,25 +10,20 @@ public class SteamOverlayWatchTests
         var watch = new SteamOverlayWatch();
 
         Assert.False(watch.Active);
-        Assert.False(watch.TryTakeClosed());
 
         watch.Set(true);
         Assert.True(watch.Active);
-        Assert.Equal(1, watch.Opened);
-        Assert.False(watch.TryTakeClosed());
 
         watch.Set(true); // a repeat changes nothing
-        Assert.Equal(1, watch.Opened);
+        Assert.True(watch.Active);
 
         watch.Set(false);
         Assert.False(watch.Active);
-        Assert.True(watch.TryTakeClosed());
-        Assert.False(watch.TryTakeClosed()); // told once
 
         watch.Set(false);
-        Assert.False(watch.TryTakeClosed());
+        Assert.False(watch.Active);
         watch.Set(true);
-        Assert.Equal(2, watch.Opened);
+        Assert.True(watch.Active);
     }
 
     [Fact]
@@ -63,7 +58,6 @@ public class SteamOverlayWatchTests
         finally
         {
             SteamOverlayWatch.Shared.Set(before);
-            SteamOverlayWatch.Shared.TryTakeClosed();
         }
     }
 }

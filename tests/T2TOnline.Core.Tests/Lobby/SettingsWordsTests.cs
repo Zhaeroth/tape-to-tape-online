@@ -92,7 +92,7 @@ public class SettingsWordsTests
     public void No_word_names_the_address_the_screens_pass_it_in()
     {
         // The project's address is written once (ProjectLinks); a word that shows it takes it as an argument.
-        string host = ProjectLinks.Repository.Substring(ProjectLinks.Repository.IndexOf("://", System.StringComparison.Ordinal) + 3);
+        string host = ProjectLinks.IssuesShort[..^"/issues".Length];
         foreach (LobbyWord word in LobbyWords.All)
         {
             Assert.All(word.Texts, text => Assert.DoesNotContain(host, text));
