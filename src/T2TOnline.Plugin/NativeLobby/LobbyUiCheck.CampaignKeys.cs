@@ -411,10 +411,14 @@ internal static partial class LobbyUiCheck
         int host = _walk!.GamePlayer;
         StepNote($"campaign: {CampaignTour.SidesKey}=on: the controller screen: {SeatText(open, host, "the host")}; {SeatText(open, friend, "the friend")}; {ControllerScreenLine()}");
 
-        // The count label as the screen opened: a note only. The game counts it (RefreshPlayerCountLabels: players controlled and on the
-        // team's side) at the screen's Show and again only at a side or ready change, never by itself after; with the players' pads
-        // counted as controlled after Show's count, it reads 0/6 until the first move.
-        StepNote($"campaign: {CampaignTour.SidesKey}=on: the count label as the screen opened: {CountLabels(open)} (the game fills it at the first side or ready change)");
+        // The count label as the screen opened: the game counts it at the screen's Show, before a fresh screen's Start restores the
+        // remembered sides, so the host's game runs the game's own ready check once they're in (MenuPatches.CountLabels.cs): the team's
+        // label reads the players on it from the open, five in the first pass.
+        JudgeOpenCounts(open, $"campaign: {CampaignTour.SidesKey}=on");
+        if (wanted == CampaignTour.SideCenter && VirtualCount() == 3)
+        {
+            Check($"campaign: {CampaignTour.SidesKey}=on: five on the team as the screen opened", () => LabelReads(open, "5/6"), "the team's count label reading 5/6 as the screen opened");
+        }
 
         // The friend: unlocked first if they're ready (B is the screen's way back only for a player who isn't).
         if (SeatOf(open, friend, out _, out bool friendReady) && friendReady && MayPress("the friend's B (to unready)", ScreenUp))

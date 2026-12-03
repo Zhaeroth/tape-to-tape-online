@@ -3295,6 +3295,11 @@ Tape2Tape.Hockey.UI.ControllerAssignmentMenu::m_VisitorPlayerCountLabels  # read
 # CycleList::m_CurIndex; ControllerAssignmentPlayer's IsPlayerControlled, CurrentSide, LockedSkaterPosition; the seat line's reads.
 Tape2Tape.Hockey.UI.BaseGameSettings::m_SkaterCountItems  # read: the list's items, to bound its index before the count is asked
 Tape2Tape.Hockey.UI.BaseGameSettings::get_GetSkaterCountResult  # called only: the count the rules page has chosen
+# The controller screen's counts right as it opens (Campaign/Menus/MenuPatches.CountLabels.cs): a fresh screen's Show counts before
+# its Start restores the remembered sides, and Start counts again only in onboarding; the postfix runs the game's own
+# CheckReadyState (listed above) once they're in. Unfolded, non-generic, no parameters.
+Tape2Tape.Hockey.UI.ControllerAssignmentMenu::BehaviourStart  # host: postfix, the game's own ready check once the remembered sides are in
+Tape2Tape.Hockey.UI.ControllerAssignmentMenu::_hasShown  # read: the screen's Show has run
 # The campaign walk's takeovers (NativeLobby/LobbyUiCheck.Takeover.cs; developer only). Nothing patched. The game's walker drives
 # only an event's cards; under the Nurse's procedure screen (the menu's m_IsTakenOver, set by its Choose) the tour pauses the
 # walk, drives the screen by the pad (A, the d-pad when an A moved nothing; only while its input is open) and steps the walk on

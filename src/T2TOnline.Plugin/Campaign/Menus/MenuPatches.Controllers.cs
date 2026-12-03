@@ -40,6 +40,7 @@ internal static partial class MenuPatches
         Patch(harmony, failed, typeof(ControllerAssignmentMenu), "CheckReadyState", postfix: nameof(ControllerReadyPostfix));
         Patch(harmony, failed, typeof(ControllerAssignmentMenu), "PlayFeedback_Internal", postfix: nameof(ControllerFeedbackPostfix));
         Patch(harmony, failed, typeof(ControllerAssignmentMenu), "RefreshAnimNow", postfix: nameof(ControllerLookPostfix));
+        InstallCountLabels(harmony, failed); // the counts right as it opens (MenuPatches.CountLabels.cs)
     }
 
     /// <summary>
