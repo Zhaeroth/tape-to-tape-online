@@ -74,6 +74,7 @@ public class WireLayoutTests
         ["session.ping"] = "AC020807060504030201",
         ["session.leave"] = "02",
         ["session.pad-device"] = "02",
+        ["session.no-skater"] = "0404",
         ["session.pad-disconnected"] = "01",
         ["session.achievement"] = "054D455243590700000000",
         ["session.pad-frames"] = "443322113C000C010080E80318FCFF7F01800100FEFF1500000000000000C00040080000780080003000000000000200000000",
@@ -194,6 +195,8 @@ public class WireLayoutTests
         ["session.ping"] = () => Write(w => new PingMessage(300, 0x0102030405060708).Write(w)),
         ["session.leave"] = () => Write(w => new LeaveMessage(LeaveReason.TimedOut).Write(w)),
         ["session.pad-device"] = () => Write(w => new PadDeviceMessage(2).Write(w)),
+        // Message 11 (protocol 10, D161): a friend's game player has no skater in the match; its skaters per side.
+        ["session.no-skater"] = () => Write(w => new NoSkaterMessage(4, 4).Write(w)),
         // Message 17's reason byte (optional: none, or one a reader doesn't know, reads as Unplugged).
         ["session.pad-disconnected"] = () => Write(w => new PadDisconnectedMessage(PadAwayReason.ChangingControls).Write(w)),
         ["session.achievement"] = () => Write(w => AchievementUnlockedMessage.Write(w, new AchievementMoment("MERCY", 7, false))),
@@ -453,7 +456,7 @@ public class WireLayoutTests
     {
         // Values are part of the protocol: an older peer refuses or misreads one it doesn't know. Adding one is a layout
         // change too, unless every older reader takes it (then say why where it's added).
-        Assert.Equal("None=0,Hello=1,Welcome=2,Reject=3,Ping=4,Pong=5,Leave=6,StateHash=7,PadDevice=8,LobbyBoard=9,LobbyMember=10,PadInput=16,PadDisconnected=17,PadReconnected=18," +
+        Assert.Equal("None=0,Hello=1,Welcome=2,Reject=3,Ping=4,Pong=5,Leave=6,StateHash=7,PadDevice=8,LobbyBoard=9,LobbyMember=10,NoSkater=11,PadInput=16,PadDisconnected=17,PadReconnected=18," +
             "KeyboardMouseInput=19,InputRemaps=20,OwnerState=21,PromptNames=22,Snapshot=32,Keyframe=33,HudState=34,GameEvent=35,SoundCall=36,SoundLoop=37," +
             "Spawn=38,Despawn=39,AuthorityToHost=40,AuthorityToOwner=41,ActionClaim=42,PickupClaim=43,ClaimResult=44,ObjectTable=45," +
             "EventTable=46,SnapshotAck=47,StreamReport=48,Rumble=49,MatchSetup=64,MatchReady=65,MatchEnd=66,CustomContent=67,MenuOpen=80,MenuNav=81,MenuSelect=82," +

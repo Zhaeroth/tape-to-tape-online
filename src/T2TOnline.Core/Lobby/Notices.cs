@@ -303,6 +303,15 @@ public enum NoticeId
     /// still as restored: the game's loads may put Steam Cloud's older copies back over them.
     /// </summary>
     CloudNotHeld,
+
+    /// <summary>Host: the Quick Game rules page's skater count leaves people on a side without a skater (D161; the site picks one or many).</summary>
+    NoSkaterPage,
+
+    /// <summary>Host: at a match's start, people on a side have no skater (D161; the site picks one or many).</summary>
+    NoSkaterMatch,
+
+    /// <summary>Friend: the host says this player has no skater in the match (D161).</summary>
+    NoSkaterYou,
 }
 
 /// <summary>How the router treats one notice: what it is, which word it says, and when it speaks.</summary>
@@ -498,6 +507,11 @@ public static class Notices
             Row(NoticeId.InstallLeftovers, NoticeKind.Blocking, LobbyWords.NoticeInstallLeftovers, 1, ToastTiming.NextStop),
             Row(NoticeId.RelayOnlyRefused, NoticeKind.Blocking, LobbyWords.FailRelayOnly, 0, ToastTiming.NextStop),
             Row(NoticeId.CloudNotHeld, NoticeKind.Blocking, LobbyWords.NoticeCloudNotHeld, 0, ToastTiming.NextStop),
+
+            // D161: more people on a side than skaters. About the players' own hands, so at once (a match's start is its first stop anyway).
+            new NoticeSpec(NoticeId.NoSkaterPage, NoticeKind.Toast, null, 1, ToastTiming.Now, false, Dynamic: true),
+            new NoticeSpec(NoticeId.NoSkaterMatch, NoticeKind.Toast, null, 1, ToastTiming.Now, false, Dynamic: true),
+            Row(NoticeId.NoSkaterYou, NoticeKind.Toast, LobbyWords.ToastNoSkaterYou, 1, ToastTiming.Now),
         };
 
         return rows.ToArray();

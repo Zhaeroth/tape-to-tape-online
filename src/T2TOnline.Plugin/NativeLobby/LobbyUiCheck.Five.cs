@@ -23,7 +23,9 @@ namespace T2TOnline.Plugin.NativeLobby;
 // option when it + 1 covers the bigger side), at the count the player last saved. Each step chooses its count there by the list's
 // own SelectIndex with its selection event (as its arrows do): op_five5 the 5-skater option (record=on records it for replay file=;
 // period=short plays it to its period's end), op_five4 the 4-skater one, then drops two friends at once. The count played is read
-// back from the match's seat line ("N v M skaters"), with who skates.
+// back from the match's seat line ("N v M skaters"), with who skates. D161's judgments (LobbyUiCheck.FiveNotice.cs): the controller
+// screen's counts as it opened, the host's toast on the rules page (op_five4) or none (op_five5), the match-start toast and the left-out
+// friend told, nobody told twice after the drops.
 internal static partial class LobbyUiCheck
 {
     // The controller screen's sides (ControllerAssignmentPlayer.ESide).
@@ -46,6 +48,7 @@ internal static partial class LobbyUiCheck
         bool record = skaters == 5 && OnePcTour.Has(keys, OnePcTour.RecordKey, "on");
         bool shortPeriod = skaters == 5 && OnePcTour.Has(keys, OnePcTour.PeriodKey, OnePcTour.ShortPeriod);
         bool recordHeld = false;
+        session.TourNotices = new List<NoticeId>(); // D161's notices, judged below (LobbyUiCheck.FiveNotice.cs)
         try
         {
             if (record)
@@ -80,6 +83,10 @@ internal static partial class LobbyUiCheck
             }
 
             bool ScreenUp() => !open.WasCollected && Top()?.Pointer == open.Pointer;
+
+            // The count labels as the screen opened: the game's own count once its remembered sides are in.
+            yield return Seconds(1.2);
+            JudgeOpenCounts(open, "five on one side");
 
             // Everyone to the left and ready, each by their own pad (the screen may bring them back as they were last: then nobody presses).
             bool already = ReadyOnSide(open, SideLeftValue) == 5;
@@ -179,6 +186,7 @@ internal static partial class LobbyUiCheck
                 yield break;
             }
 
+            long pageFrom = SessionLogLength();
             list.SelectIndex(wanted, true);
             list.RefreshCurrentItem();
             StepNote(string.Create(CultureInfo.InvariantCulture, $"the skater list set to its option {wanted + 1} of {labels.Count} by its own SelectIndex with its selection event: {ListText(list)}"));
@@ -190,6 +198,12 @@ internal static partial class LobbyUiCheck
                 minutes.SelectIndex(0, true);
                 minutes.RefreshCurrentItem();
                 StepNote($"period=short: the period length set to the list's first option: {ListText(minutes)}");
+            }
+
+            // D161: the host's toast on the page when the count leaves anyone out (4), none when it seats all five (5).
+            foreach (Wait wait in JudgeRulesPageToast(pageFrom, skaters))
+            {
+                yield return wait;
             }
 
             foreach (Wait wait in Snap($"five_rules_{skaters}", 0))
@@ -230,6 +244,11 @@ internal static partial class LobbyUiCheck
                 Check("4 skaters for five", () => (side == SeatTeam.Home ? reading.HomeSkaters : reading.VisitorSkaters) == 4, "the bigger side plays 4 skaters (the rules page's choice reached the match)");
             }
 
+            foreach (Wait wait in JudgeMatchNoSkater(from, reading, hub))
+            {
+                yield return wait;
+            }
+
             if (record)
             {
                 StepNote(RecordedLine(from));
@@ -258,6 +277,8 @@ internal static partial class LobbyUiCheck
                 {
                     yield return wait;
                 }
+
+                JudgeNobodyToldTwice(from, hub);
             }
 
             foreach (Wait wait in QuitFiveMatch())
@@ -267,6 +288,7 @@ internal static partial class LobbyUiCheck
         }
         finally
         {
+            session.TourNotices = null;
             session.TourFriendPress(PadButtons.None);
             for (int i = 0; i < hub.Count; i++)
             {

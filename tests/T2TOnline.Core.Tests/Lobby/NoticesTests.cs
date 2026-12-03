@@ -273,7 +273,12 @@ public class NoticesTests
         Assert.Equal(ToastTiming.NextStop, Notices.TimingFor(pad, new NoticeContext(true, true, false)));
 
         // A shown notice that waits in play never waits for nothing: its timing is a real one.
-        NoticeId[] atOnce = { NoticeId.HostBack, NoticeId.HostReconnecting, NoticeId.PadLost, NoticeId.PressToJoin, NoticeId.PressToJoinKeyboard, NoticeId.JoinedRun };
+        // D161's three are about the players' own hands from the first faceoff on (and the rules page is at the title, not in play).
+        NoticeId[] atOnce =
+        {
+            NoticeId.HostBack, NoticeId.HostReconnecting, NoticeId.PadLost, NoticeId.PressToJoin, NoticeId.PressToJoinKeyboard, NoticeId.JoinedRun,
+            NoticeId.NoSkaterPage, NoticeId.NoSkaterMatch, NoticeId.NoSkaterYou,
+        };
         Assert.All(Shown.Where(spec => !atOnce.Contains(spec.Id)), spec => Assert.NotEqual(ToastTiming.Now, spec.InPlay));
     }
 

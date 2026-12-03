@@ -259,6 +259,7 @@ internal sealed partial class OnlineSession
         ClearNewRunFlag();
         TickTeamSeats(); // late joiners onto the run's team on its map (OnlineSession.TeamSeats.cs)
         TickSeatLine(elapsed); // each match's seat line (OnlineSession.SeatLine.cs)
+        TickNoSkater(elapsed); // D161: nobody without a skater unseen (OnlineSession.NoSkater.cs)
         if (_titleSceneArrived)
         {
             _titleSceneArrived = false;

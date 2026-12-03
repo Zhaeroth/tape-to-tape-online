@@ -173,6 +173,9 @@ public sealed class VirtualFriends
     /// <summary>Where friend <paramref name="friend"/> is.</summary>
     public VirtualFriendStage StageOf(int friend) => At(friend).Stage;
 
+    /// <summary>How many times the host told friend <paramref name="friend"/> it has no skater (D161), in all.</summary>
+    public int NoSkaterNotices(int friend) => At(friend).NoSkaterNotices;
+
     /// <summary>Friend <paramref name="friend"/>'s lobby flow state (<see cref="LobbyFriendState.Idle"/> without one).</summary>
     public LobbyFriendState FlowOf(int friend) => At(friend).Flow?.Friend ?? LobbyFriendState.Idle;
 
@@ -494,6 +497,11 @@ public sealed class VirtualFriends
                 case FriendEventKind.BoardChanged when session.Board is { } board && f.Flow != null:
                     Run(f, f.Flow.Handle(LobbyFlow.BoardEvent(board.Phase), now, board.Epoch), now);
                     break;
+                case FriendEventKind.NoSkater:
+                    // A virtual friend's game draws nothing: the line and the count are what a tour judges (D161).
+                    f.NoSkaterNotices++;
+                    Line(NoSkaterLog.VirtualHere(Tag(f.Index), e.NoSkater.Text));
+                    break;
                 case FriendEventKind.Rejected:
                     f.Flow?.Handle(LobbyEvent.Refused, now);
                     FlowLines(f);
@@ -716,6 +724,8 @@ public sealed class VirtualFriends
         public long LastLost { get; set; }
 
         public long LastResent { get; set; }
+
+        public int NoSkaterNotices { get; set; }
 
         /// <summary>A fresh stream for a fresh join (a rejoin keeps the one it has, as a friend's game does).</summary>
         public void NewStream(ulong host)

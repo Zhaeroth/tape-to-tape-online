@@ -23,6 +23,9 @@ public static class LobbyTerms
     /// <summary>{0}/{1}, the controller screen's own count in its team boxes: the lobby's ready count, after the game's ready tick.</summary>
     public const string CountOf = "v2ui/controller_assignment/player_count";
 
+    /// <summary>{0}v{1}: the Quick Game rules page's skater count, its list's own label (the game's <c>ConvertSkaterCountToLocalizedString</c>; ja {0}対{1}).</summary>
+    public const string SkaterCount = "v2/ui/game_settings/skater_count/label";
+
     /// <summary>Game Mode, the mode selector's label.</summary>
     public const string GameMode = "v2ui/choose_meta/game_mode";
 

@@ -604,6 +604,22 @@ public sealed class HostSession
         return SessionWire.Send(_transport, friend.SteamId, friend.Link, Channel.Events, _writer);
     }
 
+    /// <summary>
+    /// Tells a joined friend their game player has no skater in the match in play (D161), with the match's skaters per side.
+    /// False if they aren't joined, the counts are out of range or the transport refused.
+    /// </summary>
+    public bool SendNoSkater(ulong steamId, NoSkaterMessage message)
+    {
+        if (!_friends.TryGetValue(steamId, out RemoteFriend? friend) || !friend.IsJoined || !message.IsValid)
+        {
+            return false;
+        }
+
+        SessionWire.Begin(_writer, friend.Link, MessageType.NoSkater);
+        message.Write(_writer);
+        return SessionWire.Send(_transport, friend.SteamId, friend.Link, Channel.Events, _writer);
+    }
+
     /// <summary>Refuses a waiting friend (for example, no controller slot could be made for them).</summary>
     public void Refuse(ulong steamId, RejectReason reason)
     {

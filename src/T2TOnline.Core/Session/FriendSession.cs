@@ -59,6 +59,9 @@ public enum FriendEventKind
     /// so a host repeating changes can't make this PC redraw every frame; <see cref="FriendSession.Board"/> is always the newest.
     /// </summary>
     BoardChanged,
+
+    /// <summary>The host said our game player has no skater in the match in play (D161; <see cref="FriendEvent.NoSkater"/>).</summary>
+    NoSkater,
 }
 
 /// <summary>One thing that happened in a <see cref="FriendSession"/>.</summary>
@@ -68,7 +71,9 @@ public enum FriendEventKind
 /// <param name="Achievement">For <see cref="FriendEventKind.AchievementEarned"/>: the game's name for it.</param>
 /// <param name="DeviceType">For <see cref="FriendEventKind.PadDeviceSeen"/>: the family the host reads our pad as.</param>
 /// <param name="Moment">For <see cref="FriendEventKind.AchievementEarned"/>: the moment with the play it came from (protocol 9).</param>
-public readonly record struct FriendEvent(FriendEventKind Kind, RejectReason Reject = RejectReason.None, LeaveReason Reason = LeaveReason.None, string Achievement = "", byte DeviceType = 0, AchievementMoment Moment = default);
+/// <param name="NoSkater">For <see cref="FriendEventKind.NoSkater"/>: the match's skaters per side (protocol 10).</param>
+public readonly record struct FriendEvent(FriendEventKind Kind, RejectReason Reject = RejectReason.None, LeaveReason Reason = LeaveReason.None, string Achievement = "", byte DeviceType = 0, AchievementMoment Moment = default,
+    NoSkaterMessage NoSkater = default);
 
 /// <summary>
 /// A friend's end of a session: hello until the host answers, then our controls (<see cref="SetBindings"/>, sent after
@@ -361,6 +366,16 @@ public sealed class FriendSession
                 break;
             case MessageType.LobbyBoard when State == FriendSessionState.Joined:
                 OnBoard(channel, message, ref reader, nowMicros);
+                break;
+            case MessageType.NoSkater when State == FriendSessionState.Joined:
+                // D161: only ever sent reliably; the caller limits how often it shows.
+                if (channel != Channel.Events || !NoSkaterMessage.TryRead(ref reader, out NoSkaterMessage noSkater))
+                {
+                    Link.Malformed++;
+                    break;
+                }
+
+                _events.Enqueue(new FriendEvent(FriendEventKind.NoSkater, NoSkater: noSkater));
                 break;
             case MessageType.MatchSetup or MessageType.MatchEnd or MessageType.Snapshot or MessageType.ObjectTable or MessageType.EventTable or
                 MessageType.GameEvent or MessageType.SoundCall or MessageType.HudState or MessageType.CustomContent or MessageType.Rumble

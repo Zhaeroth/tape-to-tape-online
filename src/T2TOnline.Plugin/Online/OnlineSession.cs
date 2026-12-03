@@ -1858,6 +1858,9 @@ internal sealed partial class OnlineSession
                 case FriendEventKind.AchievementEarned:
                     ReceiveAchievement(e.Moment);
                     break;
+                case FriendEventKind.NoSkater:
+                    NoSkaterHere(e.NoSkater); // D161 (OnlineSession.NoSkater.cs)
+                    break;
                 // Not only a timeout: the host also drops a friend it saw leave the lobby (ours may have been a Steam blip
                 // while we're getting back in), and a goodbye that didn't decode says nothing final. D22: we come back.
                 case FriendEventKind.Ended when (_friend.EndReason is LeaveReason.TimedOut or LeaveReason.LeftLobby or LeaveReason.None) && CanRejoin():

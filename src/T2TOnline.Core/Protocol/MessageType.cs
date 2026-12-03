@@ -52,6 +52,13 @@ public enum MessageType : byte
     /// </summary>
     LobbyMember = 10,
 
+    /// <summary>
+    /// Host to friend (channel 1, protocol 10): the friend's game player has no skater in the match in play: more people on
+    /// their side than it has skaters (D161), with the match's skaters per side (<see cref="NoSkaterMessage"/>). Sent once per
+    /// friend and match.
+    /// </summary>
+    NoSkater = 11,
+
     // Input (16-31)
 
     /// <summary>Friend to host: newest pad frame plus the ones before it.</summary>

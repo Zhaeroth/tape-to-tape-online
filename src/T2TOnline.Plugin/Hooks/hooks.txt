@@ -3288,6 +3288,13 @@ Tape2Tape.Hockey.UI.EventChoiceMenu::m_IsInstantiatingMenu  # read: the event sc
 # ::RefreshCurrentItem, GameManager::currentPeriod, TMP_Text::text.
 Tape2Tape.Hockey.UI.ControllerAssignmentMenu::m_HomePlayerCountLabels  # read: the home side's "N/6" (the check tours)
 Tape2Tape.Hockey.UI.ControllerAssignmentMenu::m_VisitorPlayerCountLabels  # read: the visitor side's "N/6" (the check tours)
+# D161 (Online/OnlineSession.NoSkater.cs): while the Quick Game rules page is up in an online game, the host reads it (no patch): the
+# count its list has chosen, each side's people by the controller screen's own count rule (controlled, on that side) and goalie
+# locks; at each match's start its game players, as the seat line reads them. Also used, listed above: ControllerAssignmentMenu's
+# m_IsInGameSettings, m_GameSettings, m_Players; GameSettingsUI::m_GameSettings; BaseGameSettings::m_SkaterCount;
+# CycleList::m_CurIndex; ControllerAssignmentPlayer's IsPlayerControlled, CurrentSide, LockedSkaterPosition; the seat line's reads.
+Tape2Tape.Hockey.UI.BaseGameSettings::m_SkaterCountItems  # read: the list's items, to bound its index before the count is asked
+Tape2Tape.Hockey.UI.BaseGameSettings::get_GetSkaterCountResult  # called only: the count the rules page has chosen
 # The campaign walk's takeovers (NativeLobby/LobbyUiCheck.Takeover.cs; developer only). Nothing patched. The game's walker drives
 # only an event's cards; under the Nurse's procedure screen (the menu's m_IsTakenOver, set by its Choose) the tour pauses the
 # walk, drives the screen by the pad (A, the d-pad when an A moved nothing; only while its input is open) and steps the walk on
