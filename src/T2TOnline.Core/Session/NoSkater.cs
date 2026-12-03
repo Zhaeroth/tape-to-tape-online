@@ -267,6 +267,67 @@ public sealed class NoSkaterWatch
     private readonly record struct Side(int Shortfall, int Nothing, int HostNothing);
 }
 
+/// <summary>What a friend does with one no-skater message from the host (<see cref="NoSkaterToastGate"/>).</summary>
+public enum NoSkaterToast
+{
+    /// <summary>Show the toast and write its line.</summary>
+    Show,
+
+    /// <summary>Held back: the first repeat within the gap, which gets one line saying so.</summary>
+    HeldSaid,
+
+    /// <summary>Held back and only counted: the line for this gap is written already.</summary>
+    HeldCounted,
+}
+
+/// <summary>
+/// A friend's no-skater toasts (D161): at most one in <see cref="Gap"/>. Of the messages that come within the gap after a toast, the
+/// first gets one line and the rest are only counted, the count said with the next toast; so a host that sends the message without
+/// end can neither fill the friend's screen nor their log (the events channel brings up to 64 messages a frame). Game-independent;
+/// not thread-safe.
+/// </summary>
+public sealed class NoSkaterToastGate
+{
+    /// <summary>The least time between two toasts.</summary>
+    public static readonly TimeSpan Gap = TimeSpan.FromSeconds(20);
+
+    private TimeSpan _shownAt;
+    private bool _shown;
+    private bool _heldSaid;
+
+    /// <summary>Messages held back without a line of their own, not yet said (<see cref="TakeCounted"/>).</summary>
+    public int Counted { get; private set; }
+
+    /// <summary>What to do with a message that came at <paramref name="now"/> (a steady clock).</summary>
+    public NoSkaterToast Next(TimeSpan now)
+    {
+        if (_shown && now - _shownAt < Gap)
+        {
+            if (!_heldSaid)
+            {
+                _heldSaid = true;
+                return NoSkaterToast.HeldSaid;
+            }
+
+            Counted = Counted == int.MaxValue ? Counted : Counted + 1;
+            return NoSkaterToast.HeldCounted;
+        }
+
+        _shown = true;
+        _shownAt = now;
+        _heldSaid = false;
+        return NoSkaterToast.Show;
+    }
+
+    /// <summary>The messages held back without a line since the last time this was asked (said once, with the next toast), and the count starts again.</summary>
+    public int TakeCounted()
+    {
+        int counted = Counted;
+        Counted = 0;
+        return counted;
+    }
+}
+
 /// <summary>
 /// D161's log lines, written by the host and the friends and read back by the check tours (players by tag, the count as
 /// <see cref="Protocol.SkaterCountText"/> says it). Game-independent.
@@ -302,6 +363,17 @@ public static class NoSkaterLog
 
     /// <summary>The friend's line: <c>Lobby: no skater here this match (4v4): told by the host.</c></summary>
     public static string Here(string label) => $"Lobby: no skater here this match ({label}): told by the host.";
+
+    /// <summary>
+    /// The friend's one line for a gap's repeats (<see cref="NoSkaterToast.HeldSaid"/>): <c>Lobby: no skater here this match (4v4): told by
+    /// the host again within 20 s; not shown again, and any more in that time only counted.</c>
+    /// </summary>
+    public static string HeldBack(string label) =>
+        string.Create(CultureInfo.InvariantCulture, $"Lobby: no skater here this match ({label}): told by the host again within {NoSkaterToastGate.Gap.TotalSeconds:0} s; not shown again, and any more in that time only counted.");
+
+    /// <summary>The friend's line with the next toast when repeats were only counted: <c>Lobby: 37 more no-skater messages from the host were held back since the last toast.</c></summary>
+    public static string HeldCounted(int count) =>
+        string.Create(CultureInfo.InvariantCulture, $"Lobby: {count} more no-skater message{(count == 1 ? string.Empty : "s")} from the host {(count == 1 ? "was" : "were")} held back since the last toast.");
 
     /// <summary>A virtual friend's line (developer tools): <c>Lobby (virtual friend P#a1b2c3): no skater here this match (4v4): told by the host.</c></summary>
     public static string VirtualHere(string tag, string label) => $"Lobby (virtual friend {tag}): no skater here this match ({label}): told by the host.";

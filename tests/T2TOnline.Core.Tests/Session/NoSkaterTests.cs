@@ -347,6 +347,44 @@ public class NoSkaterTests
     }
 
     [Fact]
+    public void A_friend_shows_one_toast_in_the_gap_and_writes_one_line_for_its_repeats()
+    {
+        var gate = new NoSkaterToastGate();
+        var at = System.TimeSpan.FromSeconds(100);
+        Assert.Equal(NoSkaterToast.Show, gate.Next(at));
+        Assert.Equal(0, gate.TakeCounted());
+
+        // A crafted host's flood within the gap: one line, the rest only counted (up to 64 messages a frame reach a friend).
+        Assert.Equal(NoSkaterToast.HeldSaid, gate.Next(at + System.TimeSpan.FromMilliseconds(1)));
+        for (int i = 0; i < 10_000; i++)
+        {
+            Assert.Equal(NoSkaterToast.HeldCounted, gate.Next(at + System.TimeSpan.FromSeconds(19.9)));
+        }
+
+        Assert.Equal(10_000, gate.Counted);
+
+        // The gap over: the next toast shows, and the count is said once with it.
+        Assert.Equal(NoSkaterToast.Show, gate.Next(at + NoSkaterToastGate.Gap));
+        Assert.Equal(10_000, gate.TakeCounted());
+        Assert.Equal(0, gate.TakeCounted());
+
+        // The new gap has its own one line.
+        Assert.Equal(NoSkaterToast.HeldSaid, gate.Next(at + NoSkaterToastGate.Gap + System.TimeSpan.FromSeconds(1)));
+        Assert.Equal(NoSkaterToast.HeldCounted, gate.Next(at + NoSkaterToastGate.Gap + System.TimeSpan.FromSeconds(2)));
+    }
+
+    [Fact]
+    public void A_friend_told_once_a_match_shows_every_toast_and_writes_no_held_line()
+    {
+        var gate = new NoSkaterToastGate();
+        for (int match = 0; match < 5; match++)
+        {
+            Assert.Equal(NoSkaterToast.Show, gate.Next(System.TimeSpan.FromMinutes(4 * match)));
+            Assert.Equal(0, gate.TakeCounted());
+        }
+    }
+
+    [Fact]
     public void The_lines_read_as_the_tours_read_them()
     {
         Assert.Equal("Lobby: the rules page seats 4 of 5 on a side at 4v4: told the host.", NoSkaterLog.Page(new RulesPageState(4, 0, 0, 5, 0), "4v4"));
@@ -357,6 +395,10 @@ public class NoSkaterTests
         Assert.Equal("Lobby: no skater for P#a1b2c3 in match 3 (4v4): told P#a1b2c3 (after the match's start).", NoSkaterLog.Friend("P#a1b2c3", 3, "4v4", afterStart: true));
         Assert.Equal("Lobby: no skater here this match (4v4): told by the host.", NoSkaterLog.Here("4v4"));
         Assert.Equal("Lobby (virtual friend P#a1b2c3): no skater here this match (4v4): told by the host.", NoSkaterLog.VirtualHere("P#a1b2c3", "4v4"));
+        Assert.Equal("Lobby: no skater here this match (4v4): told by the host again within 20 s; not shown again, and any more in that time only counted.", NoSkaterLog.HeldBack("4v4"));
+        Assert.Equal("Lobby: 1 more no-skater message from the host was held back since the last toast.", NoSkaterLog.HeldCounted(1));
+        Assert.Equal("Lobby: 37 more no-skater messages from the host were held back since the last toast.", NoSkaterLog.HeldCounted(37));
+        Assert.StartsWith(NoSkaterLog.Here("4v4")[..^1], NoSkaterLog.HeldBack("4v4"), System.StringComparison.Ordinal);
         Assert.Equal("5v3", SkaterCountText.Of(5, 3));
 
         var lines = new[]

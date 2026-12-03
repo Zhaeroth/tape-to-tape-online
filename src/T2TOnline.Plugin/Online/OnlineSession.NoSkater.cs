@@ -28,9 +28,6 @@ internal sealed partial class OnlineSession
     private static readonly TimeSpan NoSkaterStartInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan NoSkaterLaterInterval = TimeSpan.FromSeconds(2);
 
-    /// <summary>A friend shows at most one no-skater toast in this long (a host can't flood a friend's screen).</summary>
-    private static readonly TimeSpan NoSkaterToastGap = TimeSpan.FromSeconds(20);
-
     private readonly RulesPageNotice _rulesPage = new();
     private readonly NoSkaterWatch _noSkater = new();
     private readonly MatchSeatWatch _noSkaterStart = new();
@@ -39,7 +36,9 @@ internal sealed partial class OnlineSession
     private TimeSpan _nextNoSkaterRead;
     private int _noSkaterFriendsSeen = -1;
     private bool _noSkaterOff;
-    private TimeSpan _noSkaterShownAt = TimeSpan.MinValue;
+
+    /// <summary>A friend's: at most one no-skater toast in 20 s, and one line for the repeats in that time (a host can't flood a friend's screen or log).</summary>
+    private readonly NoSkaterToastGate _noSkaterToasts = new();
 
     /// <summary>Every frame while hosting (<see cref="HostFlowTick"/>): the rules page while it's up, then the match's players. Nothing to do costs a few compares.</summary>
     private void TickNoSkater(TimeSpan elapsed)
@@ -301,20 +300,29 @@ internal sealed partial class OnlineSession
 
     /// <summary>
     /// The friend's side: the host says our game player has no skater in this match. Logged, and the game's own toast in this PC's
-    /// language with the match's count as the rules page labels it; at most one toast in <see cref="NoSkaterToastGap"/>.
+    /// language with the match's count as the rules page labels it; at most one toast in <see cref="NoSkaterToastGate.Gap"/>, and of the
+    /// repeats in that time one line, the rest counted (said with the next toast).
     /// </summary>
     private void NoSkaterHere(NoSkaterMessage message)
     {
         string logLabel = message.Text;
-        TimeSpan now = _clock.Elapsed;
-        if (_noSkaterShownAt != TimeSpan.MinValue && now - _noSkaterShownAt < NoSkaterToastGap)
+        NoSkaterToast toast = _noSkaterToasts.Next(_clock.Elapsed);
+        if (toast != NoSkaterToast.Show)
         {
-            ModLog.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                $"Lobby: no skater here this match ({logLabel}): told by the host again within {NoSkaterToastGap.TotalSeconds:0} s; not shown again."));
+            if (toast == NoSkaterToast.HeldSaid)
+            {
+                ModLog.Info(NoSkaterLog.HeldBack(logLabel));
+            }
+
             return;
         }
 
-        _noSkaterShownAt = now;
+        int counted = _noSkaterToasts.TakeCounted();
+        if (counted > 0)
+        {
+            ModLog.Info(NoSkaterLog.HeldCounted(counted));
+        }
+
         ModLog.Info(NoSkaterLog.Here(logLabel));
         Route(NoticeId.NoSkaterYou, new NoticeText(new[] { SkaterCountLabel(message.HomeSkaters, message.VisitorSkaters) }, null, new[] { logLabel }, null));
     }
