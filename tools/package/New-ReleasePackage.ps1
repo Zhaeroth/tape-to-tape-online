@@ -51,10 +51,11 @@
 .PARAMETER PreviousZip
     The previous release's public zip, kept outside OutDir (which holds only the current release). The update
     simulation extracts it, then the new zip over it, and fails if any file of it is left that the new zip doesn't
-    ship. Required unless -SkipUpdateCheck.
+    ship. Required for every release; only a -DryRun may go without it (-SkipUpdateCheck).
 
 .PARAMETER SkipUpdateCheck
-    No previous release to update from: skips the update simulation.
+    Skips the update simulation. With -DryRun only: a release always proves that its zip, extracted over the
+    previous release's install, leaves a clean install of itself.
 
 .PARAMETER SkipRebuildCheck
     Skips the second build that proves the zips are reproducible (for a quick run while working on the script).
@@ -208,7 +209,10 @@ if ($PreviousZip) {
     if (-not (Test-Path -LiteralPath $PreviousZip -PathType Leaf)) { $problems.Add("no previous release's zip at $PreviousZip") }
 }
 elseif (-not $SkipUpdateCheck) {
-    $problems.Add('no -PreviousZip: the update simulation needs the previous release''s public zip (-SkipUpdateCheck if there is none)')
+    $problems.Add('no -PreviousZip: the update simulation needs the previous release''s public zip')
+}
+elseif (-not $DryRun) {
+    $problems.Add('-SkipUpdateCheck is for -DryRun only: a release always runs the update simulation over -PreviousZip')
 }
 # Python 3 as the gate picks it: 'python' when it runs (Windows can have a Store stub of that name that doesn't), else
 # the 'py' launcher.

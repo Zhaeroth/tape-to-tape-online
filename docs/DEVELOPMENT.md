@@ -246,14 +246,15 @@ folder), and any failed check stops the release:
 - **install**: the zip extracted over MelonLoader's own files, loaded by MelonLoader 0.7.3's folder rules (ported from its
   code): the plugin in the Plugins phase, Core and Steam in the UserLibs phase, nothing colliding;
 - **update**: the previous release's public zip (`-PreviousZip`, kept outside `dist/`, which holds only the current
-  release) extracted, then this one over it: the new copies win, and the files left behind are exactly the previous
-  layout's, which the install check names;
+  release) extracted, then this one over it: the new copies win, and no file of the previous release is left that
+  this one does not ship (an update is the new zip extracted over the install, and nothing more);
 - **melonloader**: the MelonLoader in the zip is the version the plugin is tested with.
 
 Both zips are scanned with `forbidden_strings.py` (DLL and PDB contents included) before they get their real names, and
 the plugin is built a second time: the zips must match byte for byte (`-SkipRebuildCheck` skips that for a quick run).
 The script refuses a version that has already been packaged (`-Force` overrides); `-DryRun` runs the gate and the
-package checks only; `-SkipUpdateCheck` is for a first release.
+package checks only, and only a dry run may skip the update simulation (`-SkipUpdateCheck`): every release proves that
+its zip, extracted over the previous release's install, leaves a clean install of itself.
 
 **Reproducibility.** Release builds are deterministic (`Directory.Build.props`: deterministic, source paths mapped to
 `/_/`, no Source Link) and depend only on the pinned SDK: each tag's own `global.json` names it (8.0.427 up to
