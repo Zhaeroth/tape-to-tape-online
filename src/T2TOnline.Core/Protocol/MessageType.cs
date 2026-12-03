@@ -29,7 +29,7 @@ public enum MessageType : byte
     /// <summary>Either way: leaving, with a reason.</summary>
     Leave = 6,
 
-    /// <summary>Host to friend: hashes of score, clock, possession and run, for drift checks.</summary>
+    /// <summary>Reserved, never sent: host to friend, hashes of score, clock, possession and run, for drift checks.</summary>
     StateHash = 7,
 
     /// <summary>
@@ -78,7 +78,7 @@ public enum MessageType : byte
     /// </summary>
     InputRemaps = 20,
 
-    /// <summary>Friend to host (v2+): own skater position, velocity and movement state.</summary>
+    /// <summary>Reserved for local skating, never sent: friend to host, the own skater's position, velocity and movement state.</summary>
     OwnerState = 21,
 
     /// <summary>
@@ -114,25 +114,25 @@ public enum MessageType : byte
     /// </summary>
     SoundLoop = 37,
 
-    /// <summary>Host to friend: an object was spawned.</summary>
+    /// <summary>Reserved, never sent: host to friend, an object was spawned.</summary>
     Spawn = 38,
 
-    /// <summary>Host to friend: an object was removed.</summary>
+    /// <summary>Reserved, never sent: host to friend, an object was removed.</summary>
     Despawn = 39,
 
-    /// <summary>Host to friend (v2+): the host takes a friend's skater back.</summary>
+    /// <summary>Reserved for local skating, never sent: host to friend, the host takes a friend's skater back.</summary>
     AuthorityToHost = 40,
 
-    /// <summary>Host to friend (v2+): the friend's skater is theirs again, with the exact state to resume from.</summary>
+    /// <summary>Reserved for local skating, never sent: host to friend, the friend's skater is theirs again, with the exact state to resume from.</summary>
     AuthorityToOwner = 41,
 
-    /// <summary>Friend to host (v3): a shot, pass, check or punch the friend started.</summary>
+    /// <summary>Reserved for local actions, never sent: friend to host, a shot, pass, check or punch the friend started.</summary>
     ActionClaim = 42,
 
-    /// <summary>Friend to host (v3): the friend's skater picked up a loose puck.</summary>
+    /// <summary>Reserved for local actions, never sent: friend to host, the friend's skater picked up a loose puck.</summary>
     PickupClaim = 43,
 
-    /// <summary>Host to friend (v3): a claim was accepted or rejected.</summary>
+    /// <summary>Reserved for local actions, never sent: host to friend, a claim was accepted or rejected.</summary>
     ClaimResult = 44,
 
     /// <summary>Host to friend: network ids for replay objects, with the stable key that finds each one locally.</summary>

@@ -862,8 +862,9 @@ internal static class PlayerProxies
             __result = controller != null;
             return false;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Failed("answer which player controls a skater", ex);
             return true;
         }
     }
@@ -914,8 +915,9 @@ internal static class PlayerProxies
             __result = index;
             return false;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Failed("place a squad's ground markers", ex);
             return true;
         }
     }

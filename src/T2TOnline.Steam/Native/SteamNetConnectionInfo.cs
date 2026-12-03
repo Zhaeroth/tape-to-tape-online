@@ -62,19 +62,16 @@ public readonly struct SteamNetConnectionInfo
     [FieldOffset(440)]
     private readonly SteamConnectionTraits _flags;
 
-    /// <summary>Who is on the other end (<c>m_identityRemote</c>).</summary>
-    public SteamNetworkingIdentity RemoteIdentity => _remoteIdentity;
-
-    /// <summary>Application user data (<c>m_nUserData</c>).</summary>
-    public long UserData => _userData;
-
     /// <summary>Listen socket handle (<c>m_hListenSocket</c>); 0 for ISteamNetworkingMessages sessions.</summary>
     public uint ListenSocket => _listenSocket;
 
-    /// <summary>Data center of the remote host, 0 if unknown (<c>m_idPOPRemote</c>); see <see cref="SteamPopId"/>.</summary>
+    /// <summary>
+    /// Data center of the remote host, 0 if unknown (<c>m_idPOPRemote</c>). Only compared with <see cref="RelayPopId"/>, never
+    /// decoded: a data centre places a player, so a log names the route only (D127).
+    /// </summary>
     public uint RemotePopId => _popRemote;
 
-    /// <summary>Relay in use, 0 if none (<c>m_idPOPRelay</c>); see <see cref="SteamPopId"/>.</summary>
+    /// <summary>Relay in use, 0 if none (<c>m_idPOPRelay</c>). Only compared, never decoded (as <see cref="RemotePopId"/>).</summary>
     public uint RelayPopId => _popRelay;
 
     /// <summary>High-level state (<c>m_eState</c>).</summary>

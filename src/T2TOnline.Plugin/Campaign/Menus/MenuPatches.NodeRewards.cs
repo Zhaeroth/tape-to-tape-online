@@ -24,12 +24,9 @@ internal static partial class MenuPatches
     private static GeneralManagerEvent? _rolling;
     private static bool _rollingMissingSaid;
 
-    /// <summary>True when the host's rerolled node rewards can go to friends (both patches went in).</summary>
-    public static bool NodeRewardsReady { get; private set; }
-
     /// <summary>The node rewards' patches.</summary>
     private static void InstallNodeRewards(HarmonyLib.Harmony harmony, List<string> failed) =>
-        NodeRewardsReady = Patch(harmony, failed, typeof(GeneralManagerEvent), "RerollSkaterNodeRewards", prefix: nameof(NodeRewardsPrefix), postfix: nameof(NodeRewardsPostfix));
+        Patch(harmony, failed, typeof(GeneralManagerEvent), "RerollSkaterNodeRewards", prefix: nameof(NodeRewardsPrefix), postfix: nameof(NodeRewardsPostfix));
 
     /// <summary>The host's game is about to reroll the map's node rewards: what they are now.</summary>
     private static void NodeRewardsPrefix()

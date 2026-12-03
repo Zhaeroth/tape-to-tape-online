@@ -921,7 +921,6 @@ Tape2Tape.Speech.SpeechBubbleController::Clear  # called only: a friend's tip ta
 MatchPreviewMenu::ShowMenu  # postfix: the host's preview opened; called on a friend's PC
 MatchPreviewMenu::ShowPreviewMenu  # called only, on a friend's PC right after ShowMenu: the panel's intro (MatchBlueprint.ShowPreviewMenu inlines it after ShowMenu)
 MatchPreviewMenu::BackToMap  # postfix: the host's preview closed without a match; prefix: refused on a friend's PC unless the mirror closes it
-MatchPreviewMenu::RefreshUnknownRewards  # prefix: a friend's preview shows the host's possible rewards instead of rolling
 STS.Map.MatchMapNode::AssignSubstitute  # prefix: a friend's preview takes the host's substitutes instead of rolling
 STS.Map.MatchMapNode::GetSubstitutes  # virtual, folded: called only
 STS.Map.MatchMapNode::ReplaceForwardWithSubstitute
@@ -932,31 +931,11 @@ MatchPreviewMenu::AnimateMatchZoom  # called only, once this PC's copy of the ho
 MatchPreviewMenu::UnregisterInputs
 MatchPreviewMenu::IsShown  # called only
 MatchPreviewMenu::currentMapNode
-MatchPreviewMenu::m_UnknownReward1
-MatchPreviewMenu::m_UnknownReward2
-MatchPreviewMenu::m_UnknownReward3
-MatchPreviewMenu::m_UnknownRewardSeparator1
-MatchPreviewMenu::m_UnknownRewardSeparator2
-MatchPreviewMenu::m_BossRelic
-MatchPreviewMenu::m_Relic
-MatchPreviewMenu::m_Talent
-MatchPreviewMenu::_relicRepository
-MatchPreviewMenu::_talentRepository
-MatchPreviewMenu::_abilityRepository
-Tape2Tape.Hockey.UI.UnknownMatchRewardUI::Refresh
-Tape2Tape.Hockey.UI.UnknownMatchRewardUI::m_Icon
+# Read by other parts (first listed here for the preview's rewards, which this build never rolls): an icon's drawn sprite
+# (ControllerGlyphViews.cs), a menu's own texts (PromptViews.cs), a relic toast's art (ToastCopies.cs)
 UnityEngine.UI.Image::overrideSprite  # called only
 I2.Loc.LocalizedString::ToString  # called only
-Rogue.Relic::id
 Rogue.Relic::sprite
-Rogue.PowerUp::id
-Rogue.PowerUp::icon
-Rogue.Relics.Repository.IRelicRepository::GetRelic  # interface: called only
-Rogue.Relics.Repository.IRelicRepository::GetAllRelics  # interface: called only
-Rogue.Powerups.Repository.ITalentRepository::GetTalent  # interface: called only
-Rogue.Powerups.Repository.ITalentRepository::GetAllTalents  # interface: called only
-Rogue.Powerups.Repository.IAbilityRepository::GetAbility  # interface: called only
-Rogue.Powerups.Repository.IAbilityRepository::GetAllAbilities  # interface: called only
 # World-map guards on a friend's PC: prefixes refusing the map's commands and rolls (MapGuards.cs)
 STS.Map.MapManager::GenerateNewMap  # prefix: refused and logged as an error (a stale checkpoint, D44); the debug JumpToAct (never called) goes through it too
 Tape2Tape.Hockey.UI.WorldMapMenusHandler::OnTryClickNode  # prefix
@@ -1028,14 +1007,12 @@ STS.Map.ChallengeMapNode::LaunchMatch  # prefix: as above
 State.EndOfGame.EndOfGameFlowController::OnEndOfGame  # prefix: a campaign match's pipeline is the host's
 State.EndOfGame.EndOfGameFlowController::_teamSelection
 CanadaCursePicker::Run  # prefix: the Canada curse pick is the host's; a friend's game gets an empty enumerator (the anthem's call)
-CanadaCursePicker::RunSecondPick  # prefix: as above (no caller in this build: FaceoffWithReferee builds its coroutine inline)
-CanadaCursePicker::RunPick  # prefix: the backstop every pick goes through (FaceoffWithReferee builds both picks' coroutines inline)
+CanadaCursePicker::RunPick  # prefix: the backstop every pick goes through (FaceoffWithReferee builds both picks' coroutines inline; RunSecondPick has no caller)
 System.Collections.ArrayList::.ctor  # called only (the empty enumerator)
 System.Collections.ArrayList::GetEnumerator  # called only
 # A skipped pick leaves what the game's own leaves: marked done for the match (the period presentation waits for it), and
 # the anthem's load cover (CoverLoad, removed only by the pick) taken off, else a friend's whole Canada match is covered.
 CanadaCursePicker::_doneForMatch
-CanadaCursePicker::_secondPickDoneForMatch
 CanadaCursePicker::RemoveLoadCover  # called only
 UnityEngine.Object::GetInstanceID  # called only (the match's GameManager, as the pick marks it)
 # The campaign's part of a match setup: read on the host as the match loads, set on a friend's PC before it loads one

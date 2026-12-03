@@ -20,9 +20,7 @@ namespace T2TOnline.Steam;
 /// which the game's Facepunch dispatcher receives and forwards to any of its own <c>SteamMatchmaking</c> event handlers.
 /// </para>
 /// <para>
-/// Not called by the mod yet (kept for invites and rich presence), so never run against the real DLL, only tested
-/// without Steam: <see cref="SetLobbyMemberData"/>, <see cref="GetLobbyMemberData"/>, <see cref="SetJoinable"/> and
-/// <see cref="SetLobbyType"/>. The mod's lobby itself is <see cref="SteamLobbyLink"/>.
+/// The mod's lobby itself is <see cref="SteamLobbyLink"/>.
 /// </para>
 /// </summary>
 public static class SteamLobbies
@@ -173,50 +171,6 @@ public static class SteamLobbies
         }
     }
 
-    /// <summary>Sets the local user's member data in a lobby (each member can set only their own).</summary>
-    public static bool SetLobbyMemberData(ulong lobbyId, string key, string value)
-    {
-        nint self = SteamInterfaces.Matchmaking(nameof(SteamNative.SetLobbyMemberData));
-        byte[]? keyUtf8 = NativeStrings.ToUtf8(key);
-        byte[]? valueUtf8 = NativeStrings.ToUtf8(value);
-        if (self == 0 || keyUtf8 is null || valueUtf8 is null)
-        {
-            return false;
-        }
-
-        try
-        {
-            SteamNative.SetLobbyMemberData(self, lobbyId, keyUtf8, valueUtf8);
-            return true;
-        }
-        catch (Exception e)
-        {
-            SteamRuntime.ReportFailure(e);
-            return false;
-        }
-    }
-
-    /// <summary>A member's data value, or an empty string.</summary>
-    public static string GetLobbyMemberData(ulong lobbyId, ulong userId, string key)
-    {
-        nint self = SteamInterfaces.Matchmaking(nameof(SteamNative.GetLobbyMemberData));
-        byte[]? keyUtf8 = NativeStrings.ToUtf8(key);
-        if (self == 0 || keyUtf8 is null)
-        {
-            return string.Empty;
-        }
-
-        try
-        {
-            return NativeStrings.FromPointer(SteamNative.GetLobbyMemberData(self, lobbyId, userId, keyUtf8));
-        }
-        catch (Exception e)
-        {
-            SteamRuntime.ReportFailure(e);
-            return string.Empty;
-        }
-    }
-
     /// <summary>Number of members, or 0 if you aren't in the lobby or Steam isn't available.</summary>
     public static int GetMemberCount(ulong lobbyId)
     {
@@ -292,49 +246,6 @@ public static class SteamLobbies
         {
             SteamRuntime.ReportFailure(e);
             return 0;
-        }
-    }
-
-    /// <summary>
-    /// Opens or closes the lobby to new members (owner only; members already in stay). False when Steam refuses or can't
-    /// be asked.
-    /// </summary>
-    public static bool SetJoinable(ulong lobbyId, bool joinable)
-    {
-        nint self = SteamInterfaces.Matchmaking(nameof(SteamNative.SetLobbyJoinable));
-        if (self == 0)
-        {
-            return false;
-        }
-
-        try
-        {
-            return SteamNative.SetLobbyJoinable(self, lobbyId, joinable);
-        }
-        catch (Exception e)
-        {
-            SteamRuntime.ReportFailure(e);
-            return false;
-        }
-    }
-
-    /// <summary>Changes the lobby type (owner only).</summary>
-    public static bool SetLobbyType(ulong lobbyId, SteamLobbyType lobbyType)
-    {
-        nint self = SteamInterfaces.Matchmaking(nameof(SteamNative.SetLobbyType));
-        if (self == 0)
-        {
-            return false;
-        }
-
-        try
-        {
-            return SteamNative.SetLobbyType(self, lobbyId, lobbyType);
-        }
-        catch (Exception e)
-        {
-            SteamRuntime.ReportFailure(e);
-            return false;
         }
     }
 

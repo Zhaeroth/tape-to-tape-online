@@ -102,9 +102,6 @@ public ref struct BitReader
         return IsOverrun ? string.Empty : Encoding.UTF8.GetString(bytes);
     }
 
-    /// <summary>Reads a 16-bit IEEE 754 half.</summary>
-    public float ReadHalf() => (float)BitConverter.Int16BitsToHalf(unchecked((short)(ushort)ReadBits(16)));
-
     /// <summary>Reads a value written by <see cref="BitWriter.WriteVarUInt"/>. Overlong encodings set <see cref="IsOverrun"/>.</summary>
     public ulong ReadVarUInt()
     {
@@ -136,10 +133,6 @@ public ref struct BitReader
         ulong raw = ReadVarUInt();
         return unchecked((long)(raw >> 1) ^ -(long)(raw & 1));
     }
-
-    /// <summary>Reads a value written by <see cref="BitWriter.WriteQuantized"/>.</summary>
-    public float ReadQuantized(float min, float max, int bitCount) =>
-        Quantization.Dequantize(ReadBits(bitCount), min, max, bitCount);
 
     /// <summary>Fills <paramref name="destination"/> with raw bytes (a straight copy when byte-aligned).</summary>
     public void ReadBytes(scoped Span<byte> destination)

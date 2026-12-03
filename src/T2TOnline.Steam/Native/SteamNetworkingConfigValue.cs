@@ -2,7 +2,7 @@ namespace T2TOnline.Steam.Native;
 
 /// <summary>
 /// The subset of <c>ESteamNetworkingConfigValue</c> (steamnetworkingtypes.h) this project sets or reads, with the
-/// SDK's numbers. The data type and narrowest scope of each value are given as in the SDK comments; a connection value
+/// SDK's numbers (each pinned against the SDK by a test). The data type and narrowest scope of each value are given as in the SDK comments; a connection value
 /// set at global scope becomes the default for connections created afterwards.
 /// </summary>
 public enum SteamNetworkingConfigValue
@@ -31,18 +31,6 @@ public enum SteamNetworkingConfigValue
     /// <summary><c>k_ESteamNetworkingConfig_FakePacketReorder_Time</c>: [global int32] extra ms applied to reordered packets.</summary>
     FakePacketReorderTime = 8,
 
-    /// <summary><c>k_ESteamNetworkingConfig_SendBufferSize</c>: [connection int32] bytes queued before sends fail.</summary>
-    SendBufferSize = 9,
-
-    /// <summary><c>k_ESteamNetworkingConfig_SendRateMin</c>: [connection int32] minimum send rate, bytes per second.</summary>
-    SendRateMin = 10,
-
-    /// <summary><c>k_ESteamNetworkingConfig_SendRateMax</c>: [connection int32] maximum send rate, bytes per second.</summary>
-    SendRateMax = 11,
-
-    /// <summary><c>k_ESteamNetworkingConfig_NagleTime</c>: [connection int32] Nagle delay in microseconds.</summary>
-    NagleTime = 12,
-
     /// <summary><c>k_ESteamNetworkingConfig_LogLevel_P2PRendezvous</c>: [connection int32] P2P rendezvous logging.</summary>
     LogLevelP2PRendezvous = 17,
 
@@ -60,9 +48,6 @@ public enum SteamNetworkingConfigValue
 
     /// <summary><c>k_ESteamNetworkingConfig_FakePacketDup_TimeMax</c>: [global int32] max ms a duplicate is delayed.</summary>
     FakePacketDupTimeMax = 28,
-
-    /// <summary><c>k_ESteamNetworkingConfig_MTU_PacketSize</c>: [connection int32] UDP packet size limit, bytes.</summary>
-    MtuPacketSize = 32,
 
     /// <summary><c>k_ESteamNetworkingConfig_FakePacketJitter_Send_Avg</c>: [global float] mean ms of exponential send jitter (0 = off).</summary>
     FakePacketJitterSendAvg = 53,
@@ -82,18 +67,9 @@ public enum SteamNetworkingConfigValue
     /// <summary><c>k_ESteamNetworkingConfig_FakePacketJitter_Recv_Pct</c>: [global float, 0-100] percent of received packets jittered.</summary>
     FakePacketJitterRecvPct = 58,
 
-    /// <summary><c>k_ESteamNetworkingConfig_P2P_STUN_ServerList</c>: [connection string] STUN servers for NAT piercing.</summary>
-    P2PStunServerList = 103,
-
     /// <summary>
     /// <c>k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable</c>: [connection int32] which ICE candidate types to share
-    /// with the peer, a bitmask of <see cref="SteamIceCandidates"/> values.
+    /// with the peer, a bitmask of <c>k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_*</c> values (0: none, relay only).
     /// </summary>
     P2PTransportIceEnable = 104,
-
-    /// <summary><c>k_ESteamNetworkingConfig_P2P_Transport_ICE_Penalty</c>: [connection int32] ms added to ICE route scores.</summary>
-    P2PTransportIcePenalty = 105,
-
-    /// <summary><c>k_ESteamNetworkingConfig_P2P_Transport_SDR_Penalty</c>: [connection int32] ms added to relayed route scores.</summary>
-    P2PTransportSdrPenalty = 106,
 }

@@ -10,8 +10,7 @@ namespace T2TOnline.Steam;
 /// Steam isn't available.
 /// <para>
 /// The mod sets ICE once at start-up through <see cref="SetIce"/> and reads it back with <see cref="TryGetIce"/> (relay
-/// only unless the player allows direct connections, D133). Not called by the mod (kept for later tuning), so never run
-/// against the real DLL, only tested without Steam: the general <c>SetConfig</c> overloads and <see cref="EnableIce"/>.
+/// only unless the player allows direct connections, D133).
 /// </para>
 /// </summary>
 public static class SteamNetworking
@@ -86,21 +85,15 @@ public static class SteamNetworking
     }
 
     /// <summary>
-    /// Shares the given ICE candidate types (<see cref="SteamIceCandidates"/>) on new P2P sessions, so Steam can pick a
-    /// direct route when it beats the relays. Set before the first session; existing sessions keep their setting.
-    /// </summary>
-    public static bool EnableIce(int candidateTypes = SteamIceCandidates.All) => SetIce(candidateTypes);
-
-    /// <summary>
-    /// Sets the ICE candidate types new P2P sessions may use (<see cref="SteamIceCandidates"/>): <see cref="SteamIceCandidates.Disable"/>
-    /// is relay only (no ICE work, no address shared with the peer). A global value: every connection made afterwards,
+    /// Sets the ICE candidate types new P2P sessions may use (a bitmask of <c>k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_*</c>
+    /// values; the mod's are Core's <c>IcePolicy</c>): <c>0</c> is relay only (no ICE work, no address shared with the peer). A global value: every connection made afterwards,
     /// including the ones <c>ISteamNetworkingMessages</c> opens for its sessions, starts with it; existing ones keep theirs.
     /// False when Steam refused it or isn't available.
     /// </summary>
     public static bool SetIce(int candidateTypes) =>
         SetGlobalConfig(SteamNetworkingConfigValue.P2PTransportIceEnable, candidateTypes);
 
-    /// <summary>The ICE candidate types in effect at global scope (<see cref="SteamIceCandidates.Default"/>: the player's own Steam setting). False when Steam won't say.</summary>
+    /// <summary>The ICE candidate types in effect at global scope (<c>-1</c>: the player's own Steam setting). False when Steam won't say.</summary>
     public static bool TryGetIce(out int candidateTypes) =>
         TryGetGlobalConfig(SteamNetworkingConfigValue.P2PTransportIceEnable, out candidateTypes);
 
@@ -136,46 +129,6 @@ public static class SteamNetworking
         try
         {
             return SteamNative.SetGlobalConfigValueFloat(self, value, data);
-        }
-        catch (Exception e)
-        {
-            SteamRuntime.ReportFailure(e);
-            return false;
-        }
-    }
-
-    /// <summary>Sets an int32 config value at any scope through the general <c>SetConfigValue</c>.</summary>
-    public static bool SetConfig(SteamNetworkingConfigValue value, SteamNetworkingConfigScope scope, nint scopeObject, int data)
-    {
-        nint self = SteamInterfaces.NetworkingUtils(nameof(SteamNative.SetConfigValueInt32));
-        if (self == 0)
-        {
-            return false;
-        }
-
-        try
-        {
-            return SteamNative.SetConfigValueInt32(self, value, scope, scopeObject, SteamNetworkingConfigDataType.Int32, in data);
-        }
-        catch (Exception e)
-        {
-            SteamRuntime.ReportFailure(e);
-            return false;
-        }
-    }
-
-    /// <summary>Sets a float config value at any scope through the general <c>SetConfigValue</c>.</summary>
-    public static bool SetConfig(SteamNetworkingConfigValue value, SteamNetworkingConfigScope scope, nint scopeObject, float data)
-    {
-        nint self = SteamInterfaces.NetworkingUtils(nameof(SteamNative.SetConfigValueFloat));
-        if (self == 0)
-        {
-            return false;
-        }
-
-        try
-        {
-            return SteamNative.SetConfigValueFloat(self, value, scope, scopeObject, SteamNetworkingConfigDataType.Float, in data);
         }
         catch (Exception e)
         {

@@ -14,7 +14,6 @@ src/T2TOnline.Plugin/Campaign/Menus/ControllerGlyphViews.cs | objectname | 1 | a
 src/T2TOnline.Plugin/Campaign/Menus/EventDevKey.cs | objectname | 1 | an event node asset's name (the game's own: the developer's event key)
 src/T2TOnline.Plugin/Campaign/Menus/EventViews.cs | objectname | 1 | an event node asset's name (the game's own)
 src/T2TOnline.Plugin/Campaign/Menus/TipViews.cs | objectname | 1 | a speech sequence asset's name (the game's own tips)
-src/T2TOnline.Plugin/Campaign/Scenes/PreviewMirror.cs | objectname | 1 | a reward slot's sprite (the game's own art)
 src/T2TOnline.Plugin/Input/HeldPadGuard.cs | objectname | 1 | a gamepad's product name (kept in logs on purpose: input bugs need it)
 src/T2TOnline.Plugin/Input/LocalPad.cs | objectname | 1 | a gamepad's product name (kept in logs on purpose: input bugs need it)
 src/T2TOnline.Plugin/Input/PromptNames.cs | objectname | 2 | Rewired input actions' names (the game's own data)

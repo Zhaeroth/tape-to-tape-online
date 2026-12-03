@@ -76,20 +76,8 @@ public readonly struct SteamNetworkingMessage
     /// <summary>Connection handle (<c>m_conn</c>); not used with ISteamNetworkingMessages.</summary>
     public uint Connection => _connection;
 
-    /// <summary>Sender (<c>m_identityPeer</c>).</summary>
-    public SteamNetworkingIdentity IdentityPeer => _identityPeer;
-
-    /// <summary>Connection user data (<c>m_nConnUserData</c>).</summary>
-    public long ConnectionUserData => _connectionUserData;
-
     /// <summary>Local Steam timestamp when received, microseconds (<c>m_usecTimeReceived</c>).</summary>
     public long TimeReceived => _timeReceived;
-
-    /// <summary>Message number (<c>m_nMessageNumber</c>).</summary>
-    public long MessageNumber => _messageNumber;
-
-    /// <summary>Free-data callback (<c>m_pfnFreeData</c>).</summary>
-    public nint FreeData => _freeData;
 
     /// <summary>Release callback (<c>m_pfnRelease</c>); call <c>SteamAPI_SteamNetworkingMessage_t_Release</c> instead.</summary>
     public nint Release => _release;
@@ -99,13 +87,4 @@ public readonly struct SteamNetworkingMessage
 
     /// <summary>Send flags the sender used (<c>m_nFlags</c>).</summary>
     public int Flags => _flags;
-
-    /// <summary>Arbitrary user data (<c>m_nUserData</c>).</summary>
-    public long UserData => _userData;
-
-    /// <summary>Lane (<c>m_idxLane</c>).</summary>
-    public ushort Lane => _lane;
-
-    /// <summary>Padding (<c>_pad1__</c>).</summary>
-    public ushort Padding => _padding;
 }

@@ -34,25 +34,11 @@ public readonly struct FriendGameInfo
         _lobbyId = lobbyId;
     }
 
-    /// <summary>
-    /// The raw 64-bit CGameID (<c>m_gameID</c>): app ID in bits 0-23, type in bits 24-31, mod ID in bits 32-63.
-    /// </summary>
-    public ulong GameId => _gameId;
-
-    /// <summary>The app ID part of <see cref="GameId"/>.</summary>
+    /// <summary>The app ID part of the 64-bit CGameID (<c>m_gameID</c>: app ID in bits 0-23, type in bits 24-31, mod ID in bits 32-63).</summary>
     public uint AppId => (uint)(_gameId & 0xFFFFFF);
 
-    /// <summary>The type part of <see cref="GameId"/>; <see cref="GameIdTypeApp"/> for a normal game.</summary>
+    /// <summary>The type part of the CGameID; <see cref="GameIdTypeApp"/> for a normal game.</summary>
     public int GameIdType => (int)((_gameId >> 24) & 0xFF);
-
-    /// <summary>Game server IP, if on one (<c>m_unGameIP</c>).</summary>
-    public uint GameIp => _gameIp;
-
-    /// <summary>Game server port (<c>m_usGamePort</c>).</summary>
-    public ushort GamePort => _gamePort;
-
-    /// <summary>Game server query port (<c>m_usQueryPort</c>).</summary>
-    public ushort QueryPort => _queryPort;
 
     /// <summary>The Steam ID of the lobby the friend is in, or 0 (<c>m_steamIDLobby</c>).</summary>
     public ulong LobbyId => _lobbyId;

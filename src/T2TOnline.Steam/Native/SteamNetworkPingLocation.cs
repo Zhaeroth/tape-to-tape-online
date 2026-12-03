@@ -13,9 +13,7 @@ public readonly struct SteamNetworkPingLocation
     /// <summary>Size of the native struct.</summary>
     public const int SizeInBytes = 512;
 
+    // The struct's first bytes, so it has a field; Steam reads and writes all 512 (the mod only passes it back to Steam).
     [FieldOffset(0)]
     private readonly ulong _head;
-
-    /// <summary>True for a default (all-zero) location: never filled in by Steam, at least in its first 8 bytes.</summary>
-    public bool IsDefault => _head == 0;
 }

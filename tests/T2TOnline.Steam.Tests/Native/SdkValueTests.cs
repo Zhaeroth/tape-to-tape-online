@@ -14,27 +14,19 @@ public class SdkValueTests
     [InlineData(SteamNetworkingConfigValue.FakePacketReorderSend, 6)]
     [InlineData(SteamNetworkingConfigValue.FakePacketReorderRecv, 7)]
     [InlineData(SteamNetworkingConfigValue.FakePacketReorderTime, 8)]
-    [InlineData(SteamNetworkingConfigValue.SendBufferSize, 9)]
-    [InlineData(SteamNetworkingConfigValue.SendRateMin, 10)]
-    [InlineData(SteamNetworkingConfigValue.SendRateMax, 11)]
-    [InlineData(SteamNetworkingConfigValue.NagleTime, 12)]
     [InlineData(SteamNetworkingConfigValue.LogLevelP2PRendezvous, 17)]
     [InlineData(SteamNetworkingConfigValue.TimeoutInitial, 24)]
     [InlineData(SteamNetworkingConfigValue.TimeoutConnected, 25)]
     [InlineData(SteamNetworkingConfigValue.FakePacketDupSend, 26)]
     [InlineData(SteamNetworkingConfigValue.FakePacketDupRecv, 27)]
     [InlineData(SteamNetworkingConfigValue.FakePacketDupTimeMax, 28)]
-    [InlineData(SteamNetworkingConfigValue.MtuPacketSize, 32)]
     [InlineData(SteamNetworkingConfigValue.FakePacketJitterSendAvg, 53)]
     [InlineData(SteamNetworkingConfigValue.FakePacketJitterSendMax, 54)]
     [InlineData(SteamNetworkingConfigValue.FakePacketJitterSendPct, 55)]
     [InlineData(SteamNetworkingConfigValue.FakePacketJitterRecvAvg, 56)]
     [InlineData(SteamNetworkingConfigValue.FakePacketJitterRecvMax, 57)]
     [InlineData(SteamNetworkingConfigValue.FakePacketJitterRecvPct, 58)]
-    [InlineData(SteamNetworkingConfigValue.P2PStunServerList, 103)]
     [InlineData(SteamNetworkingConfigValue.P2PTransportIceEnable, 104)]
-    [InlineData(SteamNetworkingConfigValue.P2PTransportIcePenalty, 105)]
-    [InlineData(SteamNetworkingConfigValue.P2PTransportSdrPenalty, 106)]
     public void Config_values_have_their_sdk_numbers(SteamNetworkingConfigValue value, int expected) =>
         Assert.Equal(expected, (int)value);
 
@@ -55,17 +47,6 @@ public class SdkValueTests
         Assert.Equal(-3, (int)SteamNetworkingGetConfigValueResult.BufferTooSmall);
         Assert.Equal(1, (int)SteamNetworkingGetConfigValueResult.OK);
         Assert.Equal(2, (int)SteamNetworkingGetConfigValueResult.OKInherited);
-    }
-
-    [Fact]
-    public void Ice_candidate_values_match_the_sdk()
-    {
-        Assert.Equal(-1, SteamIceCandidates.Default);
-        Assert.Equal(0, SteamIceCandidates.Disable);
-        Assert.Equal(1, SteamIceCandidates.Relay);
-        Assert.Equal(2, SteamIceCandidates.Private);
-        Assert.Equal(4, SteamIceCandidates.Public);
-        Assert.Equal(0x7fffffff, SteamIceCandidates.All);
     }
 
     [Theory]

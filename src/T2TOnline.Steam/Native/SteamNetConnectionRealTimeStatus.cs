@@ -40,14 +40,8 @@ public readonly struct SteamNetConnectionRealTimeStatus
     /// <summary>The same as seen by the peer, 0-1 (<c>m_flConnectionQualityRemote</c>).</summary>
     public float QualityRemote => _qualityRemote;
 
-    /// <summary>Recent outgoing packets per second (<c>m_flOutPacketsPerSec</c>).</summary>
-    public float OutPacketsPerSecond => _outPacketsPerSecond;
-
     /// <summary>Recent outgoing bytes per second (<c>m_flOutBytesPerSec</c>).</summary>
     public float OutBytesPerSecond => _outBytesPerSecond;
-
-    /// <summary>Recent incoming packets per second (<c>m_flInPacketsPerSec</c>).</summary>
-    public float InPacketsPerSecond => _inPacketsPerSecond;
 
     /// <summary>Recent incoming bytes per second (<c>m_flInBytesPerSec</c>).</summary>
     public float InBytesPerSecond => _inBytesPerSecond;
@@ -66,10 +60,4 @@ public readonly struct SteamNetConnectionRealTimeStatus
 
     /// <summary>Estimated wait before a newly queued message starts sending, microseconds (<c>m_usecQueueTime</c>).</summary>
     public long QueueTimeMicroseconds => _queueTimeMicroseconds;
-
-    /// <summary>
-    /// Highest jitter since the last query, microseconds; negative means no data (<c>m_usecMaxJitter</c>). Added in a
-    /// recent SDK in what used to be reserved space, so an older Steam client leaves it 0.
-    /// </summary>
-    public int MaxJitterMicroseconds => _maxJitterMicroseconds;
 }

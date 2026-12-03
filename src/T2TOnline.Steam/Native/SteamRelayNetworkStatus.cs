@@ -31,9 +31,6 @@ public readonly struct SteamRelayNetworkStatus
     /// <summary>True while ping measurement is running (<c>m_bPingMeasurementInProgress</c>).</summary>
     public bool IsPingMeasurementInProgress => _pingMeasurementInProgress != 0;
 
-    /// <summary>Status of the network configuration download (<c>m_eAvailNetworkConfig</c>).</summary>
-    public SteamNetworkingAvailability NetworkConfigAvailability => _networkConfigAvailability;
-
     /// <summary>Status of contact with at least one relay (<c>m_eAvailAnyRelay</c>).</summary>
     public SteamNetworkingAvailability AnyRelayAvailability => _anyRelayAvailability;
 

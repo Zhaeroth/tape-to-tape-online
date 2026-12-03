@@ -24,12 +24,6 @@ internal static partial class MenuPatches
     private static readonly Dictionary<IntPtr, bool> HostCards = new();
     private static readonly HashSet<IntPtr> HostExits = new();
 
-    /// <summary>
-    /// True when speech presses can be mirrored (the <c>RequestSkip</c> patch went in). Without it a host still sends each
-    /// line's start, so a friend's line advances when the host's next one starts.
-    /// </summary>
-    public static bool SpeechSkipReady { get; private set; }
-
     /// <summary>True when a friend's cards can wait for the host's (the <c>SetChoicesShown</c> patch went in).</summary>
     public static bool CardsReady { get; private set; }
 
@@ -58,7 +52,9 @@ internal static partial class MenuPatches
     /// <summary>The speech mirror's and the cards' patches, and the node rewards'.</summary>
     private static void InstallSpeech(HarmonyLib.Harmony harmony, List<string> failed)
     {
-        SpeechSkipReady = Patch(harmony, failed, typeof(SpeechBubbleView), "RequestSkip", prefix: nameof(SpeechSkipPrefix));
+        // Speech presses mirrored. Without it a host still sends each line's start, so a friend's line advances when the
+        // host's next one starts.
+        Patch(harmony, failed, typeof(SpeechBubbleView), "RequestSkip", prefix: nameof(SpeechSkipPrefix));
         CardsReady = Patch(harmony, failed, typeof(EventChoiceMenu), "SetChoicesShown", prefix: nameof(ChoicesShownPrefix));
 
         // The General Manager's rerolled map node rewards (MenuPatches.NodeRewards.cs).

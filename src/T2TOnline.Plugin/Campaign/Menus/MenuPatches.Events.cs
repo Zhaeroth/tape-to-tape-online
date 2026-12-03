@@ -44,9 +44,6 @@ internal static partial class MenuPatches
     /// <summary>True when the Nurse's own patches went in too (otherwise a Nurse shows as text).</summary>
     public static bool NurseReady { get; private set; }
 
-    /// <summary>True when the host's NPC lines can be captured (otherwise friends' event screens go without them).</summary>
-    public static bool SpeechReady { get; private set; }
-
     /// <summary>The event menu's patches; <paramref name="shows"/> and <paramref name="closes"/>: the menus' own open and close patches went in.</summary>
     private static void InstallEvents(HarmonyLib.Harmony harmony, List<string> failed, bool shows, bool closes)
     {
@@ -96,7 +93,7 @@ internal static partial class MenuPatches
         // Host: an event NPC's line as it starts. Every bubble line in the game is resolved here, once per line (and once
         // more for a stacking one); SpeechBubbleController.Show itself isn't patched: its CancellationToken and
         // Nullable<AnchorSide> are 8-byte structs passed by value, which the interop's detour reads as pointers.
-        SpeechReady = Patch(harmony, failed, typeof(SpeechBubbleController), "ResolveDefaults", prefix: nameof(SpeechLinePrefix));
+        Patch(harmony, failed, typeof(SpeechBubbleController), "ResolveDefaults", prefix: nameof(SpeechLinePrefix));
 
         // The speech mirror's presses and the cards that wait for the host's (MenuPatches.Speech.cs).
         InstallSpeech(harmony, failed);

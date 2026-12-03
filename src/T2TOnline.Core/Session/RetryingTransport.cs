@@ -46,9 +46,6 @@ public sealed class RetryingTransport : ISessionTransport
         _maxQueuedBytesPerPeer = maxQueuedBytesPerPeer;
     }
 
-    /// <summary>The transport underneath.</summary>
-    public ISessionTransport Inner => _inner;
-
     /// <summary>Reliable messages kept for later: refused by the inner transport, or sent behind one that was.</summary>
     public long Held { get; private set; }
 

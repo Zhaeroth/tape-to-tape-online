@@ -567,9 +567,13 @@ internal static class FightGrace
                 TellWaitEnded(hold, GraceOutcome.Interrupted, FrameClock.NowMicros);
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // The game carries on.
+            if (_failures++ < 3)
+            {
+                ModLog.Warn($"Fight grace: letting a waiting punch go at its state's end failed: {ModLog.SafeErrorText(ex)}");
+            }
         }
     }
 

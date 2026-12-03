@@ -3,15 +3,11 @@ using System;
 using System.Collections.Generic;
 using Il2Cpp;
 using Il2CppData;
-using Il2CppRogue;
 using Il2CppSTS.Map;
-using Il2CppTape2Tape.Hockey.UI;
 using T2TOnline.Core.Campaign;
 using T2TOnline.Core.Diagnostics;
 using T2TOnline.Plugin.Diagnostics;
-using T2TOnline.Plugin.Native;
 using T2TOnline.Plugin.Online;
-using UnityEngine;
 
 namespace T2TOnline.Plugin.Campaign.Scenes;
 
@@ -20,17 +16,17 @@ namespace T2TOnline.Plugin.Campaign.Scenes;
 /// with the host's data on a friend's PC.
 /// <list type="bullet">
 /// <item>Host: <c>ShowMenu</c> and <c>BackToMap</c> say when the host's preview opens and closes without a match; the
-/// open preview is read the next frame: the node, the opponent's five playing skaters and goalie after the game's
-/// substitutes, and the possible rewards it rolled (<c>RefreshUnknownRewards</c>), by asset id. This build never calls
-/// <c>RefreshUnknownRewards</c> (no call to it in GameAssembly), so the three reward slots keep their own
-/// placeholder art on every PC and the rewards go out empty; the mirror stays for a build that calls it again.</item>
+/// open preview is read the next frame: the node and the opponent's five playing skaters and goalie after the game's
+/// substitutes, by asset id.</item>
 /// <item>Friend: the same preview opens as the game's own <c>MatchBlueprint.ShowPreviewMenu</c> opens it (<c>ShowMenu</c>,
-/// then the panel's intro, <c>ShowPreviewMenu</c>), while <c>AssignSubstitute</c> and
-/// <c>RefreshUnknownRewards</c>, which roll, are replaced: the substitutes come from the game's own
-/// <c>ReplaceForwardWithSubstitute</c> with the host's picks, and the reward icons from the host's assets. A Challenge
-/// node's opponent, rolled per map load (<c>ChallengeMapNode.Awake</c>), takes the host's picks first. Outside that,
-/// both rolls are refused on a friend's PC.</item>
+/// then the panel's intro, <c>ShowPreviewMenu</c>), while <c>AssignSubstitute</c>, which rolls, is replaced: the
+/// substitutes come from the game's own <c>ReplaceForwardWithSubstitute</c> with the host's picks. A Challenge node's
+/// opponent, rolled per map load (<c>ChallengeMapNode.Awake</c>), takes the host's picks first. Outside that, the roll is
+/// refused on a friend's PC.</item>
 /// </list>
+/// The preview's three possible rewards are rolled only by <c>RefreshUnknownRewards</c> (the only caller of
+/// <c>UnknownMatchRewardUI.Refresh</c>), which this build never calls (no call to it in GameAssembly): the slots keep their
+/// own placeholder art on every PC, so the view's rewards go out empty and nothing is mirrored for them.
 /// </summary>
 internal static class PreviewMirror
 {
@@ -66,7 +62,6 @@ internal static class PreviewMirror
         ScenePatches.Postfix(harmony, failed, typeof(MatchPreviewMenu), nameof(MatchPreviewMenu.ShowMenu), typeof(PreviewMirror), nameof(ShowMenuPostfix));
         ScenePatches.Postfix(harmony, failed, typeof(MatchPreviewMenu), nameof(MatchPreviewMenu.BackToMap), typeof(PreviewMirror), nameof(BackToMapPostfix));
         ScenePatches.Prefix(harmony, failed, typeof(MatchMapNode), nameof(MatchMapNode.AssignSubstitute), typeof(PreviewMirror), nameof(AssignSubstitutePrefix));
-        ScenePatches.Prefix(harmony, failed, typeof(MatchPreviewMenu), nameof(MatchPreviewMenu.RefreshUnknownRewards), typeof(PreviewMirror), nameof(RefreshUnknownRewardsPrefix));
     }
 
     /// <summary>The game's preview menu in the world map, or null.</summary>
@@ -97,17 +92,17 @@ internal static class PreviewMirror
             (int)node.NodeType,
             opponent,
             team.goalie != null ? team.goalie.OriginalId ?? string.Empty : string.Empty,
-            RewardShown(menu.m_UnknownReward1, Il2CppLists.Items(menu._relicRepository?.GetAllRelics()), r => r.sprite, r => r.id),
-            RewardShown(menu.m_UnknownReward2, Il2CppLists.Items(menu._talentRepository?.GetAllTalents()), t => t.icon, t => t.id),
-            RewardShown(menu.m_UnknownReward3, Il2CppLists.Items(menu._abilityRepository?.GetAllAbilities()), a => a.icon, a => a.id));
+            string.Empty,
+            string.Empty,
+            string.Empty);
         problem = string.Empty;
         return true;
     }
 
     /// <summary>
     /// Friend: opens the host's <paramref name="host"/> preview of <paramref name="node"/> through the game's own
-    /// <c>ShowMenu</c> and <c>ShowPreviewMenu</c>, with the host's opponent and rewards instead of rolls. Returns what came
-    /// out differently from the host's (empty: the same preview).
+    /// <c>ShowMenu</c> and <c>ShowPreviewMenu</c>, with the host's opponent instead of a roll. Returns what came out
+    /// differently from the host's (empty: the same preview).
     /// </summary>
     public static List<string> Open(MatchPreviewMenu menu, MatchMapNode node, PreviewViewDetails host)
     {
@@ -276,33 +271,6 @@ internal static class PreviewMirror
         return false;
     }
 
-    /// <summary>Friend: the preview's possible rewards are the host's; never rolled here.</summary>
-    private static bool RefreshUnknownRewardsPrefix(MatchPreviewMenu __instance)
-    {
-        if (CampaignRelay.Current?.Following != true)
-        {
-            return true;
-        }
-
-        try
-        {
-            if (_applying != null)
-            {
-                ShowRewards(__instance, _applying);
-            }
-            else
-            {
-                Refused("MatchPreviewMenu.RefreshUnknownRewards");
-            }
-        }
-        catch (Exception ex)
-        {
-            ModLog.Error("Scenes: showing the host's possible rewards failed", ex);
-        }
-
-        return false;
-    }
-
     /// <summary>Each playing slot that isn't the host's skater gets the host's, from the node's substitutes, the way the game substitutes.</summary>
     private static void Substitute(MatchMapNode node, PreviewViewDetails host)
     {
@@ -329,68 +297,6 @@ internal static class PreviewMirror
                 node.ReplaceForwardWithSubstitute(have, template);
             }
         }
-    }
-
-    /// <summary>The three "?" rewards as <c>RefreshUnknownRewards</c> lays them out, with the host's assets.</summary>
-    private static void ShowRewards(MatchPreviewMenu menu, PreviewViewDetails host)
-    {
-        // The game titles the relic slot by the node (boss or not) and both the talent and the ability slot with the
-        // talent text (it reads m_Talent for both).
-        string relicTitle = (host.NodeType == 2 ? menu.m_BossRelic : menu.m_Relic).ToString();
-        string talentTitle = menu.m_Talent.ToString();
-        Relic? relic = host.RewardRelic.Length > 0 ? menu._relicRepository?.GetRelic(host.RewardRelic, false) : null;
-        Talent? talent = host.RewardTalent.Length > 0 ? menu._talentRepository?.GetTalent(host.RewardTalent, false) : null;
-        Ability? ability = host.RewardAbility.Length > 0 ? menu._abilityRepository?.GetAbility(host.RewardAbility, false) : null;
-        bool relicShown = ShowReward(menu.m_UnknownReward1, relicTitle, relic?.sprite, host.RewardRelic);
-        bool talentShown = ShowReward(menu.m_UnknownReward2, talentTitle, talent?.icon, host.RewardTalent);
-        bool abilityShown = ShowReward(menu.m_UnknownReward3, talentTitle, ability?.icon, host.RewardAbility);
-        menu.m_UnknownRewardSeparator1?.SetActive(relicShown && (talentShown || abilityShown));
-        menu.m_UnknownRewardSeparator2?.SetActive(talentShown && abilityShown);
-    }
-
-    private static bool ShowReward(UnknownMatchRewardUI? slot, string title, Sprite? icon, string id)
-    {
-        if (slot == null)
-        {
-            return false;
-        }
-
-        if (id.Length > 0 && icon == null)
-        {
-            ModLog.Warn($"Scenes: the host's possible reward {HostText.KeyForLog(id)} isn't in this game; its slot stays empty.");
-        }
-
-        if (icon != null)
-        {
-            slot.Refresh(title, icon);
-        }
-
-        slot.gameObject.SetActive(icon != null);
-        return icon != null;
-    }
-
-    /// <summary>Host: the asset behind a shown reward icon (the reward's own sprite), by id; "" when none is shown.</summary>
-    private static string RewardShown<T>(UnknownMatchRewardUI? slot, IEnumerable<T> assets, Func<T, Sprite?> spriteOf, Func<T, string?> idOf)
-        where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase
-    {
-        Sprite? shown = slot != null && slot.gameObject.activeSelf ? slot.m_Icon?.overrideSprite : null;
-        if (shown == null)
-        {
-            return string.Empty;
-        }
-
-        foreach (T asset in assets)
-        {
-            if (asset != null && spriteOf(asset) is { } sprite && sprite.Pointer == shown.Pointer)
-            {
-                return idOf(asset) ?? string.Empty;
-            }
-        }
-
-        // The slot's own placeholder art: the game never calls RefreshUnknownRewards (no call to it anywhere in
-        // GameAssembly, Nov 6 build), so the slots show the same art on every PC, and a friend's are left as they are.
-        ModLog.Trace($"Scenes: the preview's reward slot shows its own art ({shown.name}), not a reward.");
-        return string.Empty;
     }
 
     private static ForwardData? FindForward(Il2CppSystem.Collections.Generic.List<ForwardData>? pool, string id)

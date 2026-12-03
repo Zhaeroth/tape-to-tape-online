@@ -15,7 +15,6 @@ public class WithoutSteamTests
     [Fact]
     public void Steam_is_reported_unavailable_with_a_reason()
     {
-        Assert.False(SteamRuntime.IsAvailable);
         Assert.Equal(0UL, SteamRuntime.LocalSteamId);
         Assert.Equal(0u, SteamRuntime.AppId);
         Assert.False(string.IsNullOrWhiteSpace(SteamRuntime.Status));
@@ -41,7 +40,6 @@ public class WithoutSteamTests
         Assert.Equal(SteamSessionClose.Unavailable, SteamMessages.CloseSession(Peer, out string closeFailure));
         Assert.Empty(closeFailure);
         Assert.Equal(SteamSessionClose.NotAllowed, SteamMessages.CloseSession(0, out _));
-        Assert.False(SteamMessages.CloseChannel(Peer, 0));
         Assert.Equal(SteamNetworkingConnectionState.None, SteamMessages.GetSessionInfo(Peer, out SteamNetConnectionInfo info, out SteamNetConnectionRealTimeStatus status));
         Assert.Equal(SteamNetworkingConnectionState.None, info.State);
         Assert.Equal(0, status.Ping);
@@ -63,14 +61,11 @@ public class WithoutSteamTests
         Assert.Equal(SteamNetworkingAvailability.Unknown, SteamNetworking.GetRelayNetworkStatus(out SteamRelayNetworkStatus relay));
         Assert.Equal(string.Empty, relay.DebugMessage);
         Assert.Equal(0, SteamNetworking.GetLocalTimestamp());
-        Assert.False(SteamNetworking.EnableIce());
-        Assert.False(SteamNetworking.SetIce(SteamIceCandidates.Disable));
+        Assert.False(SteamNetworking.SetIce(0));
         Assert.False(SteamNetworking.TryGetIce(out int ice));
         Assert.Equal(0, ice);
         Assert.False(SteamNetworking.SetGlobalConfig(SteamNetworkingConfigValue.FakePacketLagSend, 50));
         Assert.False(SteamNetworking.SetGlobalConfig(SteamNetworkingConfigValue.FakePacketLossSend, 5f));
-        Assert.False(SteamNetworking.SetConfig(SteamNetworkingConfigValue.TimeoutConnected, SteamNetworkingConfigScope.Global, 0, 10000));
-        Assert.False(SteamNetworking.SetConfig(SteamNetworkingConfigValue.FakePacketLossRecv, SteamNetworkingConfigScope.Global, 0, 1f));
         Assert.False(SteamNetworking.TryGetGlobalConfig(SteamNetworkingConfigValue.P2PTransportIceEnable, out int _));
         Assert.False(SteamNetworking.TryGetGlobalConfig(SteamNetworkingConfigValue.FakePacketLossSend, out float _));
         Assert.Equal(16, SteamNetworking.ApplyFakeConditions(new SteamFakeNetworkConditions { LagSendMs = 100 }));
@@ -82,10 +77,8 @@ public class WithoutSteamTests
         Assert.False(SteamPing.TryGetLocalLocation(out string location, out float age));
         Assert.Equal(string.Empty, location);
         Assert.True(age < 0);
-        Assert.Equal(SteamPing.Failed, SteamPing.Estimate("a=1", "b=2"));
         Assert.Equal(SteamPing.Failed, SteamPing.EstimateFromLocalHost("a=1"));
-        Assert.Equal(SteamPing.Failed, SteamPing.Estimate(null!, string.Empty));
-        Assert.False(SteamPing.CheckPingDataUpToDate(60));
+        Assert.Equal(SteamPing.Failed, SteamPing.EstimateFromLocalHost(null!));
     }
 
     [Fact]
@@ -106,14 +99,10 @@ public class WithoutSteamTests
         Assert.False(SteamLobbies.SetLobbyData(1, "mod", "0.1.5"));
         Assert.False(SteamLobbies.SetLobbyData(1, "bad\0key", "x"));
         Assert.Equal(string.Empty, SteamLobbies.GetLobbyData(1, "mod"));
-        Assert.False(SteamLobbies.SetLobbyMemberData(1, "ping", "x"));
-        Assert.Equal(string.Empty, SteamLobbies.GetLobbyMemberData(1, Peer, "ping"));
         Assert.Equal(0, SteamLobbies.GetMemberCount(1));
         Assert.Equal(0UL, SteamLobbies.GetMemberByIndex(1, 0));
         Assert.Empty(SteamLobbies.GetMembers(1));
         Assert.Equal(0UL, SteamLobbies.GetOwner(1));
-        Assert.False(SteamLobbies.SetJoinable(1, true));
-        Assert.False(SteamLobbies.SetLobbyType(1, SteamLobbyType.Private));
         Assert.False(SteamLobbies.RequestLobbyData(1));
         Assert.Equal(0, SteamLobbies.GetLobbyDataCount(1));
     }
@@ -128,8 +117,6 @@ public class WithoutSteamTests
         Assert.False(SteamFriends.TryGetFriendGamePlayed(Peer, out FriendGameInfo game));
         Assert.Equal(0UL, game.LobbyId);
         Assert.False(SteamFriends.SetRichPresence("connect", "+connect_lobby 1"));
-        Assert.False(SteamFriends.ClearRichPresence());
-        Assert.False(SteamFriends.IsFriend(Peer));
         Assert.False(SteamFriends.TryIsFriend(Peer, out bool isFriend));
         Assert.False(isFriend);
         Assert.False(SteamFriends.CanCheckFriends);

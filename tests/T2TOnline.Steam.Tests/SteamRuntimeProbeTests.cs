@@ -24,7 +24,7 @@ public sealed class SteamRuntimeProbeTests : IDisposable
         Assert.Empty(SteamRuntime.MissingExports);
         Assert.True(SteamRuntime.HasExport(nameof(SteamNative.SteamUtilsV011)));
         Assert.True(SteamRuntime.HasExport(nameof(SteamNative.SteamFriendsV018)));
-        Assert.True(SteamRuntime.HasExport(nameof(SteamNative.SetLobbyJoinable)));
+        Assert.True(SteamRuntime.HasExport(nameof(SteamNative.InviteUserToLobby)));
         Assert.Contains("has all", SteamRuntime.Status, StringComparison.Ordinal);
         Assert.Contains("SteamAPI_SteamUtils_v011", SteamRuntime.Status, StringComparison.Ordinal);
         Assert.Contains("SteamAPI_SteamFriends_v018", SteamRuntime.Status, StringComparison.Ordinal);
@@ -38,7 +38,7 @@ public sealed class SteamRuntimeProbeTests : IDisposable
         Assert.False(SteamRuntime.BindingsReady);
         Assert.Equal(new[] { "SteamAPI_ISteamMatchmaking_CreateLobby" }, SteamRuntime.MissingExports);
         Assert.False(SteamRuntime.HasExport(nameof(SteamNative.JoinLobby)));
-        Assert.False(SteamRuntime.HasExport(nameof(SteamNative.SetLobbyJoinable)));
+        Assert.False(SteamRuntime.HasExport(nameof(SteamNative.InviteUserToLobby)));
         Assert.Contains("lacks 1 of", SteamRuntime.Status, StringComparison.Ordinal);
         Assert.Contains("SteamAPI_ISteamMatchmaking_CreateLobby", SteamRuntime.Status, StringComparison.Ordinal);
     }
@@ -46,15 +46,15 @@ public sealed class SteamRuntimeProbeTests : IDisposable
     [Fact]
     public void A_missing_optional_export_only_turns_its_own_calls_off()
     {
-        SteamRuntime.Reset(name => name != "SteamAPI_ISteamMatchmaking_SetLobbyJoinable");
+        SteamRuntime.Reset(name => name != "SteamAPI_ISteamMatchmaking_InviteUserToLobby");
 
         Assert.True(SteamRuntime.BindingsReady);
-        Assert.Equal(new[] { "SteamAPI_ISteamMatchmaking_SetLobbyJoinable" }, SteamRuntime.MissingExports);
-        Assert.False(SteamRuntime.HasExport(nameof(SteamNative.SetLobbyJoinable)));
+        Assert.Equal(new[] { "SteamAPI_ISteamMatchmaking_InviteUserToLobby" }, SteamRuntime.MissingExports);
+        Assert.False(SteamRuntime.HasExport(nameof(SteamNative.InviteUserToLobby)));
         Assert.True(SteamRuntime.HasExport(nameof(SteamNative.CreateLobby)));
-        Assert.Contains("SteamAPI_ISteamMatchmaking_SetLobbyJoinable", SteamRuntime.Status, StringComparison.Ordinal);
+        Assert.Contains("SteamAPI_ISteamMatchmaking_InviteUserToLobby", SteamRuntime.Status, StringComparison.Ordinal);
 
-        Assert.False(SteamLobbies.SetJoinable(1, false));
+        Assert.False(SteamLobbies.InviteUser(1, Peer));
         Assert.True(SteamRuntime.BindingsReady); // Refused before any native call, so nothing failed.
     }
 
@@ -116,23 +116,12 @@ public sealed class SteamRuntimeProbeTests : IDisposable
         // off, so still being ready afterwards proves every one returned before calling Steam.
         Assert.Equal(SteamSessionClose.Unavailable, SteamMessages.CloseSession(Peer, out string closeFailure));
         Assert.Empty(closeFailure);
-        Assert.False(SteamMessages.CloseChannel(Peer, 0));
-        Assert.Equal(SteamPing.Failed, SteamPing.Estimate("a=1", "b=2"));
         Assert.Equal(SteamPing.Failed, SteamPing.EstimateFromLocalHost("a=1"));
-        Assert.False(SteamPing.CheckPingDataUpToDate(60));
-        Assert.False(SteamNetworking.SetConfig(SteamNetworkingConfigValue.TimeoutConnected, SteamNetworkingConfigScope.Global, 0, 10000));
-        Assert.False(SteamNetworking.SetConfig(SteamNetworkingConfigValue.FakePacketLossRecv, SteamNetworkingConfigScope.Global, 0, 1f));
-        Assert.False(SteamLobbies.SetLobbyMemberData(1, "ping", "x"));
-        Assert.Equal(string.Empty, SteamLobbies.GetLobbyMemberData(1, Peer, "ping"));
-        Assert.False(SteamLobbies.SetJoinable(1, true));
-        Assert.False(SteamLobbies.SetLobbyType(1, SteamLobbyType.Private));
         Assert.False(SteamLobbies.RequestLobbyData(1));
         Assert.Equal(0, SteamLobbies.GetLobbyDataCount(1));
         Assert.False(SteamFriends.SetRichPresence("connect", "x"));
-        Assert.False(SteamFriends.ClearRichPresence());
         Assert.False(SteamFriends.TryIsFriend(Peer, out bool isFriend));
         Assert.False(isFriend);
-        Assert.False(SteamFriends.IsFriend(Peer));
         Assert.Null(SteamAvatars.RequestUserInformation(Peer));
         Assert.Equal(SteamAvatars.Unavailable, SteamAvatars.GetHandle(Peer, SteamAvatarSize.Small));
         Assert.Equal(SteamAvatars.Unavailable, SteamAvatars.GetHandle(Peer, SteamAvatarSize.Medium));

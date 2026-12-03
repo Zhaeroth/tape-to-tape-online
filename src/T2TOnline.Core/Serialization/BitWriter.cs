@@ -140,9 +140,6 @@ public sealed class BitWriter
     /// <summary>Writes an IEEE 754 single as 32 bits.</summary>
     public void WriteSingle(float value) => WriteBits(unchecked((uint)BitConverter.SingleToInt32Bits(value)), 32);
 
-    /// <summary>Writes a float as a 16-bit IEEE 754 half. Precision drops to about three significant digits.</summary>
-    public void WriteHalf(float value) => WriteBits(unchecked((ushort)BitConverter.HalfToInt16Bits((Half)value)), 16);
-
     /// <summary>Writes an unsigned integer in 7-bit groups, smallest first; values under 128 take one byte.</summary>
     public void WriteVarUInt(ulong value)
     {
@@ -157,10 +154,6 @@ public sealed class BitWriter
 
     /// <summary>Writes a signed integer zigzag-encoded, so small negative numbers stay small.</summary>
     public void WriteVarInt(long value) => WriteVarUInt(unchecked((ulong)((value << 1) ^ (value >> 63))));
-
-    /// <summary>Writes <paramref name="value"/> clamped to [min, max] using <paramref name="bitCount"/> bits.</summary>
-    public void WriteQuantized(float value, float min, float max, int bitCount) =>
-        WriteBits(Quantization.Quantize(value, min, max, bitCount), bitCount);
 
     /// <summary>Writes raw bytes, byte-aligned (a straight copy) or not.</summary>
     public void WriteBytes(ReadOnlySpan<byte> bytes)

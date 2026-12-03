@@ -16,7 +16,6 @@ public class BitPackingTests
         writer.WriteInt16(-12345);
         writer.WriteUInt32(0xDEADBEEF);
         writer.WriteSingle(3.14159f);
-        writer.WriteHalf(-1.5f);
         writer.WriteBits(ulong.MaxValue, 64);
         writer.WriteBits(0, 0);
 
@@ -28,7 +27,6 @@ public class BitPackingTests
         Assert.Equal(-12345, reader.ReadInt16());
         Assert.Equal(0xDEADBEEFu, reader.ReadUInt32());
         Assert.Equal(3.14159f, reader.ReadSingle());
-        Assert.Equal(-1.5f, reader.ReadHalf());
         Assert.Equal(ulong.MaxValue, reader.ReadBits(64));
         Assert.False(reader.IsOverrun);
         Assert.True(reader.RemainingBits < 8);

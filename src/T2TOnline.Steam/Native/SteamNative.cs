@@ -95,11 +95,6 @@ internal static class SteamNative
     [return: MarshalAs(UnmanagedType.U1)]
     public static extern bool CloseSessionWithUser(nint self, in SteamNetworkingIdentity identityRemote);
 
-    [OptionalExport]
-    [DllImport(Library, EntryPoint = "SteamAPI_ISteamNetworkingMessages_CloseChannelWithUser", CallingConvention = CallingConvention.Cdecl)]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static extern bool CloseChannelWithUser(nint self, in SteamNetworkingIdentity identityRemote, int localChannel);
-
     [DllImport(Library, EntryPoint = "SteamAPI_ISteamNetworkingMessages_GetSessionConnectionInfo", CallingConvention = CallingConvention.Cdecl)]
     public static extern SteamNetworkingConnectionState GetSessionConnectionInfo(nint self, in SteamNetworkingIdentity identityRemote, out SteamNetConnectionInfo connectionInfo, out SteamNetConnectionRealTimeStatus quickStatus);
 
@@ -115,10 +110,6 @@ internal static class SteamNative
     public static extern float GetLocalPingLocation(nint self, out SteamNetworkPingLocation result);
 
     [OptionalExport]
-    [DllImport(Library, EntryPoint = "SteamAPI_ISteamNetworkingUtils_EstimatePingTimeBetweenTwoLocations", CallingConvention = CallingConvention.Cdecl)]
-    public static extern int EstimatePingTimeBetweenTwoLocations(nint self, in SteamNetworkPingLocation location1, in SteamNetworkPingLocation location2);
-
-    [OptionalExport]
     [DllImport(Library, EntryPoint = "SteamAPI_ISteamNetworkingUtils_EstimatePingTimeFromLocalHost", CallingConvention = CallingConvention.Cdecl)]
     public static extern int EstimatePingTimeFromLocalHost(nint self, in SteamNetworkPingLocation remoteLocation);
 
@@ -130,11 +121,6 @@ internal static class SteamNative
     [return: MarshalAs(UnmanagedType.U1)]
     public static extern bool ParsePingLocationString(nint self, byte[] text, out SteamNetworkPingLocation result);
 
-    [OptionalExport]
-    [DllImport(Library, EntryPoint = "SteamAPI_ISteamNetworkingUtils_CheckPingDataUpToDate", CallingConvention = CallingConvention.Cdecl)]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static extern bool CheckPingDataUpToDate(nint self, float maxAgeSeconds);
-
     [DllImport(Library, EntryPoint = "SteamAPI_ISteamNetworkingUtils_GetLocalTimestamp", CallingConvention = CallingConvention.Cdecl)]
     public static extern long GetLocalTimestamp(nint self);
 
@@ -145,18 +131,6 @@ internal static class SteamNative
     [DllImport(Library, EntryPoint = "SteamAPI_ISteamNetworkingUtils_SetGlobalConfigValueFloat", CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.U1)]
     public static extern bool SetGlobalConfigValueFloat(nint self, SteamNetworkingConfigValue value, float data);
-
-    /// <summary><c>SetConfigValue</c> with an int32 argument (<c>pArg</c> points at the value).</summary>
-    [OptionalExport]
-    [DllImport(Library, EntryPoint = "SteamAPI_ISteamNetworkingUtils_SetConfigValue", CallingConvention = CallingConvention.Cdecl)]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static extern bool SetConfigValueInt32(nint self, SteamNetworkingConfigValue value, SteamNetworkingConfigScope scope, nint scopeObject, SteamNetworkingConfigDataType dataType, in int data);
-
-    /// <summary><c>SetConfigValue</c> with a float argument (<c>pArg</c> points at the value).</summary>
-    [OptionalExport]
-    [DllImport(Library, EntryPoint = "SteamAPI_ISteamNetworkingUtils_SetConfigValue", CallingConvention = CallingConvention.Cdecl)]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static extern bool SetConfigValueFloat(nint self, SteamNetworkingConfigValue value, SteamNetworkingConfigScope scope, nint scopeObject, SteamNetworkingConfigDataType dataType, in float data);
 
     /// <summary>
     /// <c>SetDebugOutputFunction</c>: Steam's networking debug output at <paramref name="detailLevel"/> and finer goes to
@@ -201,27 +175,9 @@ internal static class SteamNative
     public static extern int GetLobbyDataCount(nint self, ulong lobbyId);
 
     [OptionalExport]
-    [DllImport(Library, EntryPoint = "SteamAPI_ISteamMatchmaking_GetLobbyMemberData", CallingConvention = CallingConvention.Cdecl)]
-    public static extern nint GetLobbyMemberData(nint self, ulong lobbyId, ulong userId, byte[] key);
-
-    [OptionalExport]
-    [DllImport(Library, EntryPoint = "SteamAPI_ISteamMatchmaking_SetLobbyMemberData", CallingConvention = CallingConvention.Cdecl)]
-    public static extern void SetLobbyMemberData(nint self, ulong lobbyId, byte[] key, byte[] value);
-
-    [OptionalExport]
     [DllImport(Library, EntryPoint = "SteamAPI_ISteamMatchmaking_RequestLobbyData", CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.U1)]
     public static extern bool RequestLobbyData(nint self, ulong lobbyId);
-
-    [OptionalExport]
-    [DllImport(Library, EntryPoint = "SteamAPI_ISteamMatchmaking_SetLobbyType", CallingConvention = CallingConvention.Cdecl)]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static extern bool SetLobbyType(nint self, ulong lobbyId, SteamLobbyType lobbyType);
-
-    [OptionalExport]
-    [DllImport(Library, EntryPoint = "SteamAPI_ISteamMatchmaking_SetLobbyJoinable", CallingConvention = CallingConvention.Cdecl)]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static extern bool SetLobbyJoinable(nint self, ulong lobbyId, [MarshalAs(UnmanagedType.U1)] bool joinable);
 
     [DllImport(Library, EntryPoint = "SteamAPI_ISteamMatchmaking_GetLobbyOwner", CallingConvention = CallingConvention.Cdecl)]
     public static extern ulong GetLobbyOwner(nint self, ulong lobbyId);
@@ -314,10 +270,6 @@ internal static class SteamNative
     [DllImport(Library, EntryPoint = "SteamAPI_ISteamFriends_SetRichPresence", CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.U1)]
     public static extern bool SetRichPresence(nint self, byte[] key, byte[] value);
-
-    [OptionalExport]
-    [DllImport(Library, EntryPoint = "SteamAPI_ISteamFriends_ClearRichPresence", CallingConvention = CallingConvention.Cdecl)]
-    public static extern void ClearRichPresence(nint self);
 
     /// <summary>
     /// <c>ActivateGameOverlayInviteDialog</c>: opens Steam's overlay on its invite window for lobby

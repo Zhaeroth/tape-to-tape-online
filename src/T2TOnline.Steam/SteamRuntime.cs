@@ -52,7 +52,7 @@ public static class SteamRuntime
 
     /// <summary>
     /// True when steam_api64 is loaded and exports every required function, and no native call has failed.
-    /// Says nothing about whether Steam itself is initialised; see <see cref="IsAvailable"/>.
+    /// Says nothing about whether Steam itself is initialised (<see cref="LocalSteamId"/> is 0 until it is).
     /// </summary>
     public static bool BindingsReady
     {
@@ -62,9 +62,6 @@ public static class SteamRuntime
             return _state == ProbeState.Ready && _failure is null;
         }
     }
-
-    /// <summary>True when the bindings are ready and the game has initialised Steam (there is a local Steam user).</summary>
-    public static bool IsAvailable => LocalSteamId != 0;
 
     /// <summary>
     /// How an exception is written into <see cref="Status"/>: the plugin sets its log's cleaned form (type and message, folders

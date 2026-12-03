@@ -16,7 +16,9 @@ body at all). A member the mod only calls may be any of those: mark it with a 'c
 Folding is checked overload by overload, so two overloads of one name that share code count too. A property row is
 read through the interop and never patched as such: the line names its folded accessors, and an accessor the mod patches
 is listed by its own name (Type::get_X), which is checked like any method. The mod logs at start-up and at the end of a
-session any patched method that no row lists as a patch target ("Patch audit"), so a patch can't escape this check.
+session any patched method that no row lists as a patch target ("Patch audit"): it reads every Harmony instance of the
+mod's, the plugin's own and each one the mod makes itself (ids starting 't2tonline.', which a Core test holds every
+instance in the plugin's source to), so a patch can't escape this check.
 clientmode.txt's '[section]' headers say what the mod does with the rows below them: [block], [audit] and [saves] rows
 are patched and checked as above; [disable] rows are folded methods whose component is switched off instead, and
 [presentation] rows are never patched, so neither has to be unfolded. Engine members the game never calls itself (icall

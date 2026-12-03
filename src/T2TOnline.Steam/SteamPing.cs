@@ -4,14 +4,12 @@ using T2TOnline.Steam.Native;
 namespace T2TOnline.Steam;
 
 /// <summary>
-/// Steam ping locations as strings, the form meant for sharing (lobby member data) and for estimating the ping
-/// between any two players without connecting them. Estimates route through the relays, so they are an upper
-/// bound on what a direct ICE route gives. None of these throw.
+/// Steam ping locations as strings, the form meant for sharing (lobby data), and the ping from this PC to a shared
+/// location, estimated without connecting. Estimates route through the relays, so they are an upper bound on what a
+/// direct ICE route gives. None of these throw.
 /// <para>
-/// Not called by the mod, so never run against the real DLL, only tested without Steam: <see cref="Estimate"/> and
-/// <see cref="CheckPingDataUpToDate"/>. Called by the mod: <see cref="TryGetLocalLocation"/> (logged, and published in its
-/// lobby's data) and, since the native lobby, <see cref="EstimateFromLocalHost"/> (the friends browser's ping estimate to a
-/// host from the location in its lobby data; its first run against the real DLL).
+/// Called by the mod: <see cref="TryGetLocalLocation"/> (logged, and published in its lobby's data) and
+/// <see cref="EstimateFromLocalHost"/> (the friends browser's ping estimate to a host from the location in its lobby data).
 /// </para>
 /// </summary>
 public static class SteamPing
@@ -60,26 +58,6 @@ public static class SteamPing
         }
     }
 
-    /// <summary>Estimated round-trip ms between two location strings, or <see cref="Failed"/>/<see cref="Unknown"/>.</summary>
-    public static int Estimate(string locationA, string locationB)
-    {
-        nint self = SteamInterfaces.NetworkingUtils(nameof(SteamNative.EstimatePingTimeBetweenTwoLocations));
-        if (self == 0 || !TryParse(self, locationA, out SteamNetworkPingLocation a) || !TryParse(self, locationB, out SteamNetworkPingLocation b))
-        {
-            return Failed;
-        }
-
-        try
-        {
-            return SteamNative.EstimatePingTimeBetweenTwoLocations(self, in a, in b);
-        }
-        catch (Exception e)
-        {
-            SteamRuntime.ReportFailure(e);
-            return Failed;
-        }
-    }
-
     /// <summary>Estimated round-trip ms from this PC to a location string, or <see cref="Failed"/>/<see cref="Unknown"/>.</summary>
     public static int EstimateFromLocalHost(string remoteLocation)
     {
@@ -97,29 +75,6 @@ public static class SteamPing
         {
             SteamRuntime.ReportFailure(e);
             return Failed;
-        }
-    }
-
-    /// <summary>
-    /// True if the local relay pings are no older than <paramref name="maxAgeSeconds"/>. If they are older, Steam
-    /// starts re-measuring and this returns false.
-    /// </summary>
-    public static bool CheckPingDataUpToDate(float maxAgeSeconds)
-    {
-        nint self = SteamInterfaces.NetworkingUtils(nameof(SteamNative.CheckPingDataUpToDate));
-        if (self == 0)
-        {
-            return false;
-        }
-
-        try
-        {
-            return SteamNative.CheckPingDataUpToDate(self, maxAgeSeconds);
-        }
-        catch (Exception e)
-        {
-            SteamRuntime.ReportFailure(e);
-            return false;
         }
     }
 

@@ -16,9 +16,8 @@ namespace T2TOnline.Steam;
 /// <see cref="SteamSessionClose.Unavailable"/> or <see cref="SteamNetworkingConnectionState.None"/>.
 /// <para>
 /// <see cref="CloseSession"/> is called only through <see cref="SteamSessionWatch.Close"/>, for a peer the host refused or removed
-/// once the refusal has left (closing also throws away messages still queued, such as a goodbye). <see cref="CloseChannel"/> is
-/// not called by the mod, so never run against the real DLL, only tested without Steam. A broken session is restarted by
-/// sending again (<see cref="SteamSessionWatch"/>), not closed.
+/// once the refusal has left (closing also throws away messages still queued, such as a goodbye). A broken session is
+/// restarted by sending again (<see cref="SteamSessionWatch"/>), not closed.
 /// </para>
 /// </summary>
 public static class SteamMessages
@@ -117,27 +116,6 @@ public static class SteamMessages
         {
             failure = SteamRuntime.Describe(e);
             return SteamSessionClose.Failed;
-        }
-    }
-
-    /// <summary>Closes one channel with <paramref name="steamId"/>; the session closes when its last channel does.</summary>
-    public static bool CloseChannel(ulong steamId, int channel)
-    {
-        nint self = SteamInterfaces.NetworkingMessages(nameof(SteamNative.CloseChannelWithUser));
-        if (self == 0 || steamId == 0)
-        {
-            return false;
-        }
-
-        var identity = SteamNetworkingIdentity.FromSteamId(steamId);
-        try
-        {
-            return SteamNative.CloseChannelWithUser(self, in identity, channel);
-        }
-        catch (Exception e)
-        {
-            SteamRuntime.ReportFailure(e);
-            return false;
         }
     }
 

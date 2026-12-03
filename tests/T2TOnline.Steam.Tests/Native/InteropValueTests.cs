@@ -63,7 +63,7 @@ public class InteropValueTests
         Assert.Equal("#1234 P2P steamid:7656 vport 0", info.ConnectionDescription);
         Assert.Equal(SteamNetworkingConnectionState.ProblemDetectedLocally, info.State);
         Assert.Equal(4001, info.EndReason);
-        Assert.Equal("fra", SteamPopId.ToCode(info.RelayPopId));
+        Assert.Equal((uint)(('f' << 16) | ('r' << 8) | 'a'), info.RelayPopId);
         Assert.True(info.IsRelayed);
     }
 
@@ -95,14 +95,6 @@ public class InteropValueTests
         Assert.Equal(SteamNetworkingAvailability.Attempting, status.AnyRelayAvailability);
         Assert.Equal("Pinging relays", status.DebugMessage);
     }
-
-    [Theory]
-    [InlineData(0u, "")]
-    [InlineData((uint)(('f' << 16) | ('r' << 8) | 'a'), "fra")]
-    [InlineData((uint)(('d' << 24) | ('a' << 16) | ('b' << 8) | 'c'), "abcd")]
-    [InlineData((uint)('s' << 16), "s")]
-    [InlineData((uint)((0x01 << 16) | ('x' << 8) | 'y'), "?xy")]
-    public void Pop_ids_decode_like_the_sdk(uint popId, string expected) => Assert.Equal(expected, SteamPopId.ToCode(popId));
 
     [Fact]
     public void Friend_game_info_decodes_the_game_id()

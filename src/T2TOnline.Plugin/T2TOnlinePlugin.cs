@@ -724,7 +724,9 @@ public sealed class T2TOnlinePlugin : MelonPlugin
     /// <summary>
     /// Checks that every method the mod patched is a patch target in the hook lists (<see cref="HookManifest.UnlistedPatches"/>),
     /// so none escaped hookcheck.py's folding check; at start-up, and at the end of the session for patches made since
-    /// (client mode, the save guard). Each one missing is logged once. Never throws.
+    /// (client mode, the save guard, the player markers). Every Harmony instance of the mod's is read: the plugin's own and
+    /// each one the mod makes itself (<see cref="Core.Diagnostics.PatchOwners"/>); another mod's patches are not. Each one
+    /// missing is logged once. Never throws.
     /// </summary>
     private void AuditPatches(string when)
     {
@@ -735,7 +737,10 @@ public sealed class T2TOnlinePlugin : MelonPlugin
 
         try
         {
-            List<System.Reflection.MethodBase> patched = HarmonyInstance.GetPatchedMethods().ToList();
+            string pluginId = HarmonyInstance.Id;
+            List<System.Reflection.MethodBase> patched = HarmonyLib.Harmony.GetAllPatchedMethods()
+                .Where(method => Core.Diagnostics.PatchOwners.AnyIsMods(HarmonyLib.Harmony.GetPatchInfo(method)?.Owners, pluginId))
+                .ToList();
             List<string> missing = _manifest.UnlistedPatches(patched).Where(_unlistedPatches.Add).ToList();
             if (missing.Count > 0)
             {

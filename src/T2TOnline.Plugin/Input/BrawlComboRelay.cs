@@ -32,11 +32,15 @@ internal static class BrawlComboRelay
     /// </summary>
     public static BrawlRelayCounts Counts => new(_combos, _accepts, _noOffer);
 
-    /// <summary>The count of combos not taken, for the hosting's end, and starts it over.</summary>
+    /// <summary>
+    /// As hosting stops: the count of combos not taken, for the hosting's end line; it starts over, and so does the failure
+    /// count, so a relay switched off by failures is off for that session only, as its line says.
+    /// </summary>
     public static int TakeNotTaken()
     {
         int count = _notTaken;
         _notTaken = 0;
+        _failures = 0;
         return count;
     }
 

@@ -7,9 +7,8 @@ namespace T2TOnline.Steam;
 /// <c>ISteamFriends</c>: names for logs, the friends list, who is a friend, what friends are playing, and rich presence.
 /// None of these throw; they return empty, 0 or false when Steam isn't available.
 /// <para>
-/// <see cref="SetRichPresence"/> is the mod's "Join Game" (<see cref="SteamPresence"/>, since v1). Not called by the mod,
-/// so never run against the real DLL, only tested without Steam: <see cref="ClearRichPresence"/> (it would clear every key,
-/// not just the mod's) and <see cref="IsFriend"/> (the mod uses <see cref="TryIsFriend"/>).
+/// <see cref="SetRichPresence"/> is the mod's "Join Game" (<see cref="SteamPresence"/>); who is a friend is
+/// <see cref="TryIsFriend"/>, which tells "not a friend" from "Steam can't answer".
 /// </para>
 /// </summary>
 public static class SteamFriends
@@ -123,13 +122,6 @@ public static class SteamFriends
             return 0;
         }
     }
-
-    /// <summary>
-    /// True if <paramref name="steamId"/> is one of the local user's regular friends (<see cref="SteamFriendFilter.Immediate"/>).
-    /// False if not, for the local user (who isn't their own friend), and also when Steam can't answer: use
-    /// <see cref="TryIsFriend"/> to tell those apart.
-    /// </summary>
-    public static bool IsFriend(ulong steamId) => TryIsFriend(steamId, out bool isFriend) && isFriend;
 
     /// <summary>
     /// Asks Steam's friends list whether <paramref name="steamId"/> is one of the local user's regular friends
@@ -251,27 +243,6 @@ public static class SteamFriends
         try
         {
             return SteamNative.SetRichPresence(self, keyUtf8, valueUtf8);
-        }
-        catch (Exception e)
-        {
-            SteamRuntime.ReportFailure(e);
-            return false;
-        }
-    }
-
-    /// <summary>Clears all of the local user's rich presence keys. False only when Steam isn't available.</summary>
-    public static bool ClearRichPresence()
-    {
-        nint self = SteamInterfaces.Friends(nameof(SteamNative.ClearRichPresence));
-        if (self == 0)
-        {
-            return false;
-        }
-
-        try
-        {
-            SteamNative.ClearRichPresence(self);
-            return true;
         }
         catch (Exception e)
         {

@@ -22,7 +22,6 @@ public class BindingDeclarationTests
         "SteamAPI_GetHSteamPipe",
         "SteamAPI_ISteamFriends_ActivateGameOverlayInviteDialog",
         "SteamAPI_ISteamFriends_ActivateGameOverlayToUser",
-        "SteamAPI_ISteamFriends_ClearRichPresence",
         "SteamAPI_ISteamFriends_GetFriendByIndex",
         "SteamAPI_ISteamFriends_GetFriendCount",
         "SteamAPI_ISteamFriends_GetFriendGamePlayed",
@@ -39,7 +38,6 @@ public class BindingDeclarationTests
         "SteamAPI_ISteamMatchmaking_GetLobbyData",
         "SteamAPI_ISteamMatchmaking_GetLobbyDataCount",
         "SteamAPI_ISteamMatchmaking_GetLobbyMemberByIndex",
-        "SteamAPI_ISteamMatchmaking_GetLobbyMemberData",
         "SteamAPI_ISteamMatchmaking_GetLobbyOwner",
         "SteamAPI_ISteamMatchmaking_GetNumLobbyMembers",
         "SteamAPI_ISteamMatchmaking_InviteUserToLobby",
@@ -47,18 +45,12 @@ public class BindingDeclarationTests
         "SteamAPI_ISteamMatchmaking_LeaveLobby",
         "SteamAPI_ISteamMatchmaking_RequestLobbyData",
         "SteamAPI_ISteamMatchmaking_SetLobbyData",
-        "SteamAPI_ISteamMatchmaking_SetLobbyJoinable",
-        "SteamAPI_ISteamMatchmaking_SetLobbyMemberData",
-        "SteamAPI_ISteamMatchmaking_SetLobbyType",
         "SteamAPI_ISteamNetworkingMessages_AcceptSessionWithUser",
-        "SteamAPI_ISteamNetworkingMessages_CloseChannelWithUser",
         "SteamAPI_ISteamNetworkingMessages_CloseSessionWithUser",
         "SteamAPI_ISteamNetworkingMessages_GetSessionConnectionInfo",
         "SteamAPI_ISteamNetworkingMessages_ReceiveMessagesOnChannel",
         "SteamAPI_ISteamNetworkingMessages_SendMessageToUser",
-        "SteamAPI_ISteamNetworkingUtils_CheckPingDataUpToDate",
         "SteamAPI_ISteamNetworkingUtils_ConvertPingLocationToString",
-        "SteamAPI_ISteamNetworkingUtils_EstimatePingTimeBetweenTwoLocations",
         "SteamAPI_ISteamNetworkingUtils_EstimatePingTimeFromLocalHost",
         "SteamAPI_ISteamNetworkingUtils_GetConfigValue",
         "SteamAPI_ISteamNetworkingUtils_GetLocalPingLocation",
@@ -66,7 +58,6 @@ public class BindingDeclarationTests
         "SteamAPI_ISteamNetworkingUtils_GetRelayNetworkStatus",
         "SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess",
         "SteamAPI_ISteamNetworkingUtils_ParsePingLocationString",
-        "SteamAPI_ISteamNetworkingUtils_SetConfigValue",
         "SteamAPI_ISteamNetworkingUtils_SetDebugOutputFunction",
         "SteamAPI_ISteamNetworkingUtils_SetGlobalConfigValueFloat",
         "SteamAPI_ISteamNetworkingUtils_SetGlobalConfigValueInt32",
@@ -100,7 +91,6 @@ public class BindingDeclarationTests
         "SteamAPI_GetHSteamPipe",
         "SteamAPI_ISteamFriends_ActivateGameOverlayInviteDialog",
         "SteamAPI_ISteamFriends_ActivateGameOverlayToUser",
-        "SteamAPI_ISteamFriends_ClearRichPresence",
         "SteamAPI_ISteamFriends_GetFriendPersonaState",
         "SteamAPI_ISteamFriends_GetLargeFriendAvatar",
         "SteamAPI_ISteamFriends_GetMediumFriendAvatar",
@@ -109,19 +99,11 @@ public class BindingDeclarationTests
         "SteamAPI_ISteamFriends_RequestUserInformation",
         "SteamAPI_ISteamFriends_SetRichPresence",
         "SteamAPI_ISteamMatchmaking_GetLobbyDataCount",
-        "SteamAPI_ISteamMatchmaking_GetLobbyMemberData",
         "SteamAPI_ISteamMatchmaking_InviteUserToLobby",
         "SteamAPI_ISteamMatchmaking_RequestLobbyData",
-        "SteamAPI_ISteamMatchmaking_SetLobbyJoinable",
-        "SteamAPI_ISteamMatchmaking_SetLobbyMemberData",
-        "SteamAPI_ISteamMatchmaking_SetLobbyType",
-        "SteamAPI_ISteamNetworkingMessages_CloseChannelWithUser",
         "SteamAPI_ISteamNetworkingMessages_CloseSessionWithUser",
-        "SteamAPI_ISteamNetworkingUtils_CheckPingDataUpToDate",
-        "SteamAPI_ISteamNetworkingUtils_EstimatePingTimeBetweenTwoLocations",
         "SteamAPI_ISteamNetworkingUtils_EstimatePingTimeFromLocalHost",
         "SteamAPI_ISteamNetworkingUtils_ParsePingLocationString",
-        "SteamAPI_ISteamNetworkingUtils_SetConfigValue",
         "SteamAPI_ISteamNetworkingUtils_SetDebugOutputFunction",
         "SteamAPI_ISteamUtils_GetImageRGBA",
         "SteamAPI_ISteamUtils_GetImageSize",
@@ -171,7 +153,6 @@ public class BindingDeclarationTests
 
     [Theory]
     [InlineData(nameof(SteamNative.HasFriend), typeof(bool), new[] { typeof(nint), typeof(ulong), typeof(SteamFriendFilter) })]
-    [InlineData(nameof(SteamNative.SetLobbyJoinable), typeof(bool), new[] { typeof(nint), typeof(ulong), typeof(bool) })]
     [InlineData(nameof(SteamNative.RequestLobbyData), typeof(bool), new[] { typeof(nint), typeof(ulong) })]
     [InlineData(nameof(SteamNative.GetLobbyDataCount), typeof(int), new[] { typeof(nint), typeof(ulong) })]
     [InlineData(nameof(SteamNative.ActivateGameOverlayInviteDialog), typeof(void), new[] { typeof(nint), typeof(ulong) })]
@@ -187,8 +168,7 @@ public class BindingDeclarationTests
     public void Friend_and_lobby_checks_match_their_flat_signatures(string method, Type returns, Type[] parameters)
     {
         // steam_api_flat.h: bool HasFriend(ISteamFriends*, uint64_steamid, int iFriendFlags);
-        // bool SetLobbyJoinable(ISteamMatchmaking*, uint64_steamid, bool); bool RequestLobbyData(ISteamMatchmaking*,
-        // uint64_steamid); int GetLobbyDataCount(ISteamMatchmaking*, uint64_steamid);
+        // bool RequestLobbyData(ISteamMatchmaking*, uint64_steamid); int GetLobbyDataCount(ISteamMatchmaking*, uint64_steamid);
         // void ActivateGameOverlayInviteDialog(ISteamFriends*, uint64_steamid steamIDLobby); bool IsOverlayEnabled(ISteamUtils*);
         // bool SetRichPresence(ISteamFriends*, const char*, const char*).
         // bool InviteUserToLobby(ISteamMatchmaking*, uint64_steamid lobby, uint64_steamid invitee);

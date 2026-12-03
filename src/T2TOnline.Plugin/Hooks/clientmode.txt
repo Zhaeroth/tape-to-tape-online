@@ -9,7 +9,7 @@
 #
 # [block]    an early-return prefix, which also counts calls for the leak audit
 # [disable]  folded (shares code with other methods, so it must never be patched): the component is disabled instead
-# [audit]    left running; calls are only counted, so the leak audit shows whether it matters (none at the moment)
+# [audit]    left running; calls are only counted, so the leak audit shows whether it matters (no row of this build's list needs it)
 # [presentation] reviewed and left running: never patched
 # [saves]    save writes: refused, reporting success (Client/SaveGuard.cs: while client mode is on, from the moment a
 #            host's match starts loading on a friend's PC until its scene unloads, for a friend's whole campaign session,

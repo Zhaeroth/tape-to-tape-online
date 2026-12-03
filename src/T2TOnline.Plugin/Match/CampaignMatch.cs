@@ -181,7 +181,6 @@ internal sealed class CampaignMatch : ICampaignModule, IScreenFollowerSource
         Patch(harmony, failed, typeof(ChallengeMapNode), nameof(ChallengeMapNode.LaunchMatch), nameof(LaunchMatchPrefix));
         Patch(harmony, failed, typeof(EndOfGameFlowController), nameof(EndOfGameFlowController.OnEndOfGame), nameof(EndOfGamePrefix));
         Patch(harmony, failed, typeof(CanadaCursePicker), nameof(CanadaCursePicker.Run), nameof(CanadaCursePrefix));
-        Patch(harmony, failed, typeof(CanadaCursePicker), nameof(CanadaCursePicker.RunSecondPick), nameof(CanadaCursePrefix));
         Patch(harmony, failed, typeof(CanadaCursePicker), nameof(CanadaCursePicker.RunPick), nameof(CanadaCursePrefix));
         if (failed.Count == before)
         {
@@ -268,12 +267,13 @@ internal sealed class CampaignMatch : ICampaignModule, IScreenFollowerSource
     /// one to the team: the host's game does that, and the result shows in its stream. A friend's game gets an empty
     /// enumerator, which the caller awaits like the real one, so nothing is offered, rolled or added here (the anthem's
     /// <c>Run</c> on a friend following the host's intro gets a wait for the host's pick instead, MatchIntro). What the game's
-    /// own pick leaves behind is done as it would be: the pick is marked done for this match (<c>_doneForMatch</c>,
-    /// <c>_secondPickDoneForMatch</c>; the period presentation skips itself while a pick is pending), and the cover the
-    /// anthem put over the match for the pick (<c>CoverLoad</c>, which only the pick removes) comes off, else it would black
-    /// out the friend's whole match. <c>Run</c> is the anthem's call (this build's intro always takes its skip sequence);
-    /// <c>FaceoffWithReferee</c> builds both picks' coroutines inline, from listeners client mode detaches, so <c>RunPick</c>,
-    /// which every pick goes through, is the backstop (by then the coroutine has marked the pick done itself).
+    /// own pick leaves behind is done as it would be: the pick is marked done for this match (<c>_doneForMatch</c>; the
+    /// period presentation skips itself while a pick is pending), and the cover the anthem put over the match for the pick
+    /// (<c>CoverLoad</c>, which only the pick removes) comes off, else it would black out the friend's whole match.
+    /// <c>Run</c> is the anthem's call (this build's intro always takes its skip sequence); <c>FaceoffWithReferee</c> builds
+    /// both picks' coroutines inline (the second period's never through <c>RunSecondPick</c>, which nothing calls), from
+    /// listeners client mode detaches, so <c>RunPick</c>, which every pick goes through, is the backstop (by then the
+    /// coroutine has marked the pick done itself).
     /// </summary>
     private static bool CanadaCursePrefix(MethodBase __originalMethod, ref Il2CppSystem.Collections.IEnumerator __result)
     {
@@ -317,10 +317,6 @@ internal sealed class CampaignMatch : ICampaignModule, IScreenFollowerSource
             if (match != 0 && __originalMethod.Name == nameof(CanadaCursePicker.Run))
             {
                 CanadaCursePicker._doneForMatch = match;
-            }
-            else if (match != 0 && __originalMethod.Name == nameof(CanadaCursePicker.RunSecondPick))
-            {
-                CanadaCursePicker._secondPickDoneForMatch = match;
             }
 
             if (!waits)
