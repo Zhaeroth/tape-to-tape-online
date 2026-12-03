@@ -411,17 +411,10 @@ internal static partial class LobbyUiCheck
         int host = _walk!.GamePlayer;
         StepNote($"campaign: {CampaignTour.SidesKey}=on: the controller screen: {SeatText(open, host, "the host")}; {SeatText(open, friend, "the friend")}; {ControllerScreenLine()}");
 
-        // The count label as the screen opened (the campaign's screen has one side: its label counts the players on it, ready or not;
-        // the other side's list is empty). With three virtual friends all five are on the team then: 5/6.
-        StepNote($"campaign: {CampaignTour.SidesKey}=on: the count label as the screen opened: {CountLabels(open)}");
-        if (VirtualCount() == 3 && wanted == CampaignTour.SideCenter)
-        {
-            Check($"campaign: {CampaignTour.SidesKey}=on: five on the team", () => LabelReads(open, "5/6"), "the team's count label reading 5/6: five people on the campaign's side of six");
-            foreach (Wait wait in Snap("sides_five", 0))
-            {
-                yield return wait;
-            }
-        }
+        // The count label as the screen opened: a note only. The game counts it (RefreshPlayerCountLabels: players controlled and on the
+        // team's side) at the screen's Show and again only at a side or ready change, never by itself after; with the players' pads
+        // counted as controlled after Show's count, it reads 0/6 until the first move.
+        StepNote($"campaign: {CampaignTour.SidesKey}=on: the count label as the screen opened: {CountLabels(open)} (the game fills it at the first side or ready change)");
 
         // The friend: unlocked first if they're ready (B is the screen's way back only for a player who isn't).
         if (SeatOf(open, friend, out _, out bool friendReady) && friendReady && MayPress("the friend's B (to unready)", ScreenUp))
@@ -461,6 +454,14 @@ internal static partial class LobbyUiCheck
         {
             string wantedLabel = wanted == CampaignTour.SideRight ? "5/6" : "4/6";
             Check($"campaign: {CampaignTour.SidesKey}=on: the team's count after the move", () => LabelReads(open, wantedLabel), $"the team's count label reading {wantedLabel}");
+            if (wanted == CampaignTour.SideRight)
+            {
+                // Five on the team again: its picture.
+                foreach (Wait wait in Snap("sides_five", 0))
+                {
+                    yield return wait;
+                }
+            }
         }
 
         // The virtual friends: the screen brings them back on the team but not ready, and the host's A saves only once every player on a
