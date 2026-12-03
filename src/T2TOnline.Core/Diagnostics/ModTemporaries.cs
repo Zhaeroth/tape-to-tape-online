@@ -3,7 +3,7 @@ using System;
 namespace T2TOnline.Core.Diagnostics;
 
 /// <summary>
-/// The mod's own temporary files (F8): what a write leaves when the game stops in the middle of it. Every writer names its
+/// The mod's own temporary files: what a write leaves when the game stops in the middle of it. Every writer names its
 /// temporary file <c>&lt;file&gt;</c> + <see cref="PartSuffix"/> and moves it into place once whole, so one start-up sweep
 /// of the mod's folders removes them all. Never the game's own copies (<c>.tmp</c>, <c>.bac</c>, <c>.tmp.bak</c>).
 /// </summary>

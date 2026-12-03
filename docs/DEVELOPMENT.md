@@ -13,8 +13,8 @@ holds. Players start at the [README](../README.md).
    recorder bytes (60 Hz snapshots), with events, sounds, camera, HUD, time scale and menus mirrored. In the campaign a
    friend's game follows the host's run: checkpoints loaded with the game's own loader, the host's menus opened as real
    views with the host's data, and progress credited to the friend's own profile.
-4. **Own skater, staged:** v1 (this release line) draws the newest snapshot; v2 will run a friend's own skating locally;
-   v3 their own shots, passes, checks and pickups, validated by the host.
+4. **Own skater, staged:** today a friend's game draws the newest snapshot; the planned next stage runs a friend's own
+   skating locally, and the one after it their own shots, passes, checks and pickups, validated by the host.
 5. **Steam lobbies and ISteamNetworkingMessages** (the flat API), on three channels: realtime, events, bulk. Every
    connection goes through Steam's relays (ICE is switched off at start-up and read back) unless the player turns on
    `AllowDirectConnections`; only Steam friends the mod can confirm connect.
@@ -27,9 +27,7 @@ holds. Players start at the [README](../README.md).
 | `tests/` | xUnit tests for Core (run on net10.0 and net6.0) and Steam (net10.0). |
 | `tools/` | The gate, the release script and the checks they run (`tools/checks`, `tools/gate`, `tools/package`). |
 
-Code comments cite design decisions as tags such as `(D41)`: they refer to the maintainers' design records. A tag such
-as `M3` or `M4` names the development stage a piece of code was built in, and `M5` the planned stage that runs a
-friend's own skating locally.
+Code comments cite design decisions as tags such as `(D41)`: they refer to the maintainers' design records.
 
 ## Requirements
 

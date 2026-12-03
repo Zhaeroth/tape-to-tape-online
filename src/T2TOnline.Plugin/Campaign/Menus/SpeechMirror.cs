@@ -14,7 +14,7 @@ using T2TOnline.Plugin.Streaming;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The speech mirror (v1). Every line of speech in this game waits for a press ("UI Confirm", polled from every Rewired player),
+/// The speech mirror. Every line of speech in this game waits for a press ("UI Confirm", polled from every Rewired player),
 /// which a friend can never give, so a friend's speech stays on its first line. Here the host's presses and line starts on each
 /// mirrored speaker go to friends as its <see cref="SpeechProgress"/>, and each friend's game replays them on its own bubble with the
 /// game's own <c>SpeechBubbleController.Skip(anchor)</c>, one press a frame at most (<see cref="SpeechFollow"/>).

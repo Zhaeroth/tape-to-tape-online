@@ -16,7 +16,7 @@
 # plugin use a game member that has no row. An entry that no longer applies fails the check (remove it), so this file only
 # shrinks with the code.
 
-# Own skater (v2, v3): the entry points the next stage patches, listed so that every game build is checked for them (present
+# Own skater (local skating and local actions): the entry points the next stage patches, listed so that every game build is checked for them (present
 # and not folded) before that work starts (the list's own header says so).
 row Skaters.Forward::Pass | own-skater stage entry point, checked on each game build before that stage patches it
 row Skaters.Forward::WristShot | own-skater stage entry point, checked on each game build before that stage patches it

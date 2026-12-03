@@ -5,7 +5,7 @@ using T2TOnline.Core.Stream;
 namespace T2TOnline.Plugin.Online;
 
 // The host's run history page browsed at the title: the custom logo the page wears goes to friends through the custom
-// content carrier (v1; Campaign/Menus/RunHistoryPages.cs decides which logo and when, Core
+// content carrier (Campaign/Menus/RunHistoryPages.cs decides which logo and when, Core
 // HistoryLogoShare). Apart from the match half of the session (MatchRelay.cs).
 internal sealed partial class MatchRelay
 {

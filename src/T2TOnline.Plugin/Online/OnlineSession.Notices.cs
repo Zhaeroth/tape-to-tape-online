@@ -280,7 +280,7 @@ internal sealed partial class OnlineSession
             }
         }
 
-        // The status box used to say "friends can't join right now: reconnecting to Steam": now a toast, once per drop (and not more than once in half a minute).
+        // A host out of the Steam lobby is told by a toast, once per drop (and not more than once in half a minute); the full status box has its own line for it (BuildStatus).
         bool outOfLobby = _host != null && !_solo && _link.OutOfLobby;
         if (outOfLobby != _outOfLobbySaid)
         {

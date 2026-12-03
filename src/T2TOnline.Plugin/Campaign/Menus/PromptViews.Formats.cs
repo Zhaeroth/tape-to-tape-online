@@ -8,7 +8,7 @@ using I2LocalizationManager = Il2CppI2.Loc.LocalizationManager;
 
 namespace T2TOnline.Plugin.Campaign.Menus;
 
-// A text the game formats from a term and arguments, in each friend's language (v1): the game's templates (terms with
+// A text the game formats from a term and arguments, in each friend's language: the game's templates (terms with
 // holes) are indexed with its terms, a prompt's or toast's text no term has is matched to one (Core FormatRecipes), and a friend
 // makes it again from its own copy of the term. Apart from the prompts' own views (PromptViews.cs).
 internal static partial class PromptViews

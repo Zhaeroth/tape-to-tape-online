@@ -123,7 +123,7 @@ internal static class GameMenuCapture
 
         try
         {
-            // Where its highlighted row sits in its list (v1): a friend's list scrolls to match.
+            // Where its highlighted row sits in its list: a friend's list scrolls to match.
             GlossaryScrolls.Read(menu, values);
         }
         catch (Exception ex)
@@ -312,7 +312,7 @@ internal static class GameMenuCapture
     }
 
     /// <summary>
-    /// The drawn menu's injury list as rows (v1, format 3): each row's forward (its asset id's print), side, icon (found
+    /// The drawn menu's injury list as rows (format 3): each row's forward (its asset id's print), side, icon (found
     /// among the game's own icons of each injury type) and healing times, in the list's order; at most
     /// <see cref="GameMenuModel.MaxInjuryRows"/> (more are left out, logged once). Null when the menu has no list.
     /// </summary>

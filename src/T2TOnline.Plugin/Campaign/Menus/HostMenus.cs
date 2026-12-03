@@ -801,11 +801,11 @@ internal sealed class HostMenus
 
         if (friends && newest?.Type == MenuPayloads.Glossary && newest.Menu != null)
         {
-            // Its list's scroll: a move of its row reads and sends its data again (v1).
+            // Its list's scroll: a move of its row reads and sends its data again.
             GlossaryScrolls.Watch(this, newest.Menu);
         }
 
-        TipViews.HostTick(this, friends); // the host's campaign tip, a board item of its own while it's up (v1)
+        TipViews.HostTick(this, friends); // the host's campaign tip, a board item of its own while it's up
     }
 
     /// <summary>

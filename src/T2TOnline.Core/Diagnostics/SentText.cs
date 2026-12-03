@@ -8,7 +8,7 @@ namespace T2TOnline.Core.Diagnostics;
 /// <summary>
 /// What another PC sent that a log line names: a lobby's keys (read before its host is known to be a friend, so a stranger's
 /// lobby reached by a link sets them), a hello's release, and a friend's reasons for the host's log. Written as it is only when it has the shape of what it should be,
-/// else by its length, so nobody's own words reach a log through them (P8). A shape still lets a version's letters through,
+/// else by its length, so nobody's own words reach a log through them. A shape still lets a version's letters through,
 /// never a space, markup or more than <see cref="MaxRelease"/> characters.
 /// </summary>
 public static class SentText

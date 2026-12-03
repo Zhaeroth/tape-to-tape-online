@@ -192,7 +192,7 @@ internal static class ProgressRunScopes
     /// hooks all resolved) the once-a-second check starts, so the counters follow the run file on an online-off launch too:
     /// a restore's reload goes in and a game closed on a co-op slot gets the solo run's counters back, as at an online
     /// start. It needs nothing of a session: no patch, no Steam, only the game's run storage, its stats and profile, and the
-    /// store (C3: it writes this PC's own stats and profile files, never a run file). On any other build nothing writes the
+    /// store (it writes this PC's own stats and profile files, never a run file). On any other build nothing writes the
     /// game's stats (D12), and the log says what waits for a start that can. Never throws.
     /// </summary>
     internal static void Start(bool patchable)

@@ -18,7 +18,7 @@ using T2TOnline.Plugin.Streaming;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The run's toasts on every friend's screen (v1): the relic triggers, talents
+/// The run's toasts on every friend's screen: the relic triggers, talents
 /// gained, power-ups upgraded or lost, stat bonuses, injuries, line changes, mercy and the rest of the 30 places that queue
 /// one with <c>NotificationQueue.Queue</c>. Their makers listen to game events client mode detaches, so a
 /// friend's game made none of them.
@@ -198,7 +198,7 @@ internal sealed class Toasts : ICampaignModule
         {
             if (++_malformed <= MaxMalformedLogs)
             {
-                ModLog.Warn($"Toasts: a malformed toast message from {LogNames.HostTag()} was dropped{(_malformed == MaxMalformedLogs ? " (further ones are only counted)" : string.Empty)}.");
+                ModLog.Warn($"Toasts: a malformed toast message from {LogNames.HostTag()} was dropped{(_malformed == MaxMalformedLogs ? " (further ones are not logged)" : string.Empty)}.");
             }
 
             return false;

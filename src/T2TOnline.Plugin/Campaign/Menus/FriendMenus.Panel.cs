@@ -90,31 +90,4 @@ internal sealed partial class FriendMenus
         public string PanelWhySaid { get; set; } = string.Empty;
     }
 }
-
-/// <summary>The text panel's names for the host's menus: in this player's language for the panel, in English for the log.</summary>
-internal static partial class Titles
-{
-    /// <summary>The panel's name for the host's screen <paramref name="state"/> (its variant read from its data); <paramref name="known"/> false for one this game doesn't know.</summary>
-    public static PanelWord Panel(MenuState state, out bool known)
-    {
-        string variant = state.Type switch
-        {
-            RunStartCapture.OldSquad => state.Data.Whole(RunStartCapture.ModeKey, -1) switch
-            {
-                RunPreviewSet.SuperStarOnly => MenuPanelText.Superstar,
-                RunPreviewSet.FullSequence => MenuPanelText.Draft,
-                _ => string.Empty,
-            },
-            MenuPayloads.Game => state.Data.Text("context"),
-            MenuPayloads.RunEnd => RunEndView.Of(state.Data) switch
-            {
-                RunEndView.Variant.DuringRun => MenuPanelText.DuringRun,
-                RunEndView.Variant.History => MenuPanelText.History,
-                _ => string.Empty,
-            },
-            _ => string.Empty,
-        };
-        return MenuPanelText.Title(state.Type, variant, out known);
-    }
-}
 #endif

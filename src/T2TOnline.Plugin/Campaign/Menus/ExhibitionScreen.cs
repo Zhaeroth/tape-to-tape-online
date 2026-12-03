@@ -18,7 +18,7 @@ using T2TOnline.Plugin.Streaming;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// What Play Now's controller screen adds to the campaign's (v1): its two teams and its rules
+/// What Play Now's controller screen adds to the campaign's: its two teams and its rules
 /// page. It's the same menu class and the same icons (<see cref="ControllerViews"/>); these are the game's own calls for the rest.
 /// <list type="bullet">
 /// <item>Host: the screen's game mode, teams (id, name, tab, colours), rules and whether its rules page is up, in its data

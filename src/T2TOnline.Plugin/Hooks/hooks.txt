@@ -562,7 +562,7 @@ Tape2Tape.OffsideController::_vfx
 Tape2Tape.OffsideVfx::_blueLineVfxTeam
 Tape2Tape.OffsideVfx::UpdateBlueLine
 Tape2Tape.Puck::WhistlePuckNotMoving
-# Stream fixes (Streaming/StreamPresence.cs, StreamObjects.cs, ObjectRefs.cs, EventChannel.cs). None is patched. A skater the
+# Stream objects' details (Streaming/StreamPresence.cs, StreamObjects.cs, ObjectRefs.cs, EventChannel.cs). None is patched. A skater the
 # stream shows before its own Start ran gets its Spine slots from the game's own set-up; a thrown pool stick is drawn while
 # the stream has it, as the host's game draws one exactly while it's in the record scene; idle pool sticks are told apart in
 # the unmapped-objects report; a scene path in a listed scene is a cheap lookup, anything else a scan; a failed listener's
@@ -633,7 +633,7 @@ FMOD.ATTRIBUTES_3D::position  # read only
 FMOD.VECTOR::x  # read only
 FMOD.VECTOR::y  # read only
 FMOD.VECTOR::z  # read only
-# Own skater (v2, v3). Nothing touches Forward's eleven action rows or Puck::PredictPositionXZ yet: they are the game's
+# Own skater (local skating and local actions). Nothing touches Forward's eleven action rows or Puck::PredictPositionXZ yet: they are the game's
 # entry points those stages will patch, listed so that every game build is checked for them (present and not folded)
 # before that work starts. The AI stand-in's rows between them are in use.
 Skaters.Forward::Pass
@@ -741,7 +741,7 @@ UnityEngine.Analytics.PerformanceReporting::enabled  # interop only
 # Save guard (Client/SaveGuard.cs): which file a refused write was for
 ES3Settings::path
 
-# M4 run sync, co-op save slots, save safety, backups (Campaign/RunSync.cs, Campaign/CoopSlots.cs, Campaign/SaveBackups.cs)
+# Run sync, co-op save slots, save safety, backups (Campaign/RunSync.cs, Campaign/CoopSlots.cs, Campaign/SaveBackups.cs)
 # The run save: a host's postfix sends the run file as a checkpoint, a friend's prefix skips it (D41). A host's lineup that
 # changed the run's team on the world map (where the game saves it only at its next save point) is saved once with it too.
 State.CampaignState::SaveRunData
@@ -779,7 +779,7 @@ PlatformService.SteamService::Save
 PlatformService.SteamService::DeleteFile
 # A restored backup goes to Steam Cloud through the game's own platform save. Until each restored file is there, the next
 # start's first cloud load of it (SteamService.Load writes Steam's copy over the local file) is refused and the file sent
-# with that SteamService's own Save first; one the game doesn't load goes at the title screen (v1). The Load
+# with that SteamService's own Save first; one the game doesn't load goes at the title screen. The Load
 # prefix needs no session: it goes in at start-up on every launch of a tested build, online or not (Campaign/SavesAtLaunch.cs),
 # so a restore put right at start-up stays; with online off the shell sends the rest at the title (Runtime/ShellSaves.cs).
 Port.StorageUtils::SaveToSteam  # called only
@@ -807,7 +807,7 @@ Tape2Tape.Hockey.UI.TitleScreen::OnAbandonRunClicked  # prefix: the same
 # A friend's run put away while the title screen's loader is already loading another scene (a world map for the host)
 # keeps its run saves held until the title screen has loaded again: that map would start and save a new run.
 Michsky.LSS.LoadingScreenManager::isStartingLoad
-# A restored file still waiting for Steam Cloud goes there only while Steam's copy is the one the restore replaced (v1):
+# A restored file still waiting for Steam Cloud goes there only while Steam's copy is the one the restore replaced:
 # Steam's copy is read with the game's own Facepunch layer after the checks SteamService.Load
 # makes first (the client valid, cloud saves on), at a restore and before a later start's first push. Nothing is patched.
 Steamworks.SteamClient::IsValid  # read only
@@ -828,7 +828,7 @@ Cysharp.Threading.Tasks.UniTask`1.Awaiter::IsCompleted  # called only
 Cysharp.Threading.Tasks.UniTask`1.Awaiter::GetResult  # called only
 System.Nullable`1::.ctor  # called only
 
-# M4 following scenes and the world map (Campaign/Scenes/)
+# Following scenes and the world map (Campaign/Scenes/)
 # Host: where its game is (title, world map after a save there, a match preview), with the map's cursor
 State.CampaignState::SaveRunData  # postfix: a save on the host's world map publishes the map view (SceneFollowing.cs)
 State.CampaignState::runData
@@ -997,7 +997,7 @@ UnityEngine.Object::GetInstanceID  # called only: a menu's panels are kept by it
 UnityEngine.Behaviour::isActiveAndEnabled  # called only (folded with other getters)
 Rewired.ReInput.MappingHelper::GetMapCategoryId
 
-# M4 campaign matches (Match/CampaignMatch.cs, Match/MatchSetup.Campaign.cs)
+# Campaign matches (Match/CampaignMatch.cs, Match/MatchSetup.Campaign.cs)
 # A friend's game never launches a campaign match, runs its end-of-match pipeline or rolls the Canada curse (D40). The
 # prefixes act only on a friend following the host's campaign (pipeline and curse also while a host's match loaded there
 # is still in play after the session, being left); the host's calls (and exhibitions) go through.
@@ -1058,7 +1058,7 @@ UnityEngine.Object::FindObjectsByType  # called only (the friend's map node at t
 UnityEngine.Object::FindObjectOfType  # called only (the loading screen, as for exhibitions)
 UnityEngine.SceneManagement.Scene::name  # where a campaign match may load from (the menu, the world map, a host's match)
 
-# M4 menus as views (Campaign/Menus/; D43). Patched besides the Menus points above (all unfolded,
+# Menus as views (Campaign/Menus/; D43). Patched besides the Menus points above (all unfolded,
 # non-generic); the InitData postfixes (RelicRewardMenu, SkaterPowerupRewardMenu, ChooseMetaMenu) are in menus_initdata.txt.
 BishopGames.UI.CycleList::SelectIndex  # host: a list selector's value; called on friends
 Tape2Tape.Hockey.UI.RelicRewardMenu::RerollChoicesNow  # host: the rerolled offers; friend: refused (rolls are the host's)
@@ -1154,7 +1154,7 @@ I2.Loc.Localize::mTerm
 I2.Loc.LocalizationManager::GetTranslation
 TMPro.TMP_Text::text
 
-# M4 the run-end menu as a real view, the controller screen's richer panel (Campaign/Menus/RunEndView.cs, HostMenus.cs,
+# The run-end menu as a real view, the controller screen's richer panel (Campaign/Menus/RunEndView.cs, HostMenus.cs,
 # FriendMenus.cs, MenuPayloads.cs; D43). The run's end: the host builds the
 # run's history entry with the game's own builder and sends it as a menu attachment; a friend opens the menu in its
 # history mode with that one entry. The map's "Run stats": live from the host's run, the host's four team numbers written
@@ -1199,7 +1199,7 @@ Data.RunData::isRunFailed
 Data.RunData::isRunConceded
 Tape2Tape.Hockey.UI.ControllerAssignmentMenu::Mode  # campaign mode: a player in the middle doesn't play
 Tape2Tape.Hockey.UI.ControllerAssignmentPlayer::LockedSkaterPosition  # (IsKeyboardAssigned is listed under Input)
-# M4 real in-match menu and glossary on a friend (Campaign/Menus/GameMenuViews.cs, GameMenuCapture.cs; D43). The host sends
+# Real in-match menu and glossary on a friend (Campaign/Menus/GameMenuViews.cs, GameMenuCapture.cs; D43). The host sends
 # the menu's numbers in its menu data; a friend opens the real GameMenu and writes them into its own match objects only while
 # its Show draws, then puts them back. All patch targets are unfolded and non-generic; the GameMenu and GlossaryMenu InitData
 # postfixes (binding a friend's copy) are in menus_initdata.txt.
@@ -1303,7 +1303,7 @@ Tape2Tape.Hockey.UI.GlossaryMenu::m_CurTabIndex
 Tape2Tape.Hockey.UI.GlossaryMenu::m_ShownEntry
 Tape2Tape.Hockey.UI.GlossaryEntrySO::Id
 Skaters.Injuries.InjuryType::Eye  # the injury types a friend accepts from the host (Enum.IsDefined)
-# v1: a goalie in a friend's timeline, the glossary's highlighted row and the period cover on a friend. Read, written or
+# A goalie in a friend's timeline, the glossary's highlighted row and the period cover on a friend. Read, written or
 # called only; none is patched.
 Tape2Tape.Team::goaltender  # each side's goalie, named in the timeline by its side
 Goaltender.Goaltender::goaltenderData  # through its backing field: the goalie's ids, fingerprinted on both PCs
@@ -1316,7 +1316,7 @@ Tape2Tape.Hockey.UI.GlossaryScrollList::SelectIndex  # called only (a generic cl
 PeriodTransitionCover::Build  # called only: a friend's cover, made as the game's own fade-in makes it (Streaming/Hud.cs)
 PeriodTransitionCover::_canvas
 PeriodTransitionCover::_group
-# v1 fix: the teams' ends on a friend (Streaming/TeamEndsMirror.cs).
+# The teams' ends on a friend (Streaming/TeamEndsMirror.cs).
 # The host's end-of-period close switches ends in Team.OnEndOfPeriodFinished → SetSide → SwitchSide (then, for a
 # reversed-net team, ApplyReversedNetLayout: Nov 6 build) and dresses the goalies
 # in Goaltender.OnResetMap, both detached in client mode. The host sends each team's end; a friend moves its teams with
@@ -1357,7 +1357,7 @@ UnityEngine.RectTransform::anchoredPosition  # read on the host every frame its 
 UnityEngine.RectTransform::rect
 UnityEngine.Transform::position  # a friend's list's content moved by the difference
 
-# M4 event menus as real views on a friend (Campaign/Menus/EventCapture.cs, EventViews.cs, MenuPatches.Events.cs,
+# Event menus as real views on a friend (Campaign/Menus/EventCapture.cs, EventViews.cs, MenuPatches.Events.cs,
 # EventDevKey.cs, HostMenus.cs, FriendMenus.cs; D43). The host reads the choices its
 # event rolled (after its cards are built) and sends them as a menu attachment (EventChoices), again at each page or
 # reroll; a friend builds the game's own EventChoice values from them, opens the real menu with no map node, and its
@@ -1477,7 +1477,7 @@ STS.Scripts.Components.MapNodes.ConditioningMapNode::trainingEvents
 STS.Map.NodeBlueprint::ShowEventChoiceMenu  # called only: the developer's event key opens an event the game's own way, with no map node
 STS.Map.NodeType::Coach  # the node types a friend accepts from the host (Enum.IsDefined)
 STS.Map.EEventChoiceType::Relic  # the choice types a friend accepts from the host (Enum.IsDefined)
-# v1: Fan Number 1 as a real view. Its size changes' preview talents are made at run
+# Fan Number 1 as a real view. Its size changes' preview talents are made at run
 # time: the host sends their texts, icon and flag; a friend makes its own the way the event does (CreateInstance, the
 # host's hide flags, Initialize, IsTraining) and names a size change again in its own language (the event's own term and
 # BuildSizeChangeDescription). Its Initialize (above) now counts for the real event menu. Nothing new is patched.
@@ -1525,7 +1525,7 @@ BishopGames.Utils.DateDMY::Year
 Data.NumberFormat::Regular  # the number formats a friend accepts (Enum.IsDefined)
 Rogue.Relic::get_localizedRelicName  # called only (virtual): a relic's name in a friend's language (a Chaos card, a Blademaster relic upgrade)
 Rogue.Relic::GetDescription  # called only
-# v1: the General Manager as a real view. Its free agents aren't in the run: the host
+# The General Manager as a real view. Its free agents aren't in the run: the host
 # sends each as the run file's own model of it (SerializerV2.SerializeToModel), plus its talents' and ability's levels,
 # contract games and flavour keys; a friend builds it with the game's own deserializer (DeserializerV2.Convert...), gives it
 # those, reads it back, and builds its leaving conditions. Its Initialize (above) now counts for the real event menu;
@@ -1620,7 +1620,7 @@ Rogue.Powerups.Repository.ITalentRepository::GetTalent  # called only (a free ag
 Rogue.Powerups.Repository.IAbilityRepository::GetAbility  # called only
 State.CampaignState::runData
 Data.RunData::squadId  # a General Manager squad's run: the host's GM rerolls the map's node rewards
-# v1: the Nurse as a real view. Its cards are real: its choices carry a takeover, which
+# The Nurse as a real view. Its cards are real: its choices carry a takeover, which
 # a friend's copy gets as an action that does nothing (a pick never runs there). A pick on the host hands its event screen
 # over to the game's own procedure screen (a takeover with its own roster, state and input): while it's up, its stage,
 # procedure, focused option, rows and texts go in the event menu's data (read through the screen's own developer probes;
@@ -1782,7 +1782,7 @@ Tape2Tape.Customization.UI.SkaterDetailsUI::RefreshInjuries  # called only
 Tape2Tape.Customization.UI.SkaterDetailsUI::m_InjuriesPreview
 Tape2Tape.Customization.UI.SkaterDetailsUI::CurrentSkater  # called only (its getter)
 Tape2Tape.Customization.UI.SkaterInjuriesUI::Refresh  # called only
-# v1: the event NPC's speech bubble on a friend. Host: the speech controller resolves
+# The event NPC's speech bubble on a friend. Host: the speech controller resolves
 # every bubble line in the game in ResolveDefaults as it starts (its Show resolves each line of a sequence there); a line
 # of the NPC of an event menu whose intro plays is found in that NPC's dialogue pool (else among every speech sequence, by
 # object) and goes to friends as the menu's NPC line attachment, once per sequence. SpeechBubbleController::Show itself
@@ -1848,7 +1848,7 @@ STS.NodeRewards.TrainingReward::RewardType
 Cysharp.Threading.Tasks.UniTaskCompletionSource::UnsafeGetStatus  # called only (folded): whether a waiting line's press has come (the game never puts a bubble's phase back)
 Cysharp.Threading.Tasks.UniTaskStatus::Pending
 
-# v1: prompts as real views on a friend (Campaign/Menus/PromptViews.cs, MenuPatches.Misc.cs). The host reads a customizable
+# Prompts as real views on a friend (Campaign/Menus/PromptViews.cs, MenuPatches.Misc.cs). The host reads a customizable
 # prompt's data at its InitData (the postfixes are in menus_initdata.txt) and sends it as a menu attachment, its texts as the
 # game's own terms when each is one (looked up in the game's term list in the host's language); a friend makes the same data
 # with the game's constructor (translateFromKeys: in its own language) and opens the real prompt; the fixed campaign prompts
@@ -1915,7 +1915,7 @@ I2.Loc.LocalizedString::mRTL_ConvertNumbers
 I2.Loc.LocalizedString::m_DontLocalizeParameters
 I2.Loc.LocalizationManager::ApplyLocalizationParams  # called only: a LocalizedString's text made as its ToString makes it (the global parameters)
 
-# v1: the new-unlocks menu shows each player's own new unlocks on a friend (Campaign/Menus/UnlockViews.cs; D42). A friend
+# The new-unlocks menu shows each player's own new unlocks on a friend (Campaign/Menus/UnlockViews.cs; D42). A friend
 # notes each unlock shared progress (or the squad menu) gives its profile; when the host's menu opens, the game's own
 # converter makes the menu's data from that list in place of the run's stored unlocks (the host's, on a friend), its unlock
 # marks refused quietly meanwhile; none: a note. PermanentUnlockMenu.InitData (the friend's binding) is in
@@ -1950,7 +1950,7 @@ Data.RunData::storedUnlocks  # swapped for this player's own unlocks for that ca
 # or with Hide_Internal (listed); its input passes the friend UI lock while it takes input (UIModule.CanProcessInput, listed),
 # the friend's device lent as for their own settings. Nothing new is patched.
 
-# v1: the lineup and the map's own menu as real views on a friend (Campaign/Menus/LineupViews.cs, FriendMenus.cs). The
+# The lineup and the map's own menu as real views on a friend (Campaign/Menus/LineupViews.cs, FriendMenus.cs). The
 # lineup: the host sends which team it shows (the run's, or the match's home or visitor team; GameMenu.ShowLineupMenu points
 # the match team's forwards at the skaters on the ice first), the team's print, its flags, its cards and the toggled card,
 # read again after each toggle and swap; a friend opens the menu on its own copy of that team and follows with the menu's own
@@ -1996,7 +1996,7 @@ Tape2Tape.Hockey.UI.WorldMapMenu::BackToMainMenu  # friend: prefix, refused whil
 Tape2Tape.Hockey.UI.WorldMapMenu::OnConcedeClicked  # friend: prefix, refused on the menu shown for the host
 Tape2Tape.Hockey.UI.WorldMapMenu::BackOut  # called only (a friend's close: raises the map's sub-menu closed event, as the host's)
 
-# v1: the Canada curse as a real view on a friend (Campaign/Menus/CanadaViews.cs).
+# The Canada curse as a real view on a friend (Campaign/Menus/CanadaViews.cs).
 # The host sends each curse on offer by its catalog key and id, the pick's number and Canada's side; a friend (whose own
 # picker is skipped, Match/CampaignMatch.cs) makes the same curses with the catalog's own Create, takes its own Canada team
 # and the scene's speech bubbles, and opens the real menu; its reveal and white-reached callbacks stay null (both are
@@ -2019,7 +2019,7 @@ Rogue.CanadaCurses.CanadaCurseCatalog.Entry::Create  # invoked on a friend: a cu
 Tape2Tape.Hockey.UI.SceneBackdrop::Hide  # called only (a friend's close, and the backdrop watchdog)
 Data.TeamData::id
 
-# v1: the run start (Campaign/Menus/RunPreview.cs, RunStartCapture.cs, FriendMenus.RunStart.cs,
+# The run start (Campaign/Menus/RunPreview.cs, RunStartCapture.cs, FriendMenus.RunStart.cs,
 # MenuPatches.RunStart.cs, SkaterModels.cs, RunStartSelfTest.cs; Match/RunLook.cs). The host's new run exists only in memory
 # at its run-start menus: a copy of the game's run repositories pointed at the mod's file writes it (the game's own save is
 # never called: it restarts the run timer and writes the co-op slot), and it goes to friends with the old squad menu's own
@@ -2104,7 +2104,7 @@ Data.SkaterData::StickColor
 Data.SkaterData::SkatesColor
 Data.SkaterData::heightInches
 Data.SkaterData::weightKg
-Tape2Tape.Hockey.UI.BenchwarmerMenu::Team  # called only (its getter): the lineup panel (text in v1) reads the menu's own roster
+Tape2Tape.Hockey.UI.BenchwarmerMenu::Team  # called only (its getter): the lineup panel (text) reads the menu's own roster
 Tape2Tape.Hockey.UI.BenchwarmerMenu::m_BenchwarmersSkaters
 Tape2Tape.Hockey.UI.BenchwarmerMenu::IsBenchwarmerUnlocked  # called only (a pure read)
 Tape2Tape.Customization.UI.TeamRosterData::m_C
@@ -2135,7 +2135,7 @@ Data.TeamData::secondaryColorTransition
 Data.TeamData::tertiaryColorTransition
 Data.GoaltenderData::colorSchemes
 
-# v1.1: the lineup with benchwarmers (BenchwarmerMenu) as a real view on a friend (Campaign/Menus/BenchViews.cs,
+# The lineup with benchwarmers (BenchwarmerMenu) as a real view on a friend (Campaign/Menus/BenchViews.cs,
 # FriendMenus.Bench.cs, RunStartCapture.cs, MenuPatches.RunStart.cs). Once the host's menu
 # has loaded its team and benchwarmers, its run preview and its benchwarmer cards' skaters (with its profile's unlocks and
 # hot or cold) go to friends (attachment kind 5, format 2), and its cards in its data, read again after each swap and
@@ -2183,7 +2183,7 @@ Rogue.BenchPowers.BenchPower::ID
 Rogue.BenchPowers.Repository.IBenchPowerRepository::GetBenchPower  # called only (interface; the shared asset, no clone)
 UnityEngine.Transform::IsChildOf  # called only: a card of a view's menu (a friend's reveal guard; an old squad step's cards)
 
-# M4 profile progress for every player (Campaign/Progress/)
+# Profile progress for every player (Campaign/Progress/)
 # Patched: the 24 stat operations (the game calls them through IStat, never directly; host records, friend holds back
 # its own), the unlock check, the live-match unlocks' answers, the safe points (the stats save; the end of a match's
 # campaign update and of its unlock checks, so the run's end goes out before the run-end menus), the run's end
@@ -2580,7 +2580,7 @@ Tape2Tape.Dialogue.NpcDialoguePool::FirstVisitSeenId  # read only: a host shares
 FMOD.Studio.System::getParameterByName  # called only: the music's act before a copy's load
 FMOD.Studio.System::setParameterByName  # called only: the music's act put back after it
 
-# M4 the host is the deciding player (Campaign/HostDecides.cs)
+# The host is the deciding player (Campaign/HostDecides.cs)
 BishopGames.UI.UIInputSource::SetSingleControllingPlayer_Internal  # prefix: a friend's player handed control becomes the host's
 # The game's ask "may this player take the menus, nobody has them" (both IsControlledBy overloads call it at a press of a
 # player without keyboard or mouse): it calls the setter above and answers yes whoever the setter chose. A host's keyboard
@@ -2660,7 +2660,7 @@ UnityEngine.Texture::wrapMode  # set: clamp
 
 # Keyboard-and-mouse friends and every friend's own controls (Input/VirtualKeyboard.cs, VirtualController.cs,
 # RewiredBindings.cs, LocalKeyboard.cs, PadRemapReader.cs, MapSnapshot.cs, BrawlComboRelay.cs). Nothing new is patched:
-# Input/VirtualPadCompat's four patches (listed under Input) now also answer for virtual keyboards. Maps are read and
+# Input/VirtualPadCompat's four patches (listed under Input) also answer for virtual keyboards. Maps are read and
 # built element map by element map: a keyboard friend's keys and mouse buttons, a pad friend's joystick maps in
 # gamepad-template terms, the game's defaults of each; "UI Mouse Click" is left out of virtual controllers' maps.
 Rewired.ReInput.MappingHelper::GetActionId  # called only
@@ -2954,7 +2954,7 @@ Rogue.PowerUp::get_localizedDescription  # called only
 # SceneFollowing.cs, Followers.cs, MapGuards.cs). Nothing new is patched: the
 # relic toggle only moves the cursor into the bar or back, so the host's map view says which relic its cursor is
 # on there (read when the cursor moves). A friend's map runs the same toggle (WorldMapMenusHandler::OnToggleRelicsNavigation,
-# listed above with its prefix, which now lets only this call through on a friend), then selects the same relic
+# listed above with its prefix, which lets only this call through on a friend), then selects the same relic
 Tape2Tape.Hockey.UI.WorldMapMenusHandler::m_RelicsList
 BishopGames.UI.ManualScrollingList::m_NavParent
 BishopGames.UI.NavigableParent::HasChild  # called only
@@ -3081,7 +3081,7 @@ Tape2Tape.Hockey.UI.WorldMapActIntro::Evaluate  # called only: a held intro's fi
 UnityEngine.Canvas::sortingOrder
 STS.Map.MapPlayerTracker::isLocked
 
-# v1: the last gaps of a friend's screens (Streaming/BannerBackdrop.cs, Campaign/Menus/RewardFade.cs,
+# The last gaps of a friend's screens (Streaming/BannerBackdrop.cs, Campaign/Menus/RewardFade.cs,
 # Campaign/Menus/SpeechMirror.Late.cs, Match/GolferTiers.cs, Campaign/Scenes/MapReveal.cs; HUD endgame.dim, endgame.fade,
 # golfer.drawn). Two new patches, on the host's map reveal; the rest is read or called.
 Tape2Tape.Hockey.UI.SceneBackdrop::Dim  # called only: a friend's arena dims with the host's for the win banner, under an owner of the mod's
@@ -3546,8 +3546,8 @@ Tape2Tape.Customization.UI.SettingsMenu::OnNextTabClicked  # called only: the of
 UnityEngine.Animator::isInitialized  # read: the Online panel's intro played
 # Settings > Online among the menu's default selections (NativeUi/SettingsTab.cs): the list the game's navigation walks when nothing valid is selected (a prompt
 # over the menu closed, the mouse left for the pad, a direction pressed with no cursor). Each of the game's panels has its rows there; the graft adds the
-# Online panel's. Nothing patched. The game's prompts' answers (NativeLobby/Widgets/LobbyPrompts.cs, NativeLobby/LobbyQuestion.cs) read the same members as
-# before (PromptTemplateMenu::m_HasSentResult, ::m_Result, AbstractMenu::m_IsShown, ::IsHiding), now also after the game has destroyed the menu.
+# Online panel's. Nothing patched. The game's prompts' answers (NativeLobby/Widgets/LobbyPrompts.cs, NativeLobby/LobbyQuestion.cs) read the members
+# (PromptTemplateMenu::m_HasSentResult, ::m_Result, AbstractMenu::m_IsShown, ::IsHiding), also after the game has destroyed the menu.
 BishopGames.UI.AbstractMenu::m_DefaultNavigables  # read; written once per Settings instance (grown by the Online panel's rows, through the interop's barrier)
 # The keyboard walk's mouse on a list longer than its view (NativeLobby/LobbyUiCheck.KeyWalk.cs; developer only): the Backups list (the Glossary's own
 # ScrollRect) scrolled by the handlers a wheel and a left-button drag reach, each row hit once in view. Nothing patched.

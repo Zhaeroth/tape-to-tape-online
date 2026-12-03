@@ -4,7 +4,7 @@ using T2TOnline.Plugin.Campaign.Menus;
 
 namespace T2TOnline.Plugin.Campaign;
 
-/// <summary>Registers the menu views (Campaign/Menus/) and the run's toasts (v1), and their patches.</summary>
+/// <summary>Registers the menu views (Campaign/Menus/) and the run's toasts, and their patches.</summary>
 internal static partial class CampaignModules
 {
     static partial void AddMenus(List<ICampaignModule> modules, CampaignContext context)

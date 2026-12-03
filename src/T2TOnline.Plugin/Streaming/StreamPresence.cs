@@ -230,7 +230,7 @@ internal sealed class StreamPresence
 
     /// <summary>
     /// A skater just shown for the first time this playback: if its own <c>Start</c> hasn't set its Spine slots, the game's
-    /// <c>Forward.InitSlotsAndAttachments</c> does now. A failure costs that skater one frame, as before; never throws.
+    /// <c>Forward.InitSlotsAndAttachments</c> does now. A failure costs that skater one frame; never throws.
     /// </summary>
     private void SetUpBeforeStart(Entry entry)
     {

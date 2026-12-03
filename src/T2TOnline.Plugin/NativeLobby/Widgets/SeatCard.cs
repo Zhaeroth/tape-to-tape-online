@@ -60,7 +60,6 @@ internal sealed class SeatCard
     private readonly RectTransform _body;
     private readonly RectTransform _inviteBody;
     private readonly Image _wash;
-    private readonly Image? _bevel;
     private readonly Image _band;
     private readonly Image _bandLine;
     private readonly RectTransform _numberRoot;
@@ -82,8 +81,6 @@ internal sealed class SeatCard
     private readonly Image _crown;
     private readonly TextMeshProUGUI _hostWord;
     private readonly RectTransform _banner;
-    private readonly TextMeshProUGUI? _bannerWord;
-    private readonly Image _inviteOutline;
     private readonly Image _plus;
     private readonly TextMeshProUGUI _plusWord;
     private readonly Image? _outline;
@@ -113,7 +110,6 @@ internal sealed class SeatCard
         _body = parts.Body;
         _inviteBody = parts.InviteBody;
         _wash = parts.Wash;
-        _bevel = parts.Bevel;
         _band = parts.Band;
         _bandLine = parts.BandLine;
         _numberRoot = parts.NumberRoot;
@@ -135,8 +131,6 @@ internal sealed class SeatCard
         _crown = parts.Crown;
         _hostWord = parts.HostWord;
         _banner = parts.Banner;
-        _bannerWord = parts.BannerWord;
-        _inviteOutline = parts.InviteOutline;
         _plus = parts.Plus;
         _plusWord = parts.PlusWord;
         _outline = parts.Outline;

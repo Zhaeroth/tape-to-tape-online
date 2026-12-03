@@ -107,6 +107,8 @@ internal static class PromptPin
     private static Func<PromptDevice>? _source;
     private static PromptDevice _device;
     private static string _deviceLine = string.Empty;
+    // Never read: it keeps the IL2CPP list's managed wrapper (and its GC handle) alive beside the interface view cast from it.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "IDE0052:Remove unread private members", Justification = "Holds the IL2CPP list's managed wrapper (its GC handle) for as long as the interface view cast from it (_mapsView) is in use.")]
     private static Il2CppSystem.Collections.Generic.List<ControllerMap>? _maps;
     private static Il2CppSystem.Collections.Generic.IList<ControllerMap>? _mapsView;
     private static Il2CppSystem.Collections.Generic.List<string>? _scratch;

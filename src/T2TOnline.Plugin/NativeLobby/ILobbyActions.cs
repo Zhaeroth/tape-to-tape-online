@@ -31,7 +31,7 @@ internal interface ILobbyActions
     /// <summary>Cancels a join still on its way (the Joining screen's Back).</summary>
     void CancelJoin();
 
-    /// <summary>Leaves the host's lobby, or closes our own. The screen has already asked when the tables say it must.</summary>
+    /// <summary>Leaves the host's lobby, or closes our own. The screen has already asked when the lobby's rules say it must.</summary>
     void LeaveOrClose();
 
     /// <summary>Host: the game mode.</summary>

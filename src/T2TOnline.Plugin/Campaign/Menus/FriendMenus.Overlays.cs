@@ -9,7 +9,7 @@ using T2TOnline.Plugin.Streaming;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// What a friend's screen shows around the host's overlays and waits (v1):
+/// What a friend's screen shows around the host's overlays and waits:
 /// <list type="bullet">
 /// <item>The host's settings show as a note ("Alex is in the settings."): each PC's settings are its own, so nothing of
 /// the host's is shown or applied here.</item>

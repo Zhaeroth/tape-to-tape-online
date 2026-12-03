@@ -123,6 +123,7 @@ internal static class InstallCheck
     /// <summary>The real disk, read without loading anything: a DLL's identity comes from its metadata and its version resource.</summary>
     private sealed class DiskTree : IInstallTree
     {
+        /// <inheritdoc/>
         public IReadOnlyList<string>? Directories(string path)
         {
             try
@@ -135,6 +136,7 @@ internal static class InstallCheck
             }
         }
 
+        /// <inheritdoc/>
         public IReadOnlyList<string>? Files(string path)
         {
             try
@@ -147,8 +149,10 @@ internal static class InstallCheck
             }
         }
 
+        /// <inheritdoc/>
         public bool FileExists(string path) => File.Exists(path);
 
+        /// <inheritdoc/>
         public AssemblyFacts? Assembly(string path)
         {
             try

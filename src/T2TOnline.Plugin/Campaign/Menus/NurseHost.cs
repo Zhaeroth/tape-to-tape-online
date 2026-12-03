@@ -15,7 +15,7 @@ using Il2CppList = Il2CppSystem.Collections.Generic;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The host's side of the Nurse's procedure screen as a real view on friends (v1).
+/// The host's side of the Nurse's procedure screen as a real view on friends.
 /// Nothing here changes the host's game: it reads, and its patches (<see cref="MenuPatches"/>) only record.
 /// <list type="bullet">
 /// <item>The roster (<see cref="Attach"/>): when a Nurse's event menu goes on the board, its roster and procedure state

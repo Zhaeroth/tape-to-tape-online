@@ -25,7 +25,7 @@ namespace T2TOnline.Plugin.Campaign.Menus;
 /// the host's); each newer page goes in with the game's own four calls after the entry and place are set, as its page step
 /// does after its load (this PC's own history is never read: its step stays refused). The date shows the host's local
 /// time (<see cref="HistoryPageData.LocalTicks"/>).</item>
-/// <item>A page from a custom-logo run names <c>custom_&lt;file&gt;.png</c>, a sprite only the host's PC has (v1).
+/// <item>A page from a custom-logo run names <c>custom_&lt;file&gt;.png</c>, a sprite only the host's PC has.
 /// The host sends the logo of the page it rests on through the custom content carrier (<see cref="HostTick"/>: one
 /// logo a page, each once a session, within <see cref="HistoryLogoShare"/>'s budget); the friend's game puts it in its logo
 /// list as it does a match's (<see cref="CustomContent"/>) and shows the page again with it (FriendMenus.Title.cs). A logo

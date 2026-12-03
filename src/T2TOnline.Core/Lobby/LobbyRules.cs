@@ -294,9 +294,9 @@ public enum LobbyStartKind
 }
 
 /// <summary>
-/// The rules the tables set, as code: where focus starts, where B goes and whether it asks, which prompts show for each role
+/// The native lobby's rules, as code: where focus starts, where B goes and whether it asks, which prompts show for each role
 /// and focus, and how focus moves over the places (their geometry is <see cref="LobbyLayout"/>). Each is a pure function of plain state, so the screens hold no rule of
-/// their own, and each row of the tables has a test.
+/// their own, and each rule has a test.
 /// </summary>
 public static partial class LobbyRules
 {

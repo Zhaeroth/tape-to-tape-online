@@ -8,7 +8,7 @@ using T2TOnline.Core.Serialization;
 namespace T2TOnline.Core.Campaign;
 
 /// <summary>
-/// The lineup menu's cards in order, for a friend's copy of the host's lineup screen (D43, v1): the swaps of the game's own
+/// The lineup menu's cards in order, for a friend's copy of the host's lineup screen (D43): the swaps of the game's own
 /// card swap (<c>LineupMenu.SwapPlayerCards</c>) that turn this PC's order into the host's, and a team's print (its skaters
 /// by id, in order), which tells a friend its copy of the team the screen was opened on is the host's. A card is a skater
 /// id; an empty seat is "".

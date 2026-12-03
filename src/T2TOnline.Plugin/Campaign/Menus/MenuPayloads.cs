@@ -107,7 +107,7 @@ internal static class MenuPayloads
 
     /// <summary>
     /// Menus never mirrored (by id or class): the loading transitions (each PC plays its own on its own loads). The brawl offer
-    /// and fight controls are mirrored since v1 (<see cref="BrawlViews"/>); the host's settings go as a note (no data:
+    /// and fight controls are mirrored (<see cref="BrawlViews"/>); the host's settings go as a note (no data:
     /// each PC's settings are its own, <see cref="NoteOnly"/>). The native lobby's shells are each PC's own too: a friend's is drawn from the board.
     /// </summary>
     public static bool Skipped(string id, string type) =>

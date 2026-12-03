@@ -11,7 +11,7 @@ using T2TOnline.Plugin.Streaming;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// A friend's side of the v1's event work: the speech mirror's per-frame step
+/// A friend's side of the event work: the speech mirror's per-frame step
 /// and its speakers' binds and closes (<see cref="SpeechMirror"/>), the event cards that wait for the host's
 /// (<see cref="HoldCards"/>), and the event screens a map trip's run load waits for (<see cref="HoldsRunLoad"/>).
 /// </summary>

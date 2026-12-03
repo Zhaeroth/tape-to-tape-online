@@ -13,7 +13,7 @@ using T2TOnline.Plugin.Diagnostics;
 namespace T2TOnline.Plugin.Replay;
 
 /// <summary>
-/// M0.3 test tools on the game's own replay recorder, riding on <see cref="ReplaySceneTracker"/>'s postfix on
+/// Developer tools (measuring and capturing) on the game's own replay recorder, riding on <see cref="ReplaySceneTracker"/>'s postfix on
 /// <c>ReplayScene.CaptureSnapshot</c>:
 /// <list type="bullet">
 /// <item>measuring (opt-in, off unless <see cref="Install"/> is told to measure): each snapshot's per-object states (the

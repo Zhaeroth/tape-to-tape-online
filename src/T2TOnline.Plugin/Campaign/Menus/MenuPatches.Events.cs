@@ -62,14 +62,14 @@ internal static partial class MenuPatches
             events &= Patch(harmony, failed, node, "Initialize", prefix: nameof(EventInitializePrefix));
         }
 
-        // The Nurse (v1): real cards. Its roll reads this player's offered procedures;
+        // The Nurse: real cards. Its roll reads this player's offered procedures;
         // its cards being shown marks the one offered on this profile and saves it: neither runs on a friend (the second
         // only through the first, a backstop to the cleared state, NurseScreen.ClearStale).
         bool nurse = Patch(harmony, failed, typeof(NurseEvent), "Initialize", prefix: nameof(EventInitializePrefix));
         nurse &= Patch(harmony, failed, typeof(NurseEvent), "OnChoicesShown", prefix: nameof(NurseChoicesShownPrefix));
         nurse &= Patch(harmony, failed, typeof(NurseProcedures), "MarkOfferedAndSave", prefix: nameof(NurseOfferedPrefix), postfix: nameof(NurseOfferedPostfix));
 
-        // v1: its procedure screen as a real view (MenuPatches.Nurse.cs).
+        // Its procedure screen as a real view (MenuPatches.Nurse.cs).
         InstallNurse(harmony, failed);
 
         // A General Manager's next page never rolls on a friend either (it would roll, and reroll this map's node rewards): a

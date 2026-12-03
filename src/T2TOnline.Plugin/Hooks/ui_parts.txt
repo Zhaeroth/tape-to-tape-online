@@ -134,5 +134,5 @@ GlossaryTab | Background/Text (TMP) | TextMeshProUGUI
 @GameMenu | ui-menu_ingame | _GameMenu
 GameMenu | ScaledContainer/UIInputShortcut_EditLineup | UIInputShortcut, Animator, LayoutElement
 GameMenu | ScaledContainer/UIInputShortcut_EditLineup/Text (TMP) | TextMeshProUGUI, Localize, ContentSizeFitter
-GameMenu | ScaledContainer/UIInputShortcut_EditLineup/Text (TMP)/Container | 
+GameMenu | ScaledContainer/UIInputShortcut_EditLineup/Text (TMP)/Container |
 GameMenu | ScaledContainer/UIInputShortcut_EditLineup/Text (TMP)/Container/Content/Icon | Image, InputSpriteUI

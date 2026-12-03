@@ -26,7 +26,7 @@ namespace T2TOnline.Plugin.Campaign.Progress;
 /// <list type="bullet">
 /// <item>Host (recording, <see cref="ProgressModule.Recording"/>): after the game credited something, record it for
 /// friends: every stat operation (the 24 concrete <c>IntStat</c>/<c>FloatStat</c> methods, which the game calls
-/// through its stat interface, so none is inlined into a caller), every unlock check it ran, the squad record, comics,
+/// through its stat interface, so none is inlined into a caller), every unlock check it ran, the squad record,
 /// the run history entry and the bench quest steps outside matches. Safe points (a stats save, the end of a match's
 /// campaign update and of its unlock checks) seal what was recorded into a batch. The title screen's abandon of the
 /// co-op run counts as the campaign's until its run reset.</item>
@@ -123,7 +123,7 @@ internal static class ProgressPatches
         Patch(harmony, failed, AccessTools.Method(typeof(AbilityStatDefinition), nameof(AbilityStatDefinition.Combine)), nameof(AbilityCombinePrefix), null);
         Patch(harmony, failed, AccessTools.Method(typeof(RelicStatDefinition), nameof(RelicStatDefinition.Combine)), nameof(RelicCombinePrefix), null);
 
-        // The run's end for the benchwarmers (v1): the host's recorded, a friend's own only from the applier. The
+        // The run's end for the benchwarmers: the host's recorded, a friend's own only from the applier. The
         // Nurse's offers and the NPC lines seen are recorded from MenuPatches' patches on their methods
         // (NurseOffered, DialogueSeen), which hold a friend's own back.
         Patch(harmony, failed, AccessTools.Method(typeof(BenchSnapshotService), nameof(BenchSnapshotService.HandleRunEnding)), nameof(RunEndingPrefix), nameof(RunEndingPostfix));
@@ -728,7 +728,7 @@ internal static class ProgressPatches
             finally
             {
                 // The match is over (the step runs at once, before the run-end menus that can hold the scene): this goes out
-                // now, and what follows (the comics, the unlock checks) at the next quiet moment.
+                // now, and what follows (the unlock checks) at the next quiet moment.
                 host.MatchOver("the match's campaign update");
             }
         }

@@ -6,7 +6,7 @@ using Il2CppTape2Tape.Hockey.UI;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The controller screen's patches (v1; Hooks/hooks.txt, "the controller screen as a real view"): all on
+/// The controller screen's patches (Hooks/hooks.txt, "the controller screen as a real view"): all on
 /// unfolded, non-generic methods with no small by-value struct.
 /// <list type="bullet">
 /// <item>Host: every input on an icon (<c>BroadcastChange</c>, after the screen applied it) and every ready check

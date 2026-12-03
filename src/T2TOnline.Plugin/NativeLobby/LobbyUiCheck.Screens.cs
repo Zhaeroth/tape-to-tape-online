@@ -224,7 +224,7 @@ internal static partial class LobbyUiCheck
             }
         }
 
-        foreach (Wait wait in ShowOneFailure(JoinFailures.Message(LobbyFailure.ModVersion, FakeLobbyActions.NameWide, "0.9.0-m4", "0.8.0-m4"), "ModVersion"))
+        foreach (Wait wait in ShowOneFailure(JoinFailures.Message(LobbyFailure.ModVersion, FakeLobbyActions.NameWide, "0.12.0-beta", "0.11.2-beta"), "ModVersion"))
         {
             yield return wait;
         }
@@ -324,7 +324,7 @@ internal static partial class LobbyUiCheck
                 yield return wait;
             }
 
-            foreach (Wait wait in ShowOneFailure(JoinFailures.Message(LobbyFailure.ModVersion, FakeLobbyActions.NameFriend, "0.9.0-m4", "0.8.0-m4"), $"longest_{language.Value.Code}"))
+            foreach (Wait wait in ShowOneFailure(JoinFailures.Message(LobbyFailure.ModVersion, FakeLobbyActions.NameFriend, "0.12.0-beta", "0.11.2-beta"), $"longest_{language.Value.Code}"))
             {
                 yield return wait;
             }

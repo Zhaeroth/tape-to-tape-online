@@ -788,7 +788,7 @@ internal static partial class LobbyUiCheck
     {
         OnlineSession session = Sd();
 
-        // Host alone, the table's row: closes, with no question. The question needs a friend in: the one-PC tour's.
+        // Host alone, the rules' row: closes, with no question. The question needs a friend in: the one-PC tour's.
         foreach (Wait wait in Press("B on the lobby, host alone", PadButtons.B, () => session.Actions.Snapshot().Role == LobbyRole.None && !LobbyShell.IsOpen && InGroup() && Cursor() == "HostLobby", "no session, the Online group, the cursor on Host Lobby", within: ShellSeconds, snap: "closed_on_group"))
         {
             yield return wait;

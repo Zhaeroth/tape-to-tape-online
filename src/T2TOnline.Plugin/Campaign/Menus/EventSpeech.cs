@@ -15,7 +15,7 @@ using Il2CppList = Il2CppSystem.Collections.Generic;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The event NPC's speech bubble (v1). On the host's screen the NPC speaks a line from its dialogue pool inside the event
+/// The event NPC's speech bubble. On the host's screen the NPC speaks a line from its dialogue pool inside the event
 /// screen's intro, after it has come in and before the cards do (picked at random, then marked seen on the host's profile); a
 /// friend's game plays the same line itself, in its own language, and marks nothing.
 /// <list type="bullet">

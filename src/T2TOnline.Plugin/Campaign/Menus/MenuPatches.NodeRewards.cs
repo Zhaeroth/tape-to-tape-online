@@ -8,7 +8,7 @@ using T2TOnline.Plugin.Diagnostics;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The General Manager's rerolled map node rewards (v1; Hooks/hooks.txt, "the speech mirror ...";
+/// The General Manager's rerolled map node rewards (Hooks/hooks.txt, "the speech mirror ...";
 /// <see cref="NodeRewardsMirror"/>): a prefix and a postfix on <c>GeneralManagerEvent.RerollSkaterNodeRewards</c> (unfolded,
 /// non-generic, no arguments) read the map's rewards before and after the host's game rerolls them, while the campaign is
 /// shared. Reads only; on a friend the reroll never runs (its <c>NextChoices</c>, the only caller, is refused).

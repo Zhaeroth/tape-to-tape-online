@@ -92,11 +92,11 @@ GameplayEvents.ScreenTransitionEnd
 # friend's own intro raises these while it waits for the host's stream, which starts at the first faceoff.
 GameplayEvents.GamePresentation
 GameplayEvents.AfterGamePresentation
-# M4: a friend's own copy of a host reward menu (Campaign/Menus, a real view) raises this from its Show, also while a
+# A friend's own copy of a host reward menu (Campaign/Menus, a real view) raises this from its Show, also while a
 # finished campaign match is held on its last frame.
 RogueEvents.RewardMenuShowStarted
 GameplayEvents.BeforeMatchReveal
-# M4: a friend's own campaign transitions while client mode is on, around each match: its world map
+# A friend's own campaign transitions while client mode is on, around each match: its world map
 # closing as its copy of the host's match loads, and the world map coming back for the host's next view before the match
 # scene has gone; a fresh match's own intro and skater set-up (as GamePresentation above).
 RogueEvents.WorldMapSubMenuClosed
@@ -105,7 +105,7 @@ RogueEvents.WorldMapInstanceLoaded
 RogueEvents.MapReloaded
 GameplayEvents.OnAnthemOver
 GameplayEvents.SkaterInitialized
-# v1: a friend's own copy of the host's lineup menu (Campaign/Menus/LineupViews.cs, a real view; a reward's or a match's
+# A friend's own copy of the host's lineup menu (Campaign/Menus/LineupViews.cs, a real view; a reward's or a match's
 # lineup opens while client mode is on) raises these from its own start and destroy (LineupMenu.BehaviourStart,
 # BehaviourDestroy), as the host's does. No listener in the game: the only code that names them raises them (the lineup,
 # the benchwarmer lineup and the exchange menu).

@@ -24,7 +24,7 @@ namespace T2TOnline.Plugin.Campaign.Scenes;
 /// patched;</item>
 /// <item><c>CampaignTutorial.Fire</c> is skipped (only the tutorial's own steps wait for its signals).</item>
 /// </list>
-/// The host's game is never touched: the host sees and dismisses its tips as on the couch. Since v1 its tips reach
+/// The host's game is never touched: the host sees and dismisses its tips as on the couch. Its tips reach
 /// friends as the couch shows them to everyone (<see cref="TipViews"/>): the same lookup's postfix notes the host's tip, and a
 /// friend plays it with the presenter's own speech call, never through <c>ShowAsync</c>, so this player's own tips keep their
 /// stand-in and nothing is marked seen on this profile.
@@ -124,7 +124,7 @@ internal static class GameTips
 
             if (SkippedSignals++ == 0)
             {
-                ModLog.Info($"Scenes: skipped the game's tutorial signal {signal} on this friend's game (its own tutorial doesn't follow the host's screens); further ones are only counted.");
+                ModLog.Info($"Scenes: skipped the game's tutorial signal {signal} on this friend's game (its own tutorial doesn't follow the host's screens); further ones are not logged.");
             }
 
             return false;

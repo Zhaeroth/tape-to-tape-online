@@ -22,11 +22,11 @@ namespace T2TOnline.Plugin.Match;
 /// <list type="bullet">
 /// <item>Host: the HUD carries <see cref="PresentationKeys.IntroGo"/> (the intro runs: skaters in, no barrier holding),
 /// <see cref="PresentationKeys.IntroStep"/> and <see cref="PresentationKeys.IntroCanada"/> (a Canada curse pick runs).</item>
-/// <item>Friend (gate A): while this PC loads or plays a host's match (armed by the match relay), the anthem's start is
+/// <item>Friend (the intro gate): while this PC loads or plays a host's match (armed by the match relay), the anthem's start is
 /// held, and the game's own <c>OnAllSkatersInitialized</c> is called on the held anthem when the host's HUD says its intro
 /// runs (<see cref="IntroGate"/>, with its fallbacks). Both intros then run the same scaled steps under the same mirrored
 /// time scale.</item>
-/// <item>Friend (gate C): in a Team Canada match the anthem awaits the curse pick (<c>CanadaCursePicker.Run</c>): a friend's
+/// <item>Friend (the Canada pick's wait): in a Team Canada match the anthem awaits the curse pick (<c>CanadaCursePicker.Run</c>): a friend's
 /// game gets a <c>UnityEngine.WaitUntil</c> that ends once the host's pick is over (<see cref="CanadaWait"/>), and the
 /// pick's load cover comes off then, as the game's own pick takes it off at its end.</item>
 /// </list>
@@ -354,7 +354,7 @@ internal static class MatchIntro
         _ => "released",
     };
 
-    // ---------------------------------------------------------------- the Canada curse pick (gate C)
+    // ---------------------------------------------------------------- the Canada curse pick's wait
 
     /// <summary>
     /// Friend: the anthem asks for the Canada curse pick (<c>CanadaCursePicker.Run</c>, the host's): an enumerator the

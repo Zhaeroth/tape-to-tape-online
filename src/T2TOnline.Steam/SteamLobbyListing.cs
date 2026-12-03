@@ -10,7 +10,7 @@ namespace T2TOnline.Steam;
 /// </summary>
 public static class LobbyDataKeys
 {
-    /// <summary>The host's mod version (<c>0.9.2-beta</c>); absent for a lobby that is not a T2T Online one.</summary>
+    /// <summary>The host's mod version (<c>0.12.2-beta</c>); absent for a lobby that is not a T2T Online one.</summary>
     public const string Mod = "t2t.mod";
 
     /// <summary>The wire protocol number: both sides need the same one.</summary>

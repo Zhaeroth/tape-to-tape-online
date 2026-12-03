@@ -1,10 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- Resolves every row of the hook lists against the interop assemblies, by the start-up check's own rules. Outside the shared build
+       settings: its own folder holds empty Directory.Build.props and Directory.Packages.props. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <RollForward>Major</RollForward>
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
-    <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 </Project>

@@ -10,7 +10,7 @@ using T2TOnline.Plugin.Streaming;
 namespace T2TOnline.Plugin.Input;
 
 /// <summary>
-/// Brawl offers for friends, as for couch players (decided: couch parity). The game accepts an offer only from what it
+/// Brawl offers for friends, as for couch players (D57). The game accepts an offer only from what it
 /// reads directly in <c>GameControllerBase.CheckFightComboInput</c>: the host PC's keyboard (Q+E) and its physical
 /// joysticks (LB+RB), so no friend could accept one online. The host watches each friend's played input for the same
 /// combo on their own device (<see cref="Core.Input.BrawlCombo"/>) and accepts for them the way the game does, under the

@@ -18,8 +18,8 @@ namespace T2TOnline.Plugin.Replay;
 /// <summary>
 /// Drives a set of live replay objects from recorded states through UltimateReplay's own per-component lifecycle, the
 /// way its playback does: replay-start on every component, then per snapshot interval load state i, update to 1, load
-/// state i+1 as the target, and update every frame with the blend factor; replay-end at the close. Proven by the M0.3
-/// frozen replay (35,000+ states applied, 0 failed). Objects can join after the start (a live host's object table grows).
+/// state i+1 as the target, and update every frame with the blend factor; replay-end at the close. The stream's playback
+/// (<c>StreamPlayer</c>) drives a friend's match through it. Objects can join after the start (a live host's object table grows).
 /// </summary>
 /// <remarks>
 /// <para>Putting the scene back is what matters most, so it's guarded twice. Before driving, every object's current state
@@ -554,10 +554,10 @@ internal sealed record HostComponents(IReadOnlyList<ushort> Ids, IReadOnlyList<u
 /// 512-byte buffer, and the interop copies that again). Writing copies the recorded bytes into one IL2CPP array kept for
 /// the session and hands the game that with their length (<c>Write(byte[], int, int)</c>: in this build
 /// <c>EnsureCapacity(size + length)</c>, <c>Buffer.BlockCopy</c> into the state's own buffer, <c>size += length</c>, the
-/// same as <c>Write(byte[])</c> on an array of exactly that length). It was a new IL2CPP array, interop wrapper, GC handle
-/// and weak-table entry per distinct recorded array: about 720 a second on a friend's PC (a recorded host match
-/// changes 12 objects a snapshot at 60 a second, and each change decodes into a fresh array), all garbage for IL2CPP's
-/// stop-the-world collector. Now no state the mod applies allocates on the IL2CPP heap.</para>
+/// same as <c>Write(byte[])</c> on an array of exactly that length). No state the mod applies allocates on the IL2CPP
+/// heap: a new IL2CPP array, interop wrapper, GC handle and weak-table entry per distinct recorded array would be about
+/// 720 a second on a friend's PC (a recorded host match changes 12 objects a snapshot at 60 a second, and each change
+/// decodes into a fresh array), all garbage for IL2CPP's stop-the-world collector.</para>
 /// </remarks>
 internal static class ReplayStates
 {
@@ -626,7 +626,7 @@ internal static class ReplayStates
 
     /// <summary>
     /// For the log when recording or playback stops: the states the mod made and how many states wait in the game's
-    /// pool. With the scratch, the pool doesn't grow with snapshots (it grew by one per object per snapshot before).
+    /// pool. With the scratch, the pool doesn't grow with snapshots (without it, it would grow by one per object per snapshot).
     /// </summary>
     public static string Describe(int poolAtStart)
     {

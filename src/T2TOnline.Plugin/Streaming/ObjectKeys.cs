@@ -19,7 +19,7 @@ namespace T2TOnline.Plugin.Streaming;
 /// <item>goalies, by side of the rink (a team switching ends takes the other goalie): <c>G:N</c>, <c>G:S</c>;</item>
 /// <item>the puck and its mesh: <c>P:body</c>, <c>P:mesh</c>;</item>
 /// <item>anything else: its scene path (<see cref="ObjectRefs.PathOf"/>), stable for scene objects and objects created
-/// in a fixed order. Pooled objects (sticks, VFX instances) need spawn records (M3).</item>
+/// in a fixed order. Pooled objects (sticks, effects) have no stable key: a fresh match's copies of them are made from the game's templates (<see cref="StreamObjects"/>).</item>
 /// </list>
 /// </summary>
 internal static class ObjectKeys

@@ -16,13 +16,13 @@
 #            and after a backup is restored until the game restarts)
 # The census's interface rows (IGameModeController::Update/FixedUpdate, IUpdateable::Update) are covered by their only
 # implementations: GameControllerBase::Update/FixedUpdate(float) and the Shared checkers below.
-# Campaign matches (M4): the census covers every game type, so the Rogue-only per-frame rows (relic,
+# Campaign matches: the census covers every game type, so the Rogue-only per-frame rows (relic,
 # power-up, golfer and cultist AI components) are already held below, and its Rogue-only presentation rows (power-up
 # and status VFX, the relic bar, the rope's ticks) run. Campaign gameplay that isn't per frame (relic and talent
 # controllers, injuries, the golfer boss tiers, the eliminator's goal flow, the campaign end conditions) acts through the
 # event buses, whose logic listeners client mode detaches (D24; all four buses, RogueEvents included). What a campaign
 # match does outside both (launching, the end-of-match pipeline, the Canada curse pick) is blocked on a friend's PC for the
-# whole campaign session, not only in client mode: hooks.txt, "M4 campaign matches". The talent, relic and
+# whole campaign session, not only in client mode: hooks.txt, "Campaign matches". The talent, relic and
 # ability controllers aren't components; their per-frame Update is called by Skaters.Skater and Tape2Tape.Team (held
 # above), and their rolls outside a frame come from bus listeners (detached), e.g. BenchBonusController.OnGameEnd's random
 # talents. Their match-start setup (OnInitialize, AddEffect) runs while the match loads, before client mode, as an
@@ -166,7 +166,7 @@ StickOnBench::OnTriggerStay
 # Census rows reviewed and left running: they only draw, and read values the
 # stream mirrors. Listed so every census row has a class; never patched.
 BishopGames.Utils.RelativePositionToChild::OnUpdate
-# RewiredInputActionsManager::Update (a row that only appeared once the census was fixed): runs the press/hold handlers of the
+# RewiredInputActionsManager::Update: runs the press/hold handlers of the
 # RewiredInputActions registered with it. Their owners are menus and panels (InGameMenu, EndRunStats, Blademaster and
 # run panels; the friend's UI lock covers their input) and one relic, GoalDenierComponent, whose action is enabled only
 # from ShowUI, started by its OnGoalScored game-event listener: client mode detaches that listener on a friend (D24), so
@@ -225,5 +225,5 @@ PlatformService.SteamService::Save
 PlatformService.SteamService::DeleteFile
 PlatformService.SteamService::DeleteRun
 # Easy Save's backup copy (<file>.bac), every overload (none folded): it copies with System.IO.File.Copy, which nothing
-# above catches (ES3IO.CopyFile is folded with File.Copy: never patched). Reached from the run and profile saves (M4).
+# above catches (ES3IO.CopyFile is folded with File.Copy: never patched). Reached from the run and profile saves.
 ES3::CreateBackup

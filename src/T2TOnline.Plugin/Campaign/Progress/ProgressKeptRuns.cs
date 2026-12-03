@@ -14,8 +14,8 @@ namespace T2TOnline.Plugin.Campaign.Progress;
 /// applies on the kept copy: put in the campaign state just for the batch (<see cref="Swap"/>), then the run held now goes
 /// back, with the squad the game has cached for it (<c>CampaignState.GetCurrentSquad</c> answers from that cache, which only
 /// a run's reset clears). Only shared runs are kept (the host's view named them); they last until the game closes. A run
-/// this PC held before its game restarted can be kept again from a copy the host sends (v1,
-/// <see cref="RunCopyLoader"/>). A kept <c>RunData</c> no longer in the campaign state is referenced by nothing of the game's,
+/// this PC held before its game restarted can be kept again from a copy the host sends
+/// (<see cref="RunCopyLoader"/>). A kept <c>RunData</c> no longer in the campaign state is referenced by nothing of the game's,
 /// so every one is marked to survive Unity's sweep of unused assets while kept, and let go when it's dropped. Game thread only.
 /// </summary>
 internal sealed class ProgressKeptRuns

@@ -41,6 +41,9 @@ internal sealed class ProgressHost
     /// <summary>Longest the title screen's abandon of the co-op run counts as campaign credit, if its run reset never comes.</summary>
     private const long TitleEndMicros = 30_000_000;
 
+    /// <summary>How often, in microseconds, the host looks for a friend whose status is due.</summary>
+    private const long StatusCheckMicros = 250_000;
+
     private readonly CampaignRelay _relay;
     private readonly MatchRelay _matches;
     private readonly ProgressBatcher _batcher = new();
@@ -301,7 +304,7 @@ internal sealed class ProgressHost
         KeepRunCopy();
         if (now >= _nextStatusCheck)
         {
-            _nextStatusCheck = now + 250_000;
+            _nextStatusCheck = now + StatusCheckMicros;
             SendStatuses(closing: false);
         }
 

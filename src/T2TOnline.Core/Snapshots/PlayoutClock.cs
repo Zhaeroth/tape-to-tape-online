@@ -23,7 +23,7 @@ namespace T2TOnline.Core.Snapshots;
 /// </list>
 /// Times are microseconds: host times from the snapshots, local times from this PC's own clock. Arrival times must be
 /// when a snapshot really arrived (the network layer's receive stamp), not when a frame got round to it: a hitch on this
-/// PC isn't network jitter, and counting it as such made the delay balloon to a quarter second in early builds.
+/// PC isn't network jitter, and counting it as such would make the delay balloon, to a quarter second.
 /// </summary>
 public sealed class PlayoutClock
 {

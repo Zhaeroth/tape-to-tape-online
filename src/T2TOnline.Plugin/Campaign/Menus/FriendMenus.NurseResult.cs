@@ -7,7 +7,7 @@ using T2TOnline.Plugin.Diagnostics;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// What a friend's real Nurse screen leaves out at its result, its commit being skipped (v1): the host's commit
+/// What a friend's real Nurse screen leaves out at its result, its commit being skipped: the host's commit
 /// went through (its outcome is in here), so this PC's screen runs what the game's popups gate on theirs: the hit, the heal's sound
 /// and punch, the surgery's tooltips, the frozen peas' title, the clone's cost, the screen's own timed close
 /// (<see cref="NurseResultEffects"/>, <see cref="NurseResultPlan"/>) and the added talent's flash in place of the pending suture.

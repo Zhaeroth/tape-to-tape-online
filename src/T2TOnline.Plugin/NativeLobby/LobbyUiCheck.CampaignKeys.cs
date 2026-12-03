@@ -14,7 +14,7 @@ namespace T2TOnline.Plugin.NativeLobby;
 // The campaign tours' opt-in keys (Core's CampaignTourExtras): what they share, the late joiner (late=on) and the controller
 // screen's choice (sides=on). The events (LobbyUiCheck.Events.cs) and the brawl offers (LobbyUiCheck.Brawl.cs) have files of
 // their own. Without a key, nothing here runs: the plan has none of its steps and every branch of the shared steps that reads
-// _cpExtras keeps today's path.
+// _cpExtras keeps the default path.
 //
 // late=on: cp_host seats nobody, so the run's start seats the host alone; cp_late, on the map after the Continue, seats the
 // one-PC friend (TourSeatFriend, as at the lobby) and presses their A (their pad's join button: the session relays it to the

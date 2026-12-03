@@ -15,7 +15,7 @@ namespace T2TOnline.Plugin.Campaign.Progress;
 /// thresholds, as if each were playing it on their own account.
 /// <list type="bullet">
 /// <item>Host (<see cref="ProgressHost"/>): what the host's game credits in the campaign (stat operations, unlock
-/// checks, the squad record, comics, the run history entry, bench quest steps outside matches) is recorded in order
+/// checks, the squad record, the run history entry, bench quest steps outside matches) is recorded in order
 /// and sent to every friend in numbered batches at safe points (<see cref="ProgressPatches"/>).</item>
 /// <item>Friend (<see cref="ProgressFriend"/>): each batch is applied once, at a safe point (never while the host's
 /// match plays here), to the friend's own stats and profile through the game's own calls; the friend's own game then
@@ -92,7 +92,7 @@ internal sealed class ProgressModule : ICampaignModule
     /// <summary>
     /// Friend: true while shared progress that needs the host's run held here is still waiting (for client mode or the
     /// host's match to end here). Run sync should put this PC's own run back only once this is false (or after a few
-    /// seconds), or the squad record, unlock checks and comics of the run's end are skipped.
+    /// seconds), or the squad record and unlock checks of the run's end are skipped.
     /// </summary>
     public static bool RunBoundProgressWaiting
     {

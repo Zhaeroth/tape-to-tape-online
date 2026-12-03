@@ -249,7 +249,7 @@ internal static class EventViews
             return;
         }
 
-        // A Nurse roster rebuilt for it (v1) never went on the event: its talents go too.
+        // A Nurse roster rebuilt for it never went on the event: its talents go too.
         NurseRosters.Release(plan.Nurse, null);
         if (plan.Made.Count == 0)
         {
@@ -366,7 +366,7 @@ internal static class EventViews
         node.eventChoices = plan.Choices;
         node.descTermParams = plan.DescTerms!;
 
-        // A Nurse's roster rebuilt from the host's (v1) goes on the event too, before its cards are made.
+        // A Nurse's roster rebuilt from the host's goes on the event too, before its cards are made.
         NurseRosters.Install(node, plan.Nurse);
         if (plan.Training != null)
         {
@@ -1401,7 +1401,7 @@ internal sealed class EventPlan
     /// <summary>The menu that showed it (after its <c>Show</c>), or null.</summary>
     public EventChoiceMenu? Menu { get; set; }
 
-    /// <summary>A Nurse's roster rebuilt here from the host's (v1, <see cref="NurseRosters"/>), or null.</summary>
+    /// <summary>A Nurse's roster rebuilt here from the host's (<see cref="NurseRosters"/>), or null.</summary>
     public NurseBuilt? Nurse { get; set; }
 
     /// <summary>Why it can't be shown after all (set while the menu opens; the view then shows text), or "".</summary>

@@ -29,7 +29,7 @@ using UnityEngine.SceneManagement;
 namespace T2TOnline.Plugin.Match;
 
 /// <summary>
-/// Campaign matches (M4, D40). The host's game launches the match from a map node (<c>MatchMapNode.LaunchMatch</c>: substitutes, a
+/// Campaign matches (D40). The host's game launches the match from a map node (<c>MatchMapNode.LaunchMatch</c>: substitutes, a
 /// Challenge's stat rolls, the rules, the current node); a friend's game never does. Its setup carries, on top of an exhibition's values:
 /// <list type="bullet">
 /// <item>the node (its point, type and blueprint), the act and floor, the run (its id, squad, difficulty, game rule) and
@@ -957,7 +957,7 @@ internal static partial class MatchSetup
 
             if (stats[4] is < 0 or > MaxStat)
             {
-                // The case the Act 1 boss fix is for (a prisoner's jersey number past the stats' limit): taken as it is.
+                // An Act 1 boss's prisoner may wear a jersey number past the stats' limit: taken as it is.
                 notes.Add($"the visitor's skater {i}'s jersey number {stats[4]} is past 0 to {MaxStat} (taken as it is)");
             }
 

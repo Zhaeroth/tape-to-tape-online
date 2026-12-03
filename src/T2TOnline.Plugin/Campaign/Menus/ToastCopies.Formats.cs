@@ -15,7 +15,7 @@ using Il2CppList = Il2CppSystem.Collections.Generic;
 
 namespace T2TOnline.Plugin.Campaign.Menus;
 
-// A toast's texts the game formats from a term and arguments, in each friend's language (v1): the host finds the recipe
+// A toast's texts the game formats from a term and arguments, in each friend's language: the host finds the recipe
 // that makes the shown text from the game's own templates and names (Core FormatRecipes), verifies it with the functions below, and a friend
 // makes it again with the same functions on its PC. Apart from the toasts' copies (ToastCopies.cs).
 internal static partial class ToastCopies

@@ -8,7 +8,7 @@ using I2LocalizationManager = Il2CppI2.Loc.LocalizationManager;
 
 namespace T2TOnline.Plugin.Online;
 
-// The game's language while a session is up (v1). A friend changes it in their own game's Settings menu (System tab, the Language
+// The game's language while a session is up. A friend changes it in their own game's Settings menu (System tab, the Language
 // row; the game lets it work at the title screen only): the game loads the new language's fonts, then sets
 // LocalizationManager.CurrentLanguage, which re-translates every Localize component, and the menu saves config.es3 (in the lobby
 // nothing guards it; while following, the save guard lets that through while the menu is open: D88). Nothing is sent: every word the mod carries is a term or a recipe, which each

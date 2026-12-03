@@ -14,7 +14,7 @@ using UnityEngine;
 namespace T2TOnline.Plugin.Client;
 
 /// <summary>
-/// Switches the match's own gameplay off from outside, so a stream can drive it, as a friend's PC will in M3:
+/// Switches the match's own gameplay off from outside, so a stream can drive it, as it does on a friend's PC:
 /// <list type="bullet">
 /// <item>physics goes to Script mode and is never stepped, so no collision, trigger or force happens locally;</item>
 /// <item>every [block] method in clientmode.txt returns early;</item>

@@ -220,11 +220,11 @@ internal sealed class CampaignMatch : ICampaignModule, IScreenFollowerSource
             Point? point = __instance?.Node?.point;
             ModLog.Warn($"Campaign matches: BLOCKED {__instance?.GetIl2CppType().Name ?? "a map node"}.LaunchMatch at node " +
                 $"{(point != null ? CampaignMatchValues.FormatPoint(point.x, point.y) : "?")} on this PC. A friend's game never launches a campaign match " +
-                "(it loads the host's from its setup); something here tried to. Please send this log.");
+                "(it loads the host's from its setup); something here tried to; a problem report carries this line.");
         }
         catch (Exception ex)
         {
-            ModLog.Warn($"Campaign matches: BLOCKED a LaunchMatch on this PC (couldn't name it: {ex.GetType().Name}). Please send this log.");
+            ModLog.Warn($"Campaign matches: BLOCKED a LaunchMatch on this PC (couldn't name it: {ex.GetType().Name}); a problem report carries this line.");
         }
 
         return false;

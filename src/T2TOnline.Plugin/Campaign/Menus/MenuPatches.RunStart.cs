@@ -13,7 +13,7 @@ using Il2CppList = Il2CppSystem.Collections.Generic;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The run-start menus' patches (Hooks/hooks.txt, "v1: the run start"): all
+/// The run-start menus' patches (Hooks/hooks.txt, "The run start"): all
 /// on unfolded, non-generic methods of <c>OldSquadMenu</c> and <c>ProfileData</c>.
 /// <list type="bullet">
 /// <item>Host: what each of the old squad menu's four rolls returned (postfixes on its generators; the host's game rolls as

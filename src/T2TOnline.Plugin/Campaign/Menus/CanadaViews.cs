@@ -18,7 +18,7 @@ namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
 /// The Canada curse (<c>CanadaCurseMenu</c>, a Team Canada match's curse picks, before the match and at a later faceoff) as
-/// a real view on a friend (v1). The host's picker rolls the curses on offer (each made by its catalog entry,
+/// a real view on a friend. The host's picker rolls the curses on offer (each made by its catalog entry,
 /// <c>CanadaCurseCatalog.Entry.Create</c>) and opens the menu with them, the pick's number, the Canada team and the scene's speech
 /// bubbles; the menu's own sequence slides Pucklin and Hatfreeze in over the blurred backdrop, plays their lines and shows the
 /// cards, and a card's click runs its exit (a white fade, the faceoff, the backdrop hidden).
@@ -32,7 +32,7 @@ namespace T2TOnline.Plugin.Campaign.Menus;
 /// its backdrop hidden, then the in-match menu's backdrop watchdog). Its dialogue follows the host's presses (the speech mirror:
 /// Pucklin and Hatfreeze are its two speakers, <see cref="SpeechMirror"/>), so its cards come when the host's dialogue ends, at
 /// the latest once the host's cards are up (<see cref="CardsGroup"/>: whatever still speaks here runs out); the curses made for it
-/// are destroyed once it has hidden (v1, as the host's game destroys the ones not picked).</item>
+/// are destroyed once it has hidden (as the host's game destroys the ones not picked).</item>
 /// </list>
 /// </summary>
 internal static class CanadaViews
@@ -44,8 +44,8 @@ internal static class CanadaViews
     public const string Curse = "curse";
 
     /// <summary>
-    /// Value group: item 0 is 1 once the host's curse cards are up (so its dialogue is over, <see cref="HostCardsUp"/>; v1,
-    /// a friend's dialogue can't hang on a line the host's game never had).
+    /// Value group: item 0 is 1 once the host's curse cards are up (so its dialogue is over, <see cref="HostCardsUp"/>; a friend's
+    /// dialogue can't hang on a line the host's game never had).
     /// </summary>
     public const string CardsGroup = "canada";
 

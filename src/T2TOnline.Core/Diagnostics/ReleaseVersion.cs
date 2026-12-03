@@ -3,8 +3,8 @@ using System;
 namespace T2TOnline.Core.Diagnostics;
 
 /// <summary>
-/// The mod's version as the build stamps it (an assembly's informational version, such as "0.9.2-beta+3c337e6f..."): the
-/// release sent in the lobby and the handshake ("0.9.2-beta"), shown on screen as <see cref="ForScreen"/> says, and the commit it was built from (logged).
+/// The mod's version as the build stamps it (an assembly's informational version, such as "0.12.2-beta+0123abc4..."): the
+/// release sent in the lobby and the handshake ("0.12.2-beta"), shown on screen as <see cref="ForScreen"/> says, and the commit it was built from (logged).
 /// Two PCs run the same build of the mod when their releases match; every package gets its own release (the package
 /// script refuses to write a second zip under one), so a rebuilt zip can always be told apart.
 /// </summary>
@@ -26,7 +26,7 @@ public static class ReleaseVersion
         return release.Length == 0 ? Unknown : release;
     }
 
-    /// <summary>A release as a player reads it: "0.9.2-beta" is "0.9.2 Beta". Any other release reads as it is, an older peer's "0.9.1-m4" too.</summary>
+    /// <summary>A release as a player reads it: "0.12.2-beta" is "0.12.2 Beta". Any other release reads as it is ("0.9.1-rc1" stays "0.9.1-rc1").</summary>
     public static string ForScreen(string? release)
     {
         const string Beta = "-beta";

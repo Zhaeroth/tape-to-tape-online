@@ -271,8 +271,8 @@ internal sealed class VirtualPad : VirtualController
 
     /// <summary>
     /// At start-up, on every PC (after the Rewired report): the game's gamepad bindings a friend's pad can't send (the Guide
-    /// button, a six-button pad's third face button), named once; before, they were named only when the first virtual pad
-    /// was built, so a session of keyboard friends, or a friend's PC, never said. Never throws.
+    /// button, a six-button pad's third face button), named once on every PC, whatever devices the session
+    /// uses (a session of keyboard friends, or a friend's PC, says it too). Never throws.
     /// </summary>
     public static void NameLackingAtStartUp()
     {

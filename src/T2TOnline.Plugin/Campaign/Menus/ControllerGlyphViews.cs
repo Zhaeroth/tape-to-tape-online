@@ -20,7 +20,7 @@ using RewiredPlayer = Il2CppRewired.Player;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// Another player's own button names on their controller screen icon (v1; <see cref="ControllerGlyphs"/>). Each
+/// Another player's own button names on their controller screen icon (<see cref="ControllerGlyphs"/>). Each
 /// icon draws three buttons (position lock, colour, jersey colour) from its player's own bindings; a friend's PC knows only
 /// its own, so every other player's icon showed their pad family with this PC's default names.
 /// <list type="bullet">

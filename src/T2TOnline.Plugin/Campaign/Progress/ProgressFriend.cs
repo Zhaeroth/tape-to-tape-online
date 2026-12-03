@@ -64,7 +64,7 @@ namespace T2TOnline.Plugin.Campaign.Progress;
 /// or is held on its last frame here, nor while the host's run loads, nor before this game's profile and stats have
 /// loaded). The run's last match is the one exception: once the host's run is over and its run-end screens are up here
 /// (<see cref="HostRunEnded"/>), that match plays no more, and what it credited applies while its scene stays loaded, so
-/// this player's new-unlocks screen shows it. Its run-bound parts (unlock checks, squad record, quest steps, comics, the
+/// this player's new-unlocks screen shows it. Its run-bound parts (unlock checks, squad record, quest steps, the
 /// run's end for the benchwarmers) apply on the host's run held here, or else on this PC's kept copy of that
 /// run (<see cref="ProgressKeptRuns"/>: a run's end applies whatever came first, the next run's checkpoint, the
 /// session's end, a rejoin), put in place just for the batch with that run's own bench quest counts; a batch for the run

@@ -17,7 +17,7 @@ using Il2CppList = Il2CppSystem.Collections.Generic;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The new-unlocks menu (<c>PermanentUnlockMenu</c>) on a friend (v1; D42: each
+/// The new-unlocks menu (<c>PermanentUnlockMenu</c>) on a friend (D42: each
 /// player's own progress): when the host looks at its new unlocks at the run's end, a friend sees its <b>own</b> new
 /// unlocks of the run for real, the ones shared progress unlocked on its profile at its own thresholds (and the squad
 /// menu's grants), made into the menu's data by the game's own <c>UnlockUIHelper.ConvertStoredUnlocks</c> over this PC's
@@ -29,7 +29,7 @@ namespace T2TOnline.Plugin.Campaign.Menus;
 /// last it stays there. It closes with the host's (the base close, its reveal, crown and sound stopped first). The list,
 /// and the run's in the ledger, are cleared once the host's menu has closed.
 /// <para>
-/// v1: each noted unlock carries the host's run it came in
+/// Each noted unlock carries the host's run it came in
 /// (<see cref="RunScopedList{T}"/>; the squad menu's grants wait for the run that starts next), and the menu shows only the
 /// run it's about (the host's run this PC holds at its open): a run whose screen never opened doesn't carry its unlocks to a
 /// later run's screen (they stay on the profile; logged). The host's steps are followed on the first frame this PC's menu is

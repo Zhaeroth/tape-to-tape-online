@@ -7,7 +7,7 @@ using T2TOnline.Plugin.Diagnostics;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The brawl menu's patch (v1, <see cref="BrawlViews"/>; Hooks/hooks.txt, "the brawl offer"): the
+/// The brawl menu's patch (<see cref="BrawlViews"/>; Hooks/hooks.txt, "the brawl offer"): the
 /// host's fight controls showing (<c>BrawlFightMenu.ShowControls</c>: unique, non-generic, no arguments; called by
 /// the menu's <c>Show</c> and its game-state listener) sends the menu's data again at once, so friends' copies switch to the
 /// fight controls with the host's (the menu's data is otherwise read again only every 0.4 to 1.6 s).

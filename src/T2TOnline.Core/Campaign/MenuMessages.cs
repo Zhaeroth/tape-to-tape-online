@@ -274,8 +274,7 @@ public sealed class MenuData
     public const int MaxItems = 64;
 
     /// <summary>
-    /// Most values in one row (a controller screen's player row has <see cref="ControllerScreenRow.ValueCount"/>; the limit was 8 in
-    /// earlier versions, which that row never fit).
+    /// Most values in one row (a controller screen's player row has <see cref="ControllerScreenRow.ValueCount"/>).
     /// </summary>
     public const int MaxItemValues = 16;
 

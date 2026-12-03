@@ -21,7 +21,7 @@ public readonly record struct BenchwarmerCardCounts(int Starters, int Bench, int
 }
 
 /// <summary>
-/// The lineup with benchwarmers (the game's <c>BenchwarmerMenu</c>) on a friend (D68, v1.1): its cards in order (the
+/// The lineup with benchwarmers (the game's <c>BenchwarmerMenu</c>) on a friend (D68): its cards in order (the
 /// starters', the bench's, then the benchwarmers'), each a skater id or "" for an empty seat. A friend's copy follows the
 /// host's with the menu's own swap (<c>SwapPlayerCards</c>) as <see cref="LineupOrder.Swaps(IReadOnlyList{string}, IReadOnlyList{string}, int)"/>
 /// works them out, once its three lists have as many cards as the host's (<see cref="Mismatch"/>); after the host's first

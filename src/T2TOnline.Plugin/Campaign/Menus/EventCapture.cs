@@ -86,7 +86,7 @@ internal static class EventCapture
 
     /// <summary>
     /// State item: the host's cards are in (1: its last <c>EventChoiceMenu.SetChoicesShown</c> showed them) or not (0): a
-    /// friend's cards wait for the host's at the end of its intro (v1, the NPC's lines first).
+    /// friend's cards wait for the host's at the end of its intro (the NPC's lines first).
     /// </summary>
     public const int Cards = 4;
 

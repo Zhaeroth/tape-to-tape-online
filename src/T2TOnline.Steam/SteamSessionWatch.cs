@@ -34,7 +34,7 @@ public readonly record struct SteamSessionChange(ulong Peer, SteamNetworkingConn
 /// Sends to <see cref="Loopback"/> (this PC's own account: the one-PC test) always carry the flag and are neither noted nor
 /// counted: Steam's session with yourself reads as closed by the peer after its first message (its pipe connection is
 /// unlinked while still connecting), so every message to yourself starts a new one. Without the flag the second message to
-/// yourself is refused, and every one after it (the one-PC test never got past hello).
+/// yourself is refused, and every one after it, so the one-PC test can't get past hello.
 /// </para>
 /// <para>
 /// <see cref="Close"/> closes a session on purpose (a peer the host refused or removed, once the refusal has left, or dropped for

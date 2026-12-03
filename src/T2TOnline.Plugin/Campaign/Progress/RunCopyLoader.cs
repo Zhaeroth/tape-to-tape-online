@@ -12,7 +12,7 @@ using T2TOnline.Plugin.Diagnostics;
 namespace T2TOnline.Plugin.Campaign.Progress;
 
 /// <summary>
-/// A friend's load of a copy of one of the host's runs (v1), for shared progress only: the run's end of a run
+/// A friend's load of a copy of one of the host's runs, for shared progress only: the run's end of a run
 /// this PC held before its game restarted applies on it (<see cref="ProgressKeptRuns"/>). It's loaded with the game's own
 /// code, as the game's <c>CampaignState.LoadDataInternal</c> loads a run: the squad's starting team
 /// (<c>CampaignState.InstantiateStartingTeam</c>), then a run repository's <c>LoadRunData(team)</c>, which reads the file,

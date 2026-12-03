@@ -34,7 +34,7 @@ namespace T2TOnline.Plugin.Online;
 /// the main menu, once no new match has followed within a few seconds (after a campaign match the campaign follower
 /// takes it on instead), or straight away when playback failed or the session ended; a new match's load replaces it.
 /// Handed back, it would play on AI-only, its HUD and objects back at their start, stats and all.</item>
-/// <item>The one-PC test (F6) measures the stream over Steam without loading anything: the same process is the host.</item>
+/// <item>The one-PC test (Ctrl+F6) measures the stream over Steam without loading anything: the same process is the host.</item>
 /// </list>
 /// Nothing here throws into the game. A step that fails is logged; on the host the match stream ends (and the barrier
 /// lets go), on a friend loading or playing stops with the reason on screen.

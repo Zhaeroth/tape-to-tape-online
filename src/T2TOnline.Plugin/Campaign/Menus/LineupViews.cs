@@ -14,10 +14,10 @@ using T2TOnline.Plugin.Diagnostics;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The lineup menu (<c>LineupMenu</c>) as a real view on a friend (v1). The game
+/// The lineup menu (<c>LineupMenu</c>) as a real view on a friend. The game
 /// opens it on a team (<c>LineupMenu.Metadata.Team</c>): the run's team from the map, an event or a reward, a squad's starting
 /// team from the squad menu (<c>ChooseMetaMenu.ShowLineup</c>: the squad asset's own <c>startingTeam</c>, locked, as
-/// the home team; v1), a match team from the pause menu (<c>GameMenu.ShowLineupMenu</c>, after pointing the team's
+/// the home team), a match team from the pause menu (<c>GameMenu.ShowLineupMenu</c>, after pointing the team's
 /// forwards at the skaters on the ice), the Canada curse or Play Now's controller screen (a team by id, the panel's own). Its <c>InitData</c> makes a temporary roster (<c>TeamRosterData</c>, its team a clone,
 /// verified in the game's code: <c>Instantiate</c>), every swap edits only that, and only its leave (<c>TryLeaveMenu</c> →
 /// <c>ApplyChanges</c>) writes the team.

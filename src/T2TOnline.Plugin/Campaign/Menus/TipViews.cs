@@ -13,7 +13,7 @@ using UnityEngine;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The host's first-time campaign tips on friends (v1; a couch player sees them). A tip is the blacksmith's speech over a
+/// The host's first-time campaign tips on friends (a couch player sees them). A tip is the blacksmith's speech over a
 /// dark overlay (<c>CampaignTips.ShowAsync</c>: <c>CampaignTipsConfig.GetTip</c>, the profile's seen check, three frames, then
 /// <c>CampaignDialoguePresenter.PlayBlacksmithSpeech(tip.sequence, true)</c>, verified in the game's code;
 /// only after it ends, <c>SeenDialogues.MarkSeen</c> and a profile save).

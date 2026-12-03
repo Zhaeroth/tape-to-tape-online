@@ -13,7 +13,7 @@ using UnityEngine;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// "Hold for details" on a friend's real views (v1). The game shows more of a menu only while a hold shortcut is down (the
+/// "Hold for details" on a friend's real views. The game shows more of a menu only while a hold shortcut is down (the
 /// left trigger on a pad, "UI Left Trigger"): a <c>KeywordsTooltip</c>'s boxes under the selected card stay at alpha 0 until
 /// its hold input's <c>HoldStart</c> event sets its <c>m_inputPressed</c> (the reward menus, the event menu, the run's end,
 /// the Canada curse, the new-unlocks menu, the lineup), the old squad menu spills the selected skater's talents

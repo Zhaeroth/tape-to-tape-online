@@ -794,7 +794,7 @@ internal static class FriendTransitions
             {
                 ModLog.Warn($"Menus: the {MenuExits.Name(up.Kind)} transition ({up.About}) was still up here " +
                     (up.Stray.SettledFor > 0 ? string.Create(CultureInfo.InvariantCulture, $"{up.Stray.SettledFor:0.0} s after this PC's screen settled") : $"{now - up.Stray.ShownAt:0} s after it showed") +
-                    $"; taken down{(_strays == MaxStrayWarnings ? " (further ones are only counted)" : string.Empty)}.");
+                    $"; taken down{(_strays == MaxStrayWarnings ? " (further ones are not logged)" : string.Empty)}.");
             }
         }
     }

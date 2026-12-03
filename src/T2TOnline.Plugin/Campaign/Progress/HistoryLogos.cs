@@ -15,7 +15,7 @@ using UnityEngine;
 namespace T2TOnline.Plugin.Campaign.Progress;
 
 /// <summary>
-/// A host's custom team logo in a friend's run history (v1; D55 as amended). On the couch the logo
+/// A host's custom team logo in a friend's run history (D55 as amended). On the couch the logo
 /// exists on that PC; on a friend's it's in the game's logo list only while the session lasts (<see cref="Match.CustomContent"/>),
 /// and the history page's only lookup (<c>RunHistoryDeserializer.ResolveLogo</c>: the squad's own logo, else
 /// <c>ILogoRepository.GetLogo</c>, the default logo on a miss) would show the default after it. So:

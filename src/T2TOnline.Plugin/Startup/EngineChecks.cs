@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace T2TOnline.Plugin.Startup;
 
-/// <summary>One-off checks of engine features later milestones depend on.</summary>
+/// <summary>A start-up check of an engine call client mode needs and the game itself never makes.</summary>
 internal static class EngineChecks
 {
     /// <summary>
@@ -22,7 +22,7 @@ internal static class EngineChecks
         }
         catch (Exception ex)
         {
-            ModLog.Warn($"Engine check: Physics.simulationMode is not usable ({ModLog.SafeErrorText(ex)}). Client mode needs its fallback.");
+            ModLog.Warn($"Engine check: Physics.simulationMode is not usable ({ModLog.SafeErrorText(ex)}); client mode can't switch the match's physics off, so this PC can't show a host's match.");
         }
     }
 }

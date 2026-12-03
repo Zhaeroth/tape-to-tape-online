@@ -14,7 +14,7 @@ namespace T2TOnline.Plugin.Replay;
 /// streams that scene's objects (<c>MatchRelay</c>, F3), and <c>MatchSetup</c> knows from it that a match is being
 /// recorded. A postfix on <c>ReplayScene.CaptureSnapshot</c> notes only the scene and the time. It's always on and never
 /// switches itself off: a failure is logged (the first three, then every thousandth) and the next snapshot is noted as
-/// usual. The M0 measurement and capture tools (<see cref="SnapshotProbe"/>) ride on the same postfix when wanted, and
+/// usual. The measurement and capture tools (<see cref="SnapshotProbe"/>) ride on the same postfix when wanted, and
 /// their failures stop only them.
 /// </summary>
 internal static class ReplaySceneTracker

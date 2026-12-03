@@ -52,7 +52,7 @@ internal readonly record struct MatchToken(int SceneHandle, int Serial)
 /// The host's setup is read the moment the game has fixed it (a postfix on <c>InitializeRandomTeams</c>, early in the
 /// match's load), so friends start loading while the host still is. A loaded match is announced by
 /// <c>GameplayEvents.AllSkatersInitialized</c>. Loading goes through the game's own loading screen, as Play Now does.
-/// Campaign matches (M4) add their node, rules and opponent to the same setup: MatchSetup.Campaign.cs.
+/// Campaign matches add their node, rules and opponent to the same setup: MatchSetup.Campaign.cs.
 /// </summary>
 internal static partial class MatchSetup
 {

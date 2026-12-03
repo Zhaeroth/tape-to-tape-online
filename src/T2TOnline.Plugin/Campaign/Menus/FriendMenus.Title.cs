@@ -192,7 +192,7 @@ internal sealed partial class FriendMenus
     }
 
     /// <summary>
-    /// The host's history page wears a custom logo this PC may not have (v1): the page shows at once with whatever
+    /// The host's history page wears a custom logo this PC may not have: the page shows at once with whatever
     /// the game finds (its default logo for a miss); the host sends the logo of the page it rests on, which is put in this
     /// game's logo list as it arrives (<see cref="CustomContent"/>, as a match's logos are), and the page is shown again with it.
     /// </summary>

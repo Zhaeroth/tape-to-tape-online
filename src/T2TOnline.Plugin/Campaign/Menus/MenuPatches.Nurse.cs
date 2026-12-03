@@ -13,7 +13,7 @@ using T2TOnline.Plugin.Diagnostics;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The Nurse procedure screen's patches (v1; Hooks/hooks.txt, "the
+/// The Nurse procedure screen's patches (Hooks/hooks.txt, "the
 /// Nurse's procedure screen as a real view"): all on unfolded, non-generic methods with no small by-value struct
 /// (hookcheck). Host: the screen's five native input handlers (prefixes, and postfixes for the named actions) note each
 /// press its own gate lets through, and its commit check's postfix sends what the commit did (<see cref="NurseHost"/>);

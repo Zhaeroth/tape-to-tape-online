@@ -64,11 +64,21 @@ def lz4_block(src, usize):
     return bytes(dst)
 
 
+def lzma1_filter(props):
+    """The raw LZMA1 filter for the five property bytes of a Unity bundle block: lc, lp and pb packed in one byte, then the
+    dictionary size (little endian)."""
+    packed = props[0]
+    dict_size = struct.unpack_from('<I', props, 1)[0]
+    lc = packed % 9
+    packed //= 9
+    return {'id': lzma.FILTER_LZMA1, 'lc': lc, 'lp': packed % 5, 'pb': packed // 5, 'dict_size': dict_size}
+
+
 def decompress(data, usize, comp):
     if comp == 0:
         return data
     if comp == 1:
-        filt = lzma._decode_filter_properties(lzma.FILTER_LZMA1, data[:5])
+        filt = lzma1_filter(data[:5])
         return lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=[filt]).decompress(data[5:], usize)
     if comp in (2, 3):
         return lz4_block(data, usize)

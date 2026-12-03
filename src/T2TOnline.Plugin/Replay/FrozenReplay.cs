@@ -14,8 +14,8 @@ using UnityEngine;
 namespace T2TOnline.Plugin.Replay;
 
 /// <summary>
-/// M0.3's second half: plays a captured stretch of the current match back onto the live scene from the captured
-/// bytes alone, the way a friend's PC will show the host's match. F11 during play (not from the pause menu, which hides
+/// Plays a captured stretch of the current match back onto the live scene from the captured
+/// bytes alone, as a friend's PC shows the host's match. F11 during play (not from the pause menu, which hides
 /// the rink): the match is frozen by the mod itself, game time at 0 and physics in script mode, while the camera keeps
 /// following on real time.
 /// </summary>

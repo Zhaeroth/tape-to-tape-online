@@ -14,7 +14,7 @@ using UnityEngine;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The controller screen (<c>ControllerAssignmentMenu</c>) as a real view on friends (v1, D69 amended). The game
+/// The controller screen (<c>ControllerAssignmentMenu</c>) as a real view on friends (D69 amended). The game
 /// builds the same icons on every PC (one per game player); only their state differs, and that state has public setters.
 /// <list type="bullet">
 /// <item>Host: every icon read as the game's own numbers (<see cref="ControllerScreenRow"/> version 2) with the screen's

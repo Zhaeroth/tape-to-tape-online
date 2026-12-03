@@ -20,7 +20,7 @@ using Il2CppList = Il2CppSystem.Collections.Generic;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The Nurse's roster (v1): the game's <c>NurseProcedureRoster</c> and the <c>NurseProcedureState</c> made from it, read field by
+/// The Nurse's roster: the game's <c>NurseProcedureRoster</c> and the <c>NurseProcedureState</c> made from it, read field by
 /// field into a <see cref="NurseRosterData"/>, and rebuilt on a friend from the host's.
 /// <list type="bullet">
 /// <item>Read (<see cref="Read"/>): the host reads its own to send (everything random its roster factory drew, and what the

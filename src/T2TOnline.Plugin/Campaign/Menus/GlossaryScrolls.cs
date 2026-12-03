@@ -16,7 +16,7 @@ using ScrollRect = UnityEngine.UI.ScrollRect;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The glossary's list scrolled as the host's (v1). The glossary's rows are a recycled list on a <c>ScrollRect</c>, its
+/// The glossary's list scrolled as the host's. The glossary's rows are a recycled list on a <c>ScrollRect</c>, its
 /// entries in the order of their names in each PC's language, and a friend's own <c>SelectIndex</c> puts the row it moves to
 /// at the top: so the host's game measures where its highlighted row sits in the list's visible area
 /// (<see cref="GlossaryScroll"/>, value <see cref="Key"/> of the glossary's data, read with it), and a friend's moves its own

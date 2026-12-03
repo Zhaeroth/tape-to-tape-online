@@ -11,7 +11,7 @@ using T2TOnline.Plugin.Diagnostics;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// A friend's side of the controller screen as a real view (v1, D69 amended):
+/// A friend's side of the controller screen as a real view (D69 amended):
 /// <list type="bullet">
 /// <item>The campaign's screen (the map's menu, the pause menu, a host pad's disconnect) opens here with the game's own
 /// <c>ShowMenuAsync&lt;ControllerAssignmentMenu&gt;</c> and the game's own metadata for the campaign mode, once this PC holds

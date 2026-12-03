@@ -7,7 +7,7 @@ using Il2CppTape2Tape.Speech;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The speech mirror's and the event cards' patches (v1; Hooks/hooks.txt, "the speech mirror"). Both targets
+/// The speech mirror's and the event cards' patches (Hooks/hooks.txt, "the speech mirror"). Both targets
 /// are unfolded and non-generic, and take no small struct by value.
 /// <list type="bullet">
 /// <item><c>SpeechBubbleView.RequestSkip</c> (prefix): every press a speech bubble takes (its own input poll, or a

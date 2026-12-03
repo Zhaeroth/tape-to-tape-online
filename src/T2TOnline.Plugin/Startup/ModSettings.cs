@@ -47,7 +47,7 @@ internal static class ModSettings
     // the panel and the tours are made (or not) at start-up, so every reader keeps the value the launch began with.
     private static bool? _devToolsAtLaunch;
 
-    /// <summary>M0 test: one-way delay added to the F8 controller loopback, to feel online latency on one PC.</summary>
+    /// <summary>Developer: one-way delay added to the F8 controller loopback, to feel online latency on one PC.</summary>
     public static int LoopbackDelayMs => Number(nameof(LoopbackDelayMs), 0);
 
     /// <summary>Developer: measure the game's replay snapshots during matches (sizes, rates; Ctrl+F9 captures).</summary>
@@ -77,13 +77,13 @@ internal static class ModSettings
     /// <summary>Developer: on a game build the mod wasn't tested on, run the offline test tools anyway (never online).</summary>
     public static bool AllowUntestedBuild => Flag(nameof(AllowUntestedBuild), false);
 
-    /// <summary>M2 test: one-way delay of the simulated link F4 playback runs snapshots through.</summary>
+    /// <summary>Developer: one-way delay of the simulated link F4 playback runs snapshots through.</summary>
     public static int PlaybackLinkDelayMs => Number(nameof(PlaybackLinkDelayMs), 0);
 
-    /// <summary>M2 test: extra random delay per snapshot (0 to this) on the simulated link.</summary>
+    /// <summary>Developer: extra random delay per snapshot (0 to this) on the simulated link.</summary>
     public static int PlaybackLinkJitterMs => Number(nameof(PlaybackLinkJitterMs), 0);
 
-    /// <summary>M2 test: share of snapshots the simulated link loses.</summary>
+    /// <summary>Developer: share of snapshots the simulated link loses.</summary>
     public static int PlaybackLinkLossPercent => Number(nameof(PlaybackLinkLossPercent), 0);
 
     /// <summary>Test: milliseconds Steam adds to everything this PC sends online (0 = off). Both ways on the one-PC test.</summary>
@@ -453,10 +453,10 @@ internal static class ModSettings
         Developer(category, nameof(SnapshotMeasure), false, "Measure replay snapshots", "Developer: log replay snapshot sizes and rates every 10 s and save the first 10 s of the session. Online play doesn't need it.");
         Developer(category, nameof(RecordOnlineMatches), false, "Record online matches", "Developer: when hosting, also record each match streamed to friends to UserData/T2TOnline/dev/streams (about 10 MB per match, the newest 20 and at most 250 MB kept), for F2 and the analysis tools. F3 recordings are written either way.");
         Developer(category, nameof(AllowUntestedBuild), false, "Allow an untested game build", "Developer: on a game build T2T Online wasn't tested on, run the offline test tools anyway. Online stays off.");
-        Developer(category, nameof(LoopbackDelayMs), 0, "Loopback delay (ms)", "M0 test: one-way delay added to the F8 controller loopback, 0 to 1000.");
-        Developer(category, nameof(PlaybackLinkDelayMs), 0, "F4 playback: link delay (ms)", "M2 test: one-way delay of the simulated network F4 playback runs snapshots through, 0 to 500.");
-        Developer(category, nameof(PlaybackLinkJitterMs), 0, "F4 playback: link jitter (ms)", "M2 test: extra random delay per snapshot, 0 to this, 0 to 200.");
-        Developer(category, nameof(PlaybackLinkLossPercent), 0, "F4 playback: link loss (%)", "M2 test: share of snapshots lost on the simulated link, 0 to 50.");
+        Developer(category, nameof(LoopbackDelayMs), 0, "Loopback delay (ms)", "Developer: one-way delay added to the F8 controller loopback, 0 to 1000.");
+        Developer(category, nameof(PlaybackLinkDelayMs), 0, "F4 playback: link delay (ms)", "Developer: one-way delay of the simulated network F4 playback runs snapshots through, 0 to 500.");
+        Developer(category, nameof(PlaybackLinkJitterMs), 0, "F4 playback: link jitter (ms)", "Developer: extra random delay per snapshot, 0 to this, 0 to 200.");
+        Developer(category, nameof(PlaybackLinkLossPercent), 0, "F4 playback: link loss (%)", "Developer: share of snapshots lost on the simulated link, 0 to 50.");
         Developer(category, nameof(SimulatedLagMs), 0, "Online test: simulated lag (ms)", "Steam adds this to everything this PC sends online, 0 to 300. Leave at 0 to play normally.");
         Developer(category, nameof(SimulatedJitterMs), 0, "Online test: simulated jitter (ms)", "Mean extra random delay on what this PC sends, 0 to 100. Leave at 0 to play normally.");
         Developer(category, nameof(SimulatedLossPercent), 0, "Online test: simulated loss (%)", "Share of this PC's packets Steam drops, 0 to 20. Leave at 0 to play normally.");

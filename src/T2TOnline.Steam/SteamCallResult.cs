@@ -267,7 +267,7 @@ public sealed class SteamCallResult<T>
     private void Fetch(bool blind)
     {
         // Never ask Steam for a finished call's failure reason before fetching it: the Steam client then drops the
-        // result, and the fetch fails with InvalidHandle (v0.5.1 asked first, and every lobby creation failed in game).
+        // result, and the fetch fails with InvalidHandle (so every lobby creation would fail).
         // The reason is read only once a fetch has been refused or the call reports failure.
         switch (_source.Fetch(Handle, CallbackId, out T value))
         {

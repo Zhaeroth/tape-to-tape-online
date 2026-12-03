@@ -10,7 +10,7 @@ namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
 /// The brawl offer and its fight controls (<c>BrawlFightMenu</c>, opened by <c>BrawlChallengeSystem.ShowOfferMenu</c> and
-/// <c>ShowFightControls</c>) as a real view on a friend (v1). The menu shows the accept prompt (<c>_acceptPrompt</c>)
+/// <c>ShowFightControls</c>) as a real view on a friend. The menu shows the accept prompt (<c>_acceptPrompt</c>)
 /// while an offer is open, and the fight controls (<c>_fightControls</c>) once the brawl started: its <c>Show</c> picks
 /// the panel from the game state (Fight shows the controls through <c>ShowControls</c>), its <c>OnGameStateChanged</c>
 /// listener switches to the controls when the state becomes Fight, and the end of its <c>Show</c> hides it again when the
@@ -28,8 +28,7 @@ namespace T2TOnline.Plugin.Campaign.Menus;
 /// brawl started. The glyphs on it follow this PC's own device (the prompt pin): LB+RB on a pad, Q+E on the keyboard, which
 /// the host relays as this player's accept (<c>BrawlComboRelay</c>).</item>
 /// </list>
-/// The menu never shows as text on a friend (a text panel over the match would hide the play; before v1 friends saw
-/// nothing): when it can't be shown for real, the log says why and the screen stays as it is.
+/// The menu never shows as text on a friend (a text panel over the match would hide the play): when it can't be shown for real, the log says why and the screen stays as it is.
 /// </summary>
 internal static class BrawlViews
 {

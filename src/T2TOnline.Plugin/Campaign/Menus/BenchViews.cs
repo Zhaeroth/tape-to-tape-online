@@ -13,7 +13,7 @@ namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
 /// The lineup with benchwarmers (<c>BenchwarmerMenu</c>, the run start's "make your squad" screen) as a real view on a friend
-/// (D68, v1.1). The game's menu shows three lists of skater cards: the starters' seats
+/// (D68). The game's menu shows three lists of skater cards: the starters' seats
 /// (<c>m_ActivePlayersList</c>), the bench's (<c>m_BenchPlayersList</c>) and the benchwarmers (<c>m_BenchwarmersPlayersList</c>, a
 /// scrolling list that makes one card per benchwarmer; verified in the game's code: <c>ManualScrollingList.RefreshAndWait</c>).
 /// Every change of the lineup is the menu's own <c>SwapPlayerCards</c> (a toggle's second card, an add, a send-back, the random fill at
@@ -46,7 +46,7 @@ internal static class BenchViews
     private const string ToggledKey = "bench.toggled";
     private const int IdChars = 96;
 
-    /// <summary>True when the host's data is made for a real view (a host before v1.1 sends only the panel's lines).</summary>
+    /// <summary>True when the host's data is made for a real view (a host whose data lacks the view marker sends only the panel's lines).</summary>
     public static bool HostSendsView(MenuData data) => data.Whole(ViewKey) >= ViewVersion;
 
     /// <summary>True once the host's menu has loaded its team and benchwarmers (its cards are the lineup's from then on).</summary>

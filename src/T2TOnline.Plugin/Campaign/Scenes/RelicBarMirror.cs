@@ -9,7 +9,7 @@ using T2TOnline.Plugin.Streaming;
 namespace T2TOnline.Plugin.Campaign.Scenes;
 
 /// <summary>
-/// The map's relic bar browsed as on the host's screen (v1). The host's relic
+/// The map's relic bar browsed as on the host's screen. The host's relic
 /// toggle (<c>WorldMapMenusHandler.OnToggleRelicsNavigation</c>) only moves the cursor: into the relic bar
 /// (<c>m_RelicsList</c>'s navigable parent, its default relic selected next frame) or, when the cursor is in it, back to
 /// the map (verified in the game's code: <c>NavigableParent.HasChild</c>, then

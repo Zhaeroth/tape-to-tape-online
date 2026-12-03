@@ -10,8 +10,8 @@ using Il2CppList = Il2CppSystem.Collections.Generic;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The game calls for what a friend's procedure screen leaves out at its result, the commit being skipped there (v1;
-/// <see cref="NurseResultPlan"/> says which by procedure): the same calls its popups make on their committed branch, on the
+/// The game calls for what a friend's procedure screen leaves out at its result, the commit being skipped there
+/// (<see cref="NurseResultPlan"/> says which by procedure): the same calls its popups make on their committed branch, on the
 /// same pieces, none reaching a commit, a save or the run (their callees checked). <c>_committed</c>
 /// itself stays false: <c>BindPanel</c> would read this PC's unchanged run with it set. Each call may throw: the caller catches it.
 /// </summary>

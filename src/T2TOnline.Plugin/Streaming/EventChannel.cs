@@ -120,8 +120,8 @@ internal sealed class EventChannel : IPresentationChannel, IDeliveryDetail
     public static HashSet<IntPtr> ModListeners { get; } = new();
 
     /// <summary>
-    /// Listener classes outside presentation.txt that get the host's events too and stay attached, by owner name (M4,
-    /// D42): a friend's own bench quest system, so a skater's goals, knockouts and shots in the shared run count on the
+    /// Listener classes outside presentation.txt that get the host's events too and stay attached, by owner name
+    /// (D42): a friend's own bench quest system, so a skater's goals, knockouts and shots in the shared run count on the
     /// friend's own quests (Campaign/Progress). Null, or false for a class: presentation only. Asked for every listener;
     /// must be quick and never throw.
     /// </summary>
@@ -179,7 +179,7 @@ internal sealed class EventChannel : IPresentationChannel, IDeliveryDetail
             DetachLogic(busEvent);
         }
 
-        int bare = _detached.Count(d => d.Placeholder == null);
+        int bare = _detached.Count(d => d.StandIn == null);
         ModLog.Info($"Event channel: {_byStreamId.Count} of the stream's {source.Events.Count} events mapped so far; {_detached.Count} logic listeners detached " +
             $"from {_detachedByClass.Count} classes{(bare > 0 ? $" ({bare} without a stand-in: their slot is emptied)" : string.Empty)}" +
             $"{(_plainStandIns > 0 ? $" ({_plainStandIns} with a plain stand-in their owner's Unregister can't find)" : string.Empty)}; " +
@@ -389,7 +389,7 @@ internal sealed class EventChannel : IPresentationChannel, IDeliveryDetail
         for (int i = _detached.Count - 1; i >= 0; i--)
         {
             Outcome outcome = Restore(_detached[i]);
-            if (_detached[i] is { Placeholder: Il2CppSystem.Delegate plain, EqualStandIn: false })
+            if (_detached[i] is { StandIn: Il2CppSystem.Delegate plain, EqualStandIn: false })
             {
                 // A plain stand-in made for this playback: done with (an equal one isn't hand-built by the factory).
                 ListenerFactory.Release(plain);
@@ -705,7 +705,7 @@ internal sealed class EventChannel : IPresentationChannel, IDeliveryDetail
                 return Outcome.Failed;
             }
 
-            if (detached.Placeholder is Il2CppSystem.Delegate placeholder)
+            if (detached.StandIn is Il2CppSystem.Delegate placeholder)
             {
                 if (detached.Persistent && !detached.EqualStandIn)
                 {
@@ -895,7 +895,7 @@ internal sealed class EventChannel : IPresentationChannel, IDeliveryDetail
     /// A detached listener: its stand-in (null when the slot was emptied instead), whether it was persistent, its slot
     /// then, and whether the stand-in is one the game takes for the listener (<see cref="StandIns.EqualTo"/>).
     /// </summary>
-    private readonly record struct Detached(BusEvent Event, Il2CppSystem.Delegate Listener, Il2CppSystem.Delegate? Placeholder, bool Persistent, int Index, bool EqualStandIn);
+    private readonly record struct Detached(BusEvent Event, Il2CppSystem.Delegate Listener, Il2CppSystem.Delegate? StandIn, bool Persistent, int Index, bool EqualStandIn);
 
     private enum Outcome
     {

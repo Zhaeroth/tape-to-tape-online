@@ -18,7 +18,7 @@ using Il2CppList = Il2CppSystem.Collections.Generic;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The game calls a friend's real Nurse procedure screen is driven with (v1),
+/// The game calls a friend's real Nurse procedure screen is driven with,
 /// for <see cref="FriendMenus"/>: the game's own <c>NurseProcedureScreen.Open</c> over this PC's event screen (the same call
 /// the host's pick makes), the host's steps replayed through the screen's own native input handlers (its developer entry
 /// points when the handler's own gate refuses here), the host's outcome put into its state with the state's own setters,

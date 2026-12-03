@@ -28,7 +28,7 @@ namespace T2TOnline.Plugin.Campaign;
 /// logged as unchanged or changed: the save check. A change to a friend's run file or co-op slot, or to a host's solo
 /// run while a co-op slot was the game's run file, is a warning, also on screen.
 /// <para>
-/// A backup can be restored from the mod's panel, at the title screen outside a session, whole or not at all: the saves,
+/// A backup can be restored from the Backups screen (or the developer's panel), at the title screen outside a session, whole or not at all: the saves,
 /// any of its co-op slots, or both (<see cref="RestoreParts"/>). After the saves the game must restart
 /// (<see cref="RestartNeeded"/>), and no session starts until it has (<see cref="BlocksSessions"/>); a co-op slot alone needs
 /// no restart. A restore the game stopped in the middle of is finished, or undone, at the next start that can (what a start

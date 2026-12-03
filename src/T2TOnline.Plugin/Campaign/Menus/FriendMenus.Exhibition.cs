@@ -9,7 +9,7 @@ using T2TOnline.Plugin.Streaming;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// A friend's side of Play Now's controller screen beyond its icons (v1): the host's two
+/// A friend's side of Play Now's controller screen beyond its icons: the host's two
 /// teams and its rules page on this PC's real screen, followed with the game's own calls (<see cref="ExhibitionScreen"/>). Each
 /// is compared with what the screen shows now, so a late change (its own preparing for a kept copy, the friend's own saved
 /// rules loading in the background) comes back to the host's.

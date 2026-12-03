@@ -231,7 +231,7 @@ internal static class RunStartCapture
     }
 
     /// <summary>
-    /// The lineup-with-benchwarmers menu as text (v1's panel): the lineup by position, the bench, and the benchwarmers
+    /// The lineup-with-benchwarmers menu as text (the text panel): the lineup by position, the bench, and the benchwarmers
     /// (unlocked first, the locked marked), each with its overall rating, read from the menu's own roster as it is now (it
     /// changes with each of the host's swaps; the panel is read again as it changes).
     /// </summary>

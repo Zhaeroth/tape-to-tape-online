@@ -26,7 +26,7 @@ public enum LineupSaveStep
 }
 
 /// <summary>
-/// Host (v1): a lineup change the host makes on the world map reaches friends before the next match. The game's lineup menu
+/// Host: a lineup change the host makes on the world map reaches friends before the next match. The game's lineup menu
 /// applies its swaps to the run's team in memory only (<c>TeamRosterData.ApplyChanges</c>), and the map saves the run only at
 /// its save points (a node, a map load, a relic change after a menu closes), while friends get the run only from its file
 /// (a run checkpoint, made at each save). So the host's game saves the shared run once, with the game's own save, when its

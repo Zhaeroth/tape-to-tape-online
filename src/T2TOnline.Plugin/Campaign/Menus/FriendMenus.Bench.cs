@@ -16,7 +16,7 @@ namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
 /// A friend's side of the lineup with benchwarmers (<c>BenchwarmerMenu</c>, the run start's "make your squad" screen) as a real
-/// view (D68, v1.1):
+/// view (D68):
 /// <list type="bullet">
 /// <item>It opens as the old squad menu does (FriendMenus.RunStart.cs): once the host's run start data is here (its run
 /// preview, with the lineup's benchwarmers as the host's game built them) and this PC's game has loaded the host's run as a

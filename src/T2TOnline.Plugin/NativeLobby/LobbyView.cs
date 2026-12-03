@@ -106,7 +106,7 @@ internal sealed partial class LobbyView
         ShowPanelParts(false);
     }
 
-    /// <summary>The shell is showing: its parts are awake. The first draw, and the first focus by the table.</summary>
+    /// <summary>The shell is showing: its parts are awake. The first draw, and the first focus by the lobby's rules.</summary>
     public void Opened()
     {
         _awake = true;
@@ -446,7 +446,7 @@ internal sealed partial class LobbyView
         _countdownNumber.rectTransform.localScale = new Vector3(scale, scale, 1);
     }
 
-    /// <summary>The bottom bar: the table's prompts for this role and focus, less Start, which the Start frame's own button shows with its glyph.</summary>
+    /// <summary>The bottom bar: the rules' prompts for this role and focus, less Start, which the Start frame's own button shows with its glyph.</summary>
     private void DrawPrompts()
     {
         var facts = new LobbyScreenFacts { State = _state, OverlayOn = LobbyScreens.OverlayOn(), FriendRows = _picker.Rows.Count, FocusedFriendInvitable = FocusedRowOf(_picker)?.CanInvite ?? false };
@@ -480,7 +480,7 @@ internal sealed partial class LobbyView
         _focusOf[_start.Pointer] = new LobbyFocus(LobbyFocusKind.StartRow);
     }
 
-    /// <summary>Every link by the table's <see cref="LobbyRules.Move"/>. A selector keeps its left and right empty: its own dead-end handler turns them into a change of value.</summary>
+    /// <summary>Every link by the rules' <see cref="LobbyRules.Move"/>. A selector keeps its left and right empty: its own dead-end handler turns them into a change of value.</summary>
     private void Relink()
     {
         _relinkAt = -1;
@@ -512,7 +512,7 @@ internal sealed partial class LobbyView
     {
         navigable.ClearNeighbors();
 
-        // The lobby doesn't wrap (the table): by default the game's navigation takes a dead end up or down round to the far end of the chain (verified in the game's code: MoveInDirection,
+        // The lobby doesn't wrap (the rules): by default the game's navigation takes a dead end up or down round to the far end of the chain (verified in the game's code: MoveInDirection,
         // FindWrapAroundNeighbor).
         navigable.AllowNavigationWrapAround = false;
         foreach ((LobbyDirection direction, AbstractNavigable.EDirection game) in Directions)
@@ -539,7 +539,7 @@ internal sealed partial class LobbyView
     };
 
     /// <summary>
-    /// Where a press goes from <paramref name="focus"/>: the table's move, past a card still popping in (a press held while the row changes lands on what was there
+    /// Where a press goes from <paramref name="focus"/>: the rules' move, past a card still popping in (a press held while the row changes lands on what was there
     /// when it began, never on what slid in; the links come again as the pop ends). Null: nowhere.
     /// </summary>
     private AbstractNavigable? TargetOf(in LobbyFocus focus, LobbyDirection direction)
@@ -575,7 +575,7 @@ internal sealed partial class LobbyView
     };
 
     /// <summary>
-    /// Focus put right after a change, by the table: on the same person, or the nearest place when theirs went (<see cref="LobbyRules.Repair(in LobbyFocus, LobbyState, LobbyState?)"/>).
+    /// Focus put right after a change, by the rules: on the same person, or the nearest place when theirs went (<see cref="LobbyRules.Repair(in LobbyFocus, LobbyState, LobbyState?)"/>).
     /// The same card selected again moves nothing; a different one is said in the log and counted: any is worth a look.
     /// </summary>
     private void RepairFocus(bool first, LobbyState before)
@@ -679,7 +679,7 @@ internal sealed partial class LobbyView
         }
     }
 
-    /// <summary>A card clicked (the mouse, or A on it): what A does on its place, by the table.</summary>
+    /// <summary>A card clicked (the mouse, or A on it): what A does on its place, by the rules.</summary>
     private void OnCardClick(SeatCard card)
     {
         if (LobbyShell.HandingOver || Locked || card.Leaving || card.Root == null || card.Root.WasCollected)
@@ -723,7 +723,7 @@ internal sealed partial class LobbyView
         }
     }
 
-    /// <summary>A press: what the table's prompt asks. Dead while a hand-over runs and in the half second after a return.</summary>
+    /// <summary>A press: what the rules' prompt asks. Dead while a hand-over runs and in the half second after a return.</summary>
     private void Perform(LobbyPrompt prompt)
     {
         if (LobbyShell.HandingOver || Locked || WaitsForModifier(prompt))
@@ -734,7 +734,7 @@ internal sealed partial class LobbyView
         switch (prompt.Action)
         {
             case LobbyAction.OpenInvitePanel:
-                // Y stays on the bar behind the countdown and the wait only as the table lists it: a press there does nothing, as the bar says.
+                // Y stays on the bar behind the countdown and the wait only as the rules list it: a press there does nothing, as the bar says.
                 if (_state.Role == LobbyRole.Host && _state.Phase == LobbyPhase.Open && !_state.WaitingForEveryone && LobbyRules.HasRoomToInvite(_state))
                 {
                     OpenPanel();

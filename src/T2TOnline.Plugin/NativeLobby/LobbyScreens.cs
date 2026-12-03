@@ -366,7 +366,7 @@ internal sealed class LobbyScreens : ILobbyScreens
         _actions?.HostLobby();
     }
 
-    /// <summary>Leave, or close our own: the screen has asked when the table says it must. The session then says where to land; with none, a screen closes itself.</summary>
+    /// <summary>Leave, or close our own: the screen has asked when the lobby's rules say it must. The session then says where to land; with none, a screen closes itself.</summary>
     public void LeaveOrClose()
     {
         _actions?.LeaveOrClose();

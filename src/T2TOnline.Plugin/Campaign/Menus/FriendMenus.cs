@@ -102,6 +102,12 @@ internal sealed partial class FriendMenus
     private const double IntroWaitSeconds = 8;
     private const double NextSetWaitSeconds = 5;
     private const double SwapSeconds = 4;
+
+    /// <summary>Seconds after an event's choices began to swap before the menu's own "not swapping" answer is believed.</summary>
+    private const double SwapSettleSeconds = 0.1;
+
+    /// <summary>Frames a host's click shows as the button's Down state on a friend's copy before it is let go.</summary>
+    private const int ClickShownFrames = 8;
     private const double UnlockWaitSeconds = 3;
     private const string WorldMapType = "WorldMapMenu";
     private const int LineupEveryFrames = 6;
@@ -331,7 +337,7 @@ internal sealed partial class FriendMenus
         _mirror.TryGet(menuEvent.Serial, out MirroredMenu menu);
         if (TipViews.Mirror(change, menuEvent, menu, _mirror))
         {
-            return; // the host's campaign tip: not a menu (v1)
+            return; // the host's campaign tip: not a menu
         }
 
         _views.TryGetValue(menuEvent.Serial, out View? view);
@@ -396,7 +402,7 @@ internal sealed partial class FriendMenus
     public void Update()
     {
         double now = FrameClock.Seconds;
-        TipViews.FriendTick(); // the host's campaign tip (v1)
+        TipViews.FriendTick(); // the host's campaign tip
         OwnUnlocks.Update(); // this player's own new-unlocks screen at a run's end the host's game shows none for
         foreach (View view in _views.Values)
         {
@@ -1557,7 +1563,7 @@ internal sealed partial class FriendMenus
 
         if (view.Type == MenuPayloads.Glossary)
         {
-            // Its data changes as the host's list scrolls (v1): its entry, row and list's place again.
+            // Its data changes as the host's list scrolls: its entry, row and list's place again.
             if (view.Mode == Mode.Real)
             {
                 ApplySelection(view, menu);
@@ -1851,7 +1857,7 @@ internal sealed partial class FriendMenus
         // The Nurse's procedure screen: opened here for real once the host's has taken its screen over, then its steps.
         NurseTick(view, menu, open);
 
-        if (view.Swapping && ((!open.m_IsSwappingChoices && now - view.SwapStarted > 0.1) || now - view.SwapStarted > SwapSeconds))
+        if (view.Swapping && ((!open.m_IsSwappingChoices && now - view.SwapStarted > SwapSettleSeconds) || now - view.SwapStarted > SwapSeconds))
         {
             view.Swapping = false;
             ApplyAll(view, menu);
@@ -2532,7 +2538,7 @@ internal sealed partial class FriendMenus
 
             if (data != null)
             {
-                // Its list scrolled so the row sits where the host's sits (v1).
+                // Its list scrolled so the row sits where the host's sits.
                 Try(view, "scrolling the glossary's list as the host's", () => GlossaryScrolls.Follow(glossary, entry, data));
             }
         }
@@ -2566,7 +2572,7 @@ internal sealed partial class FriendMenus
             if (button != null && Try(view, "showing the host's click", () => button.SetState(AbstractButton.EButtonState.Down, true)))
             {
                 view.Pressed = button;
-                view.ReleaseFrame = view.Frame + 8;
+                view.ReleaseFrame = view.Frame + ClickShownFrames;
             }
 
             return;
@@ -3240,7 +3246,7 @@ internal sealed partial class FriendMenus
         /// <summary>The host's procedure screen as last read (with <see cref="RowsNurse"/>), or null.</summary>
         public NurseScreenText? Nurse { get; set; }
 
-        /// <summary>The Nurse's procedure screen as a real view here (v1, FriendMenus.Nurse.cs), or null.</summary>
+        /// <summary>The Nurse's procedure screen as a real view here (FriendMenus.Nurse.cs), or null.</summary>
         public NurseView? NurseReal { get; set; }
 
         /// <summary>The procedure's name in this PC's language, for the panel's title (with <see cref="RowsNurse"/>).</summary>
@@ -3337,68 +3343,6 @@ internal sealed partial class FriendMenus
             _cast = cast;
             return cast;
         }
-    }
-}
-
-/// <summary>The text panel's names for the host's menus: in words, in English, for the log (the panel's own, in this player's language: <see cref="Panel"/>).</summary>
-internal static partial class Titles
-{
-    /// <summary>A menu's name for the log.</summary>
-    public static string Of(MenuState state) => state.Type switch
-    {
-        "EventChoiceMenu" => "Event",
-        "CanadaCurseMenu" => "Canada curse",
-        RunStartCapture.OldSquad => state.Data.Whole(RunStartCapture.ModeKey, -1) switch
-        {
-            RunPreviewSet.SuperStarOnly => "Superstar pick",
-            RunPreviewSet.FullSequence => "Old school draft",
-            _ => "Old squad",
-        },
-        "BenchwarmerMenu" => "Benchwarmers",
-        "ControllerAssignmentMenu" => "Controllers",
-        "WorldMapMenu" => "Map menu",
-        "LineupMenu" => "Lineup",
-        MenuPayloads.Game => state.Data.Text("context") switch
-        {
-            "EndOfPeriod" => "End of period",
-            "EndOfGame" => "End of game",
-            _ => "Paused",
-        },
-        MenuPayloads.RunEnd => RunEndView.Of(state.Data) switch
-        {
-            RunEndView.Variant.DuringRun => "Run stats",
-            RunEndView.Variant.History => "Run history",
-            _ => "Run summary",
-        },
-        MenuPayloads.PermanentUnlock => "New unlocks",
-        MenuPayloads.RelicReward => "Relic reward",
-        MenuPayloads.PowerUpReward => "Power-up reward",
-        MenuPayloads.ChooseMeta => "Choose a squad",
-        "CustomizableYesNoPrompt" => "Question",
-        "CustomizableDismissablePrompt" => "Notice",
-        "GameSettingsMenuV2" or "ShootoutGameSettingsMenuV2" => "Match settings",
-        "UnlockableMenu" => "Unlocks",
-        _ => Words(state.Type.EndsWith("Menu", StringComparison.Ordinal) && state.Type.Length > 4 ? state.Type[..^4] : state.Type),
-    };
-
-    /// <summary>A code name in words ("NurseHealAll": "Nurse heal all").</summary>
-    public static string Words(string name)
-    {
-        var words = new StringBuilder(name.Length + 8);
-        for (int i = 0; i < name.Length; i++)
-        {
-            char c = name[i];
-            if (i > 0 && char.IsUpper(c) && !char.IsUpper(name[i - 1]))
-            {
-                words.Append(' ').Append(char.ToLowerInvariant(c));
-            }
-            else
-            {
-                words.Append(c == '_' ? ' ' : c);
-            }
-        }
-
-        return words.ToString();
     }
 }
 #endif

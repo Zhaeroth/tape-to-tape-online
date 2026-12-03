@@ -16,7 +16,7 @@ using T2TOnline.Plugin.Diagnostics;
 namespace T2TOnline.Plugin.Campaign.Scenes;
 
 /// <summary>
-/// The General Manager's rerolled map node rewards on a friend's map at once (v1). In a General Manager squad's run, each
+/// The General Manager's rerolled map node rewards on a friend's map at once. In a General Manager squad's run, each
 /// page of the General Manager's event rerolls the rewards of the map's Fan, Chaos and skater-training nodes in place, at
 /// random (<c>GeneralManagerEvent.RerollSkaterNodeRewards</c>, from <c>NextChoices</c>: <c>GenerateReward</c>, the node's
 /// <c>nodeRewardID</c>, <c>SetupTooltip</c>).

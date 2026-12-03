@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace T2TOnline.Plugin.NativeLobby;
 
-/// <summary>Which of Steam's avatar images the lobby wants: small and medium for lists, large for a seat.</summary>
+/// <summary>Which of Steam's avatar images the lobby wants: medium for lists, large for a seat and the details pane (small, Steam's third size, keeps the values in step with <c>SteamAvatarSize</c>).</summary>
 internal enum AvatarSize
 {
     /// <summary>Steam's small avatar (32 x 32 in practice).</summary>
@@ -19,7 +19,7 @@ internal enum AvatarSize
     /// <summary>Steam's medium avatar (64 x 64 in practice): friends lists and the browser's rows.</summary>
     Medium = 1,
 
-    /// <summary>Steam's large avatar (184 x 184 in practice): a seat in the lobby.</summary>
+    /// <summary>Steam's large avatar (184 x 184 in practice): a seat in the lobby and the details pane.</summary>
     Large = 2,
 }
 

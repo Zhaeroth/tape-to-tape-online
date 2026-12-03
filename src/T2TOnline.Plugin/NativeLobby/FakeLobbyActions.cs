@@ -25,7 +25,6 @@ internal sealed class FakeLobbyActions : ILobbyActions
     /// <summary>A hard name: three scripts and an emoji.</summary>
     public const string NameMixed = "玩家一号 Ж 😀";
 
-    private const string Protocol = "fake";
     private static readonly IReadOnlyList<PickerFriend> NoFriends = Array.Empty<PickerFriend>();
 
     private readonly LobbyMeter _meter = new();

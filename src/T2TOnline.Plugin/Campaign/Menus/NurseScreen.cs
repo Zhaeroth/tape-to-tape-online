@@ -17,10 +17,10 @@ using UnityEngine;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The Nurse (v1). Its cards are a real view like any other event's (<see cref="EventCapture"/>, <see cref="EventViews"/>);
+/// The Nurse. Its cards are a real view like any other event's (<see cref="EventCapture"/>, <see cref="EventViews"/>);
 /// picking one hands the event screen over to the game's own procedure screen (<c>NurseProcedureScreen</c>: a takeover with its
 /// own roster, state and input, and a commit that changes the run). A friend's game opens the same screen for real when it can
-/// (v1: <see cref="NurseHost"/>, <see cref="NurseRosters"/>, <see cref="NurseFollow"/>); the text here is what it shows
+/// (<see cref="NurseHost"/>, <see cref="NurseRosters"/>, <see cref="NurseFollow"/>); the text here is what it shows
 /// otherwise, over its real event screen.
 /// <list type="bullet">
 /// <item>Host: while its event menu is taken over (<c>EventChoiceMenu.m_IsTakenOver</c>), the menu's data carries the

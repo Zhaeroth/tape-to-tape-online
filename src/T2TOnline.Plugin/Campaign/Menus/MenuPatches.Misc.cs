@@ -8,8 +8,7 @@ using Il2CppTape2Tape.Hockey.UI;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The patches of the other menus shown for real on a friend (v1; Hooks/hooks.txt, "v1: prompts,
-/// ..."): all on unfolded, non-generic methods.
+/// The patches of the other menus shown for real on a friend (Hooks/hooks.txt, "Prompts as real views on a friend"): all on unfolded, non-generic methods.
 /// <list type="bullet">
 /// <item>Prompts (<see cref="PromptViews"/>): the two customizable prompts' <c>InitData</c> (host: their data goes with the
 /// menu; friend: the binding); the friend's own yes, no and cancel clicks and a notice's dismissal on a prompt it shows for

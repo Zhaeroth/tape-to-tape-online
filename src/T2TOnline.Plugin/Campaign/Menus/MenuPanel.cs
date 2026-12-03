@@ -29,7 +29,7 @@ internal sealed record PanelContent(string Title, string Host, string Note, IRea
 }
 
 /// <summary>
-/// The text panel (D43, v1): a host's menu a friend's game can't show for real (almost every menu is real since v1: this is the fallback, with why
+/// The text panel (D43): a host's menu a friend's game can't show for real (almost every menu is real: this is the fallback, with why
 /// in the log, and a note's fallback when the game's own toast can't show it), in the middle of the friend's screen, clear of the status box on its
 /// left, with the host's cursor marked as it moves. It is drawn from the game's own parts (<see cref="MenuPanelNative"/>: the game's notice prompt,
 /// its fonts in this player's language, its buttons' looks), ticked by the native screens' layer; Unity's immediate-mode GUI from the plugin's

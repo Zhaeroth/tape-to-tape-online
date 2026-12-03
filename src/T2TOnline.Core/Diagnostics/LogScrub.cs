@@ -215,7 +215,7 @@ public sealed class LogScrub
 
     /// <summary>
     /// Adds folders to replace, each a folder and its label (<c>&lt;game folder&gt;</c>). Ignoring case and the kind of
-    /// slash, only as a whole name (<c>C:\Users\bob</c> isn't in <c>C:\Users\bobby</c>), longer folders first; folders of
+    /// slash, only as a whole name (<c>C:\Users\Alex</c> isn't in <c>C:\Users\Alexis</c>), longer folders first; folders of
     /// three characters or fewer (a drive) are left out. A folder added again takes its new label.
     /// </summary>
     public void AddFolders(IEnumerable<KeyValuePair<string, string>> folders)

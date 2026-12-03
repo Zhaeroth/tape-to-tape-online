@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace T2TOnline.Core.Lobby;
 
-/// <summary>What the mod does with a notice for the player. Every site that used to put a line in the status box has one.</summary>
+/// <summary>What the mod does with a notice for the player. Every notice has one.</summary>
 public enum NoticeKind
 {
     /// <summary>Nothing on screen: the log has it, and the developer's status box. A routine line, or one the lobby's own screen already says.</summary>

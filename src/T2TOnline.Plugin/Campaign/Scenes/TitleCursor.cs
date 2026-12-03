@@ -343,7 +343,7 @@ internal static class TitleCursor
             __result = false;
             if (_heldPrompts++ == 0)
             {
-                ModLog.Info("Scenes: the game's onboarding prompt was held off on this title (a lobby is open or this PC follows a host: it would save the profile and wait for an answer here); further ones are only counted.");
+                ModLog.Info("Scenes: the game's onboarding prompt was held off on this title (a lobby is open or this PC follows a host: it would save the profile and wait for an answer here); further ones are not logged.");
             }
 
             return false;

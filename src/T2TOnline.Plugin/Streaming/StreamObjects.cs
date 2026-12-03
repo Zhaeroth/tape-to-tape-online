@@ -866,7 +866,7 @@ internal sealed class StreamObjects
 
     /// <summary>
     /// Builds the index of the game's templates for objects the host's game makes during play now, at playback start (a
-    /// fresh match only): built at the first such object it was a look over every loaded object (about 11,000) inside a
+    /// fresh match only): built at the first such object, it would be a look over every loaded object (about 11,000) inside a
     /// live frame, an 11-17 ms hitch on a friend mid-match (seen as "receive" spikes in the logs).
     /// </summary>
     public void PrepareTemplates()
@@ -965,7 +965,7 @@ internal sealed class StreamObjects
 
     /// <summary>
     /// Every root object with a replay object, by name: prefab assets and live ones apart. One look over every loaded
-    /// object per playback (it was one per new name).
+    /// object per playback, not one per new name.
     /// </summary>
     private void IndexTemplates()
     {

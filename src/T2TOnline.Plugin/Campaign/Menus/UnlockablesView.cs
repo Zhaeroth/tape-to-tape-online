@@ -625,7 +625,7 @@ internal sealed class UnlockPlan
     /// <summary>This PC's tab index by tab code.</summary>
     public Dictionary<int, int> Tabs { get; } = new();
 
-    /// <summary>Rows given the host's states, rows whose state differed here, rows the host didn't send.</summary>
+    /// <summary>Rows given the host's states.</summary>
     public int Applied { get; set; }
 
     /// <summary>Rows whose state here differed from the host's.</summary>

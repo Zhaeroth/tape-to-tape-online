@@ -24,7 +24,7 @@ src/T2TOnline.Plugin/Match/MatchSetup.cs | objectname | 1 | a scene's name (the 
 src/T2TOnline.Plugin/NativeLobby/LobbyLocalization.cs | objectname | 1 | the game's language source asset's name
 src/T2TOnline.Plugin/NativeLobby/LobbyShell.cs | objectname | 1 | a lobby screen part's name (the mod's own clones), its IDs cut by UiObjectName.ForLog
 src/T2TOnline.Plugin/Online/OnlineSession.Remap.cs | objectname | 2 | a gamepad's product name (kept in logs on purpose: input bugs need it)
-src/T2TOnline.Plugin/Spikes/LoopbackSpike.cs | objectname | 1 | a gamepad's product name (kept in logs on purpose: input bugs need it)
+src/T2TOnline.Plugin/Input/PadLoopbackTool.cs | objectname | 1 | a gamepad's product name (kept in logs on purpose: input bugs need it)
 src/T2TOnline.Plugin/Streaming/Rumble.cs | objectname | 1 | a gamepad's product name (kept in logs on purpose: input bugs need it)
 src/T2TOnline.Core/Campaign/ProgressApplier.cs | name | 2 | _host is the host's log tag (ProgressFriend makes the applier with _hostTag), never a name
 src/T2TOnline.Core/Campaign/SaveBackupFiles.cs | jsonname | 1 | a backup manifest's file name (the mod's own manifest.json, each checked by IsPlainFileName): a save file's name, never a person's

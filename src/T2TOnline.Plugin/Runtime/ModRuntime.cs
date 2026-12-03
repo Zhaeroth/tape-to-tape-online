@@ -13,7 +13,6 @@ using T2TOnline.Plugin.Match;
 using T2TOnline.Plugin.Online;
 using T2TOnline.Plugin.Online.Panel;
 using T2TOnline.Plugin.Replay;
-using T2TOnline.Plugin.Spikes;
 using T2TOnline.Plugin.Streaming;
 using UnityEngine;
 
@@ -24,11 +23,11 @@ namespace T2TOnline.Plugin.Runtime;
 /// Rewired is up. A player reaches every function on the game's own screens (the title's Online menu, Settings > Online); no key but
 /// Insert (BugReports) does anything in the players' build (D142). With the DevTools setting, the developer's keys: F1 the mod's panel
 /// (<see cref="ModPanel"/>), F7 joins a friend or hosts, Shift+F7 hosts, Ctrl+F6 the one-PC test while hosting, Ctrl+F5 a simulated drop
-/// as a friend, F9 the net overlay (with the status box), F8 for the controller loopback (M0.2), Ctrl+F9 for a snapshot capture and F11 to play it back onto the frozen match (M0.3), F10 to
+/// as a friend, F9 the net overlay (with the status box), F8 for the controller loopback, Ctrl+F9 for a snapshot capture and F11 to play it back onto the frozen match, F10 to
 /// ask the game for a brawl challenge, Ctrl+F10 to open the next kind of event on the world map (events come up at random;
 /// <see cref="Campaign.Menus.EventDevKey"/>), Ctrl+F11 for the run-start carrier's self-test
-/// (<see cref="Campaign.Menus.RunStartSelfTest"/>), Ctrl+F12 for the native lobby's check tour (<see cref="NativeLobby.LobbyUiCheck"/>), F3/F4 to record a match and play it back in client mode (M2), F2 to load a
-/// recording's match fresh and play it onto it (M3). No key acts while the game window isn't focused.
+/// (<see cref="Campaign.Menus.RunStartSelfTest"/>), Ctrl+F12 for the native lobby's check tour (<see cref="NativeLobby.LobbyUiCheck"/>), F3/F4 to record a match and play it back in client mode, F2 to load a
+/// recording's match fresh and play it onto it. No key acts while the game window isn't focused.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "Lives for the whole game session; Shutdown closes the recorder.")]
 internal sealed partial class ModRuntime
@@ -39,7 +38,7 @@ internal sealed partial class ModRuntime
     private static readonly System.Collections.Generic.Dictionary<string, int> ToolFailures = new(StringComparer.Ordinal);
     private static Il2CppSystem.Action? _brawlOpened; // F10's offer callback, kept alive (OfferBrawl)
 
-    private readonly LoopbackSpike _loopback;
+    private readonly PadLoopbackTool _loopback;
     private readonly FrozenReplay _frozenReplay = new();
     private readonly OnlineSession _online;
     private readonly ModPanel? _panel; // the developer's only: none at all in the players' build (nor its input patches)
@@ -64,7 +63,7 @@ internal sealed partial class ModRuntime
     /// <summary>Creates the runtime.</summary>
     /// <param name="loopbackDelayMs">The loopback's simulated link delay.</param>
     /// <param name="devTools">True to make the developer's test keys live (the DevTools setting).</param>
-    /// <param name="modVersion">The mod's release ("0.9.2-beta"), for the Steam lobby, the handshake and the screens.</param>
+    /// <param name="modVersion">The mod's release ("0.12.2-beta"), for the Steam lobby, the handshake and the screens.</param>
     /// <param name="gameBuild">The first 8 bytes of GameAssembly.dll's SHA-256, which friends must match.</param>
     /// <param name="gameRoot">The game folder.</param>
     /// <param name="harmony">The mod's Harmony instance, for the stream recorder's direct-sound patch.</param>
@@ -72,7 +71,7 @@ internal sealed partial class ModRuntime
     public ModRuntime(int loopbackDelayMs, bool devTools, string modVersion, ulong gameBuild, string gameRoot, HarmonyLib.Harmony harmony, string? startupNotice = null)
     {
         _streaming = new MatchStreaming(harmony);
-        _loopback = new LoopbackSpike(loopbackDelayMs);
+        _loopback = new PadLoopbackTool(loopbackDelayMs);
         _updateRehearsal = UpdateRehearsal;
         _updateLoopback = _loopback.Update;
         _lateUpdateFrozenReplay = _frozenReplay.LateUpdate;
@@ -138,7 +137,7 @@ internal sealed partial class ModRuntime
             }
             catch (Exception ex)
             {
-                // The report only explains things; it must not stop the tests.
+                // The report only explains things; a failure must not stop the virtual controllers' definitions below.
                 ModLog.Error("Rewired report failed", ex);
             }
 

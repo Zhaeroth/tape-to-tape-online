@@ -46,6 +46,9 @@ internal static class GameMenuViews
     private const float FadeOut = 0.2f;
     private const int MaxOurs = 8;
 
+    /// <summary>Frames between looks for menus that are gone (about two seconds at 60 fps).</summary>
+    private const int PruneFrames = 120;
+
     private static readonly Dictionary<IntPtr, Shown> Ours = new();
     private static readonly List<Watched> Watching = new();
     private static readonly Dictionary<IntPtr, string> Failures = new();
@@ -408,7 +411,7 @@ internal static class GameMenuViews
             }
         }
 
-        if (Ours.Count > 0 && UnityEngine.Time.frameCount % 120 == 0)
+        if (Ours.Count > 0 && UnityEngine.Time.frameCount % PruneFrames == 0)
         {
             Prune();
         }
@@ -753,7 +756,7 @@ internal static class GameMenuViews
     }
 
     /// <summary>
-    /// The host's injury list rows (v1) written into this PC's own list after its <c>Show</c>
+    /// The host's injury list rows written into this PC's own list after its <c>Show</c>
     /// drew its own: each row's forward found in this PC's copy of the run's team by its asset id's print, its icon from this
     /// PC's injury system (the same kind, type and definition), made with the game's own <c>InjuryChangeData</c> and shown by
     /// the list's own <c>AutoCyclingList.Refresh</c> with the game's own delegates (the ones its own refresh in this

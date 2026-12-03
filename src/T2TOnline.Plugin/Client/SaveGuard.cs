@@ -27,7 +27,7 @@ namespace T2TOnline.Plugin.Client;
 /// the quit back to the menu, and a failed or dropped session that leaves the match loaded. If the game is back at its
 /// main menu before the match loaded, the hold ends there;</item>
 /// <item>client mode, while it's on;</item>
-/// <item>a host's campaign followed here (<see cref="HoldForCampaign"/>, M4, D41): for the whole campaign session, since
+/// <item>a host's campaign followed here (<see cref="HoldForCampaign"/>, D41): for the whole campaign session, since
 /// the friend's game then holds the host's run;</item>
 /// <item>saves restored from a backup (<see cref="HoldUntilRestart"/>, D46): until the game restarts, so what the game
 /// still holds in memory can't overwrite the restored files;</item>

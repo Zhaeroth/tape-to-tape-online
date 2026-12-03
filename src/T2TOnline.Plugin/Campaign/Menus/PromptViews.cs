@@ -19,10 +19,10 @@ using PromptResult = Il2CppTape2Tape.Customization.UI.PromptTemplateMenu.PromptT
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// The game's prompts as real views on a friend (v1):
+/// The game's prompts as real views on a friend:
 /// <list type="bullet">
 /// <item>The two customizable prompts (<c>CustomizableYesNoPrompt</c>, <c>CustomizableDismissablePrompt</c>): the host reads
-/// the prompt's data at its <c>InitData</c> and sends it as a <see cref="MenuAttachmentKind.Prompt"/> attachment (format 2, v1),
+/// the prompt's data at its <c>InitData</c> and sends it as a <see cref="MenuAttachmentKind.Prompt"/> attachment (format 2),
 /// each text with the exact term the game made it from: every way the game makes a prompt (the callers' literal
 /// keys, the open menus' own <c>LocalizedString</c> fields; <see cref="PromptProvenance"/>) is made as the game made it and
 /// compared with the prompt's texts; only when none gives them all is each text's term picked from the game's terms with that

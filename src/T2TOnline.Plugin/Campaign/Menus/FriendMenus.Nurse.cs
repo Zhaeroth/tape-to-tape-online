@@ -15,7 +15,7 @@ using UnityEngine;
 namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>
-/// A friend's side of the Nurse's procedure screen as a real view (v1).
+/// A friend's side of the Nurse's procedure screen as a real view.
 /// <list type="number">
 /// <item>The roster (<see cref="NurseRebuild"/>): when the Nurse's event view is prepared (it waits for the host's roster,
 /// sent right after the choices), the host's roster is rebuilt here with the game's own factory and checked
@@ -601,9 +601,6 @@ internal sealed partial class FriendMenus
     /// <summary>The host's commit's outcome for its open menu <paramref name="serial"/>, when it came (with its roster), else null.</summary>
     private NurseOutcome? Outcome(uint serial) =>
         _attachments.Get(serial, MenuAttachmentKind.NurseRoster) is { } attachment && attachment.TryGetNurseRoster(out NurseRosterData? roster) ? roster?.Outcome : null;
-
-    /// <summary>The host's name for lines ("Alex"), or "the host".</summary>
-    private string HostName => _host.Length > 0 ? _host : "the host";
 }
 
 /// <summary>A friend's state of the Nurse's procedure screen for one event menu view.</summary>

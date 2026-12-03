@@ -28,7 +28,7 @@ public readonly record struct StatDisplayOptions(int CurrentBasic, int CurrentOv
 }
 
 /// <summary>
-/// The skater details panels' detailed stats (v1). A <c>SkaterDetailedStats</c> panel (the lineup's details box and its
+/// The skater details panels' detailed stats. A <c>SkaterDetailedStats</c> panel (the lineup's details box and its
 /// compare box, the run-start lineup's) listens to the "UI Left Trigger" action straight from Rewired, on every player that
 /// controls the menus (<c>RegisterDetailedStatsInput</c>: just pressed and just released), not through a shortcut of its
 /// menu, so the host's press reached only the host's panels. The host's menu data says whether its panels show their

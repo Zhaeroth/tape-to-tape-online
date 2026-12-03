@@ -116,7 +116,7 @@ public static class SavePathText
     /// <summary>
     /// <paramref name="text"/> with each of <paramref name="folders"/> (a folder and the placeholder it becomes) replaced,
     /// ignoring case and the kind of slash; longer folders first, so a save folder inside the profile keeps its own name. A
-    /// folder counts only as a whole name (<c>C:\Users\bob</c> isn't in <c>C:\Users\bobby</c>). Folders of three characters
+    /// folder counts only as a whole name (<c>C:\Users\Alex</c> isn't in <c>C:\Users\Alexis</c>). Folders of three characters
     /// or fewer (a drive) are skipped. Null gives "".
     /// </summary>
     public static string Redact(string? text, IEnumerable<KeyValuePair<string, string>> folders)

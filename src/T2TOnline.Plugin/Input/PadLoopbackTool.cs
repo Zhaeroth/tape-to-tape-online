@@ -9,17 +9,16 @@ using Il2CppRewired;
 using T2TOnline.Core.Diagnostics;
 using T2TOnline.Core.Input;
 using T2TOnline.Plugin.Diagnostics;
-using T2TOnline.Plugin.Input;
 using Player = Il2CppRewired.Player;
 
-namespace T2TOnline.Plugin.Spikes;
+namespace T2TOnline.Plugin.Input;
 
 /// <summary>
-/// M0.2: your real gamepad drives a virtual pad through the whole remote-input path (<see cref="PadLoopback"/>), and
-/// the game sees only the virtual pad. Toggled with F8. If the join screen, menus, skating and brawls all work this
-/// way, a friend's pad will work the same way once the link is a real network.
+/// The developer's controller loopback (F8, DevTools): this PC's own gamepad drives a virtual pad through the whole
+/// remote-input path (<see cref="PadLoopback"/>) with a simulated one-way delay, and the game sees only the virtual pad,
+/// so how a pad feels online (the join screen, menus, skating and brawls) can be checked on one PC.
 /// </summary>
-internal sealed class LoopbackSpike
+internal sealed class PadLoopbackTool
 {
     private const int HoldsLoggedIndividually = 40;
 
@@ -34,8 +33,8 @@ internal sealed class LoopbackSpike
     private bool _joined;
     private bool _faulted;
 
-    /// <summary>Creates the spike; <paramref name="delayMs"/> is the simulated one-way link delay.</summary>
-    public LoopbackSpike(int delayMs) => _delayMs = Math.Clamp(delayMs, 0, 1000);
+    /// <summary>Creates the tool; <paramref name="delayMs"/> is the simulated one-way link delay.</summary>
+    public PadLoopbackTool(int delayMs) => _delayMs = Math.Clamp(delayMs, 0, 1000);
 
     /// <summary>True while the loopback is running.</summary>
     public bool Active => _pad != null;

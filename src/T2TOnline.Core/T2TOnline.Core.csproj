@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Game-independent networking core: protocol, bit packing, clocks, jitter buffers.
+  <!-- Game-independent logic: the wire protocol, the session, the stream, the campaign's mirroring and progress, the
+       lobby's rules and words, diagnostics and bug reports, save backups, bit packing and clocks.
        Loads inside the game (MelonLoader's .NET 6 runtime) and in plain .NET for tests. -->
   <PropertyGroup>
     <TargetFramework>$(T2TModTargetFramework)</TargetFramework>
