@@ -70,6 +70,22 @@ public enum LobbyDeviceLook
     Mark,
 }
 
+/// <summary>What an arrival's pop does now (<see cref="LobbyRow.PopStep"/>).</summary>
+public enum LobbyPopStep
+{
+    /// <summary>Nothing: the card isn't on screen (a list or a menu over the board), so nothing pops and nothing is judged by it.</summary>
+    Skip,
+
+    /// <summary>The game's own clip, now.</summary>
+    Native,
+
+    /// <summary>Asked again next frame: the game's animator of a card made or woken this frame may not be up yet.</summary>
+    Wait,
+
+    /// <summary>The game's keys on the mod's tick: the animator never came up.</summary>
+    Keys,
+}
+
 /// <summary>
 /// The lobby's row of cards (D152, layout A): what each card says, how it moves as places come and go, and the log's lines for it.
 /// The motion is the game's own: an arrival pops with the controller screen's keys (scale 1, 1.17 at 0.033 s, 1.05 at 0.083 s,
@@ -86,6 +102,12 @@ public static class LobbyRow
 
     /// <summary>A leaving card's fade.</summary>
     public const double FadeSeconds = 0.1;
+
+    /// <summary>
+    /// The frames an arrival's pop waits for the game's animator to come up before it takes the game's keys instead: a card is made or
+    /// woken in the frame its person arrives, and its animator may be up only by a later frame.
+    /// </summary>
+    public const int PopWaitFrames = 3;
 
     // The pop's keys: time and scale.
     private static readonly (double At, float Scale)[] PopKeys = { (0, 1f), (0.033, 1.17f), (0.083, 1.05f), (PopSeconds, 1f) };
@@ -121,6 +143,17 @@ public static class LobbyRow
 
         return 1f;
     }
+
+    /// <summary>
+    /// What an arrival's pop by the game's own clip does now: nothing while its card isn't <paramref name="shown"/>; the clip once the
+    /// game's animator is <paramref name="animatorUp"/>; else it waits, for up to <see cref="PopWaitFrames"/> frames since it was asked
+    /// (<paramref name="framesWaited"/>), and only then takes the keys. A count that isn't one (below 0) never waits.
+    /// </summary>
+    public static LobbyPopStep PopStep(bool shown, bool animatorUp, int framesWaited) =>
+        !shown ? LobbyPopStep.Skip
+        : animatorUp ? LobbyPopStep.Native
+        : framesWaited is >= 0 and < PopWaitFrames ? LobbyPopStep.Wait
+        : LobbyPopStep.Keys;
 
     /// <summary>A leaving card's opacity <paramref name="elapsed"/> seconds into its fade.</summary>
     public static float Fade(double elapsed) => !double.IsFinite(elapsed) || elapsed >= FadeSeconds ? 0f : 1f - (float)(Math.Max(elapsed, 0) / FadeSeconds);

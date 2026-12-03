@@ -134,6 +134,29 @@ public class LobbyRowTests
     }
 
     [Fact]
+    public void The_games_clip_waits_a_few_frames_for_its_animator_before_the_keys_take_over()
+    {
+        // A card made or woken in the frame its person arrives: its animator may be up only by a later frame.
+        Assert.Equal(LobbyPopStep.Native, LobbyRow.PopStep(shown: true, animatorUp: true, framesWaited: 0));
+        Assert.Equal(LobbyPopStep.Wait, LobbyRow.PopStep(shown: true, animatorUp: false, framesWaited: 0));
+        Assert.Equal(LobbyPopStep.Wait, LobbyRow.PopStep(shown: true, animatorUp: false, framesWaited: LobbyRow.PopWaitFrames - 1));
+        Assert.Equal(LobbyPopStep.Native, LobbyRow.PopStep(shown: true, animatorUp: true, framesWaited: LobbyRow.PopWaitFrames - 1));
+        Assert.Equal(LobbyPopStep.Keys, LobbyRow.PopStep(shown: true, animatorUp: false, framesWaited: LobbyRow.PopWaitFrames));
+        Assert.Equal(LobbyPopStep.Keys, LobbyRow.PopStep(shown: true, animatorUp: false, framesWaited: -1));
+        Assert.InRange(LobbyRow.PopWaitFrames, 2, 10);
+    }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 0)]
+    [InlineData(false, 99)]
+    public void A_card_nobody_sees_never_pops_and_never_gives_up_the_games_clip(bool animatorUp, int framesWaited)
+    {
+        // Under the invite list (the board hidden) or a menu over the lobby: an inactive animator is never up, and that says nothing of the clip.
+        Assert.Equal(LobbyPopStep.Skip, LobbyRow.PopStep(shown: false, animatorUp, framesWaited));
+    }
+
+    [Fact]
     public void A_leave_fades_out_in_a_tenth_of_a_second()
     {
         Assert.Equal(1f, LobbyRow.Fade(0));

@@ -170,6 +170,10 @@ internal sealed partial class LobbyView
                 if (was.IsEmpty && !seat.IsEmpty)
                 {
                     card.Pop();
+                    if (seat.Stage == SeatStage.Here)
+                    {
+                        LobbySounds.Play(LobbySounds.Arrived); // here at once, as a row's new card says it
+                    }
                 }
 
                 Moment(card, was, seat);

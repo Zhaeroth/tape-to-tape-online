@@ -14,9 +14,11 @@ namespace T2TOnline.Plugin.NativeLobby.Widgets;
 /// <c>TeamLogo</c> cloned (its image cleared; its <c>ControllerAssignmentFeedbackElement</c> and its <c>GenericFeedback_Big_Ctrl</c> animator kept)
 /// as the holder of the card's contents, and its <c>Play</c> asked, audio skipped (the lobby plays its sound through <see cref="LobbySounds"/>): the
 /// game's clip scales the holder from the game's own code. <c>Play</c> sets the animator's Good trigger only when its animator is initialised, and
-/// with <c>SkipAudio</c> touches no sound (verified in the game's code: <c>ControllerAssignmentFeedbackElement.Play</c>). When that can't run (the
-/// element didn't clone, its animator isn't up) or ran and moved nothing, the game's keys (scale 1, 1.17, 1.05, 1 over 0.2 s,
-/// <see cref="LobbyRow.PopScale"/>) on the mod's tick scale the contents instead, for the rest of the game. The log says once which, and why.
+/// with <c>SkipAudio</c> touches no sound (verified in the game's code: <c>ControllerAssignmentFeedbackElement.Play</c>). A card is made or woken in the
+/// frame its person arrives, so an animator not up yet is asked again on the next frames (<see cref="LobbyRow.PopStep"/>); a card nobody sees (the
+/// invite list over the board: an inactive animator is never up) doesn't pop, and judges nothing. When the clip can't run (the element didn't clone,
+/// its animator never came up) or ran and moved nothing, the game's keys (scale 1, 1.17, 1.05, 1 over 0.2 s, <see cref="LobbyRow.PopScale"/>) on the
+/// mod's tick scale the contents instead, for the rest of the game. The log says once which, and why.
 /// </summary>
 internal sealed class ArrivalPop
 {
@@ -32,6 +34,7 @@ internal sealed class ArrivalPop
     private readonly Animator? _animator;
     private RectTransform? _body;
     private double _at = -1;
+    private int _waitFrom = -1;
     private bool _native;
     private bool _moved;
 
@@ -44,6 +47,9 @@ internal sealed class ArrivalPop
 
     /// <summary>The holder the card's contents go under: what the game's clip scales.</summary>
     public RectTransform Holder => _holder;
+
+    /// <summary>True while a pop runs, or waits a frame or two for the game's animator.</summary>
+    public bool Running => _at >= 0;
 
     /// <summary>A holder filling <paramref name="parent"/>: the game's element when it clones, else a plain one (the keys then). Never throws for the element.</summary>
     public static ArrivalPop Make(Transform parent)
@@ -89,45 +95,46 @@ internal sealed class ArrivalPop
         return new ArrivalPop(plain, null, null);
     }
 
-    /// <summary>Pops <paramref name="body"/> (a child of <see cref="Holder"/>) now.</summary>
+    /// <summary>Pops <paramref name="body"/> (a child of <see cref="Holder"/>) now, or as soon as the game's animator is up; nothing when it isn't on screen.</summary>
     public void Play(RectTransform body)
     {
         _body = body;
-        _at = Streaming.FrameClock.Seconds;
         _moved = false;
         _native = false;
-        if (_keysBecause == null && _element != null && _animator != null && !_element.WasCollected && !_animator.WasCollected)
+        _waitFrom = -1;
+        _at = -1;
+        if (!Shown())
         {
-            try
-            {
-                if (_animator.isInitialized)
-                {
-                    _element.Play(false, ControllerAssignmentFeedbackElement.EOptions.SkipAudio);
-                    _native = true;
-                }
-                else
-                {
-                    _keysBecause = "its animator isn't initialised";
-                }
-            }
-            catch (Exception ex)
-            {
-                _keysBecause = $"its Play failed: {ModLog.SafeErrorText(ex)}";
-            }
-        }
-        else
-        {
-            _keysBecause ??= "the game's element wasn't made";
+            return; // under the invite list or a menu: nobody sees it, and an animator asleep there says nothing of the game's clip
         }
 
-        SayWay();
+        _at = Streaming.FrameClock.Seconds;
+        if (_keysBecause == null && (_element == null || _animator == null || _element.WasCollected || _animator.WasCollected))
+        {
+            _keysBecause = "the game's element wasn't made";
+        }
+
+        if (_keysBecause != null)
+        {
+            SayWay();
+            return;
+        }
+
+        _waitFrom = Streaming.FrameClock.Frame;
+        StepNative();
     }
 
-    /// <summary>Every frame while it runs: the keys on the body, or a look at whether the game's clip moved the holder.</summary>
+    /// <summary>Every frame while it runs: the keys on the body, or a look at whether the game's clip moved the holder; while it waits, the animator asked again.</summary>
     public void Tick(double now)
     {
         if (_at < 0)
         {
+            return;
+        }
+
+        if (_waitFrom >= 0)
+        {
+            StepNative();
             return;
         }
 
@@ -138,7 +145,9 @@ internal sealed class ArrivalPop
             if (elapsed >= CheckSeconds)
             {
                 _at = -1;
-                if (!_moved && _keysBecause == null)
+
+                // A board hidden mid-pop (the invite list opened) stops its animator: that says nothing of the clip.
+                if (!_moved && _keysBecause == null && Shown())
                 {
                     _keysBecause = "its clip moved nothing";
                     _waySaid = false;
@@ -165,9 +174,58 @@ internal sealed class ArrivalPop
     public void Stop()
     {
         _at = -1;
+        _waitFrom = -1;
         if (_body != null)
         {
             _body.localScale = Vector3.one;
+        }
+    }
+
+    /// <summary>The game's clip once its animator is up (the same frame as asked, or one of the next few); the keys from now when it never comes up.</summary>
+    private void StepNative()
+    {
+        try
+        {
+            switch (LobbyRow.PopStep(Shown(), _animator!.isInitialized, Streaming.FrameClock.Frame - _waitFrom))
+            {
+                case LobbyPopStep.Wait:
+                    return;
+                case LobbyPopStep.Skip:
+                    _waitFrom = -1;
+                    _at = -1; // hidden while it waited: no pop, and nothing judged
+                    return;
+                case LobbyPopStep.Native:
+                    _waitFrom = -1;
+                    _element!.Play(false, ControllerAssignmentFeedbackElement.EOptions.SkipAudio);
+                    _native = true;
+                    break;
+                default:
+                    _waitFrom = -1;
+                    _keysBecause = "its animator isn't initialised";
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            _waitFrom = -1;
+            _native = false;
+            _keysBecause = $"its Play failed: {ModLog.SafeErrorText(ex)}";
+        }
+
+        _at = Streaming.FrameClock.Seconds; // the clip or the keys from now
+        SayWay();
+    }
+
+    /// <summary>True when the holder is on screen (its animator can run). Never throws: a holder gone is not on screen.</summary>
+    private bool Shown()
+    {
+        try
+        {
+            return !_holder.WasCollected && _holder.gameObject.activeInHierarchy;
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 

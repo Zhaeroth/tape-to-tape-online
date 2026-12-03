@@ -465,10 +465,13 @@ internal sealed class SeatCard
         }
     }
 
-    /// <summary>An arrival: the game's pop. Nothing waits for it.</summary>
+    /// <summary>An arrival: the game's pop. Nothing waits for it. A pop still running isn't begun again (a joiner here a moment after their place came).</summary>
     public void Pop()
     {
-        _pop.Play(_invite ? _inviteBody : _body);
+        if (!_pop.Running)
+        {
+            _pop.Play(_invite ? _inviteBody : _body);
+        }
     }
 
     /// <summary>To its place on the canvas: at once (a new card, a new layout) or by the game's slide.</summary>
