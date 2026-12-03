@@ -239,6 +239,7 @@ Data.Lineup::SetSlotId
 Data.SkaterData::id
 Data.SkaterData::OriginalId  # the setter is folded (x289): called only
 Data.SkaterData::GenerateID  # folded with BenchPower.GenerateID: called only
+Data.SkaterData::numberFormat  # a match's back-number styles (D159): read on the host with the roster, set on a friend's campaign skaters before the match loads (a plain write: the game writes it with no barrier)
 Data.ForwardData::bodySkin
 Data.ForwardData::bodyAwaySkin
 Data.RandomTeamData::elites

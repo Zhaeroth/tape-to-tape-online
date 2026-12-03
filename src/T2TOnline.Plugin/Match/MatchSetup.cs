@@ -472,6 +472,7 @@ internal static partial class MatchSetup
             add($"{side}.forward.{i}", NetValue.FromString(forward != null ? forward.OriginalId ?? string.Empty : string.Empty));
         }
 
+        CaptureNumberFormats(team, side, forwards, add);
         Il2CppSystem.Collections.Generic.List<Lineup>? lines = team.lines;
         int lineCount = lines?.Count ?? 0;
         add($"{side}.lines", NetValue.FromInt(lineCount));
@@ -1363,6 +1364,9 @@ internal static partial class MatchSetup
 
         /// <summary>The setup's values as they came.</summary>
         public IReadOnlyList<KeyValuePair<string, NetValue>> Setup { get; }
+
+        /// <summary>A key's value as it came (of any kind), or <see cref="NetValue.Null"/> when the setup hasn't it.</summary>
+        public NetValue Value(string key) => _values.TryGetValue(key, out NetValue value) ? value : NetValue.Null;
 
         public string Text(string key) => _values.TryGetValue(key, out NetValue value) && value.Kind == NetValueKind.Text ? value.Text ?? string.Empty : string.Empty;
 

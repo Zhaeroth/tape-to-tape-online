@@ -546,6 +546,9 @@ internal static partial class MatchSetup
                 return false;
             }
 
+            // The host's back-number styles (D159), on both sides' skaters now that both are set.
+            SetNumberFormats(values, home, teams!.visitorTeam, before, notes);
+
             // As LaunchMatch: the run's own team, not a copy.
             teams!.homeTeam = home;
             ApplyRules(values, teams, data!, difficulties!, GameTypeCampaign);
