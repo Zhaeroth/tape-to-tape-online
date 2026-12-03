@@ -96,6 +96,30 @@ public class TourExtrasKeysTests
         Assert.Equal(TourPlace.Title, TourStarts.Of(UiCheckPlan.FriendScreensStep));
     }
 
+    [Theory]
+    [InlineData("5v5", 5)]
+    [InlineData("3v3", 3)]
+    [InlineData("4 v 4", 4)]
+    [InlineData("Skaters: 4", 4)]
+    [InlineData("12345", 123)]
+    [InlineData("none", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void A_rules_page_option_reads_its_skater_count(string? label, int? skaters)
+    {
+        Assert.Equal(skaters, OnePcTour.SkatersIn(label));
+    }
+
+    [Fact]
+    public void The_option_for_a_count_is_found_by_its_label_not_its_place()
+    {
+        Assert.Equal(2, OnePcTour.OptionFor(new[] { "3v3", "4v4", "5v5" }, 5));
+        Assert.Equal(1, OnePcTour.OptionFor(new[] { "4v4", "5v5" }, 5));
+        Assert.Equal(0, OnePcTour.OptionFor(new[] { "4v4", "5v5" }, 4));
+        Assert.Equal(-1, OnePcTour.OptionFor(new[] { "3v3", "4v4" }, 5));
+        Assert.Equal(-1, OnePcTour.OptionFor(Array.Empty<string>(), 5));
+    }
+
     // ---- replay file= ----
 
     [Fact]

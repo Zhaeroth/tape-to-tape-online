@@ -78,6 +78,48 @@ public static class OnePcTour
     /// <summary>How long the seat line may take once a match is in play (it's due 10 s in when someone waits).</summary>
     public const double SeatLineSeconds = 25;
 
+    /// <summary>
+    /// The skater count a rules page's option reads, as the game labels it ("5v5", "4v4"): its first whole number, or null when it has none.
+    /// Never throws.
+    /// </summary>
+    public static int? SkatersIn(string? label)
+    {
+        if (string.IsNullOrEmpty(label))
+        {
+            return null;
+        }
+
+        int at = 0;
+        while (at < label.Length && label[at] is not (>= '0' and <= '9'))
+        {
+            at++;
+        }
+
+        int value = 0;
+        int digits = 0;
+        for (; at < label.Length && label[at] is >= '0' and <= '9' && digits < 3; at++, digits++)
+        {
+            value = (value * 10) + (label[at] - '0');
+        }
+
+        return digits == 0 ? null : value;
+    }
+
+    /// <summary>The index of the option among <paramref name="labels"/> that reads <paramref name="skaters"/>, or -1 when none is offered.</summary>
+    public static int OptionFor(IReadOnlyList<string> labels, int skaters)
+    {
+        ArgumentNullException.ThrowIfNull(labels);
+        for (int i = 0; i < labels.Count; i++)
+        {
+            if (SkatersIn(labels[i]) == skaters)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
     /// <summary>The keys these steps take, in the order the refusals list them.</summary>
     public static IReadOnlyList<UiCheckKey> Keys { get; } = new[]
     {
@@ -235,7 +277,7 @@ public static class OnePcTour
 
             if (step.Id == "op_close" && extras.HasFlag(OnePcExtras.Five))
             {
-                list.Add(new UiCheckStep(FiveStep, "A Quick Game with all five on one side: each friend's left and A on the controller screen by their own pads; the rules page's skater list read (its options and the chosen count), 5 kept; the seat line: five people on 5 skaters, waiting 0 (record=on: recorded; period=short: to the period's end)", Needs: UiCheckNeeds.PlayersSettings));
+                list.Add(new UiCheckStep(FiveStep, "A Quick Game with all five on one side: each friend's left and A on the controller screen by their own pads; the rules page's skater list as the game opened it noted (its options and its choice), 5 chosen by the list's own selection; the seat line: five people on 5 skaters, waiting 0 (record=on: recorded; period=short: to the period's end)", Needs: UiCheckNeeds.PlayersSettings));
                 list.Add(new UiCheckStep(FourStep, "The same with 4 skaters chosen on the rules page: the seat line says who has no skater (the game's own rule); two friends dropped at once: kept, the AI on their skaters, both back", Needs: UiCheckNeeds.PlayersSettings));
             }
 

@@ -49,7 +49,7 @@ internal static partial class LobbyUiCheck
         yield return Seconds(0.5);
         Note("the invite list over the board", lobby.PanelOpen);
         lobby.PressForCheck(LobbyAction.Invite);
-        Fake.SetState(FakeLobbyActions.Arrive(Fake.HostAlone(self), 9000000004, FakeLobbyActions.NameFriend, SeatStage.Invited));
+        Fake.SetState(FakeLobbyActions.Arrive(Fake.HostAlone(self), 9000000004, "Riley", SeatStage.Invited));
         yield return Seconds(1.2);
         foreach (Wait wait in Snap("invite_first_sent", 0))
         {
@@ -66,7 +66,7 @@ internal static partial class LobbyUiCheck
 
         // A friend arrives with the board shown: the pop near its peak.
         int cards = LiveCardCount();
-        Fake.SetState(FakeLobbyActions.Arrive(Fake.Snapshot(), 9000000002, "Sam"));
+        Fake.SetState(FakeLobbyActions.Arrive(Fake.Snapshot(), 9000000002, FakeLobbyActions.NameFriend));
         yield return Soft(() => LiveCardCount() > cards, 0.5, "the arrival's card");
         yield return Seconds(PopPeakSeconds);
         UnityEngine.ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(_folder, "invite_first_arrival_pop.png")); // no dump: its time would pass the pop

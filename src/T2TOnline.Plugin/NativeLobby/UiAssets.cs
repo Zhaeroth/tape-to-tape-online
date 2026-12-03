@@ -74,6 +74,21 @@ internal static class UiAssets
         Request(names);
     }
 
+    /// <summary>The optional sources asked for and still loading (neither held nor failed): what they bring is still to come.</summary>
+    public static List<string> OptionalLoading()
+    {
+        var loading = new List<string>();
+        foreach (string name in Optional)
+        {
+            if (Sources.TryGetValue(name, out Source? source) && source.State == SourceState.Loading)
+            {
+                loading.Add(name);
+            }
+        }
+
+        return loading;
+    }
+
     /// <summary>True when the source has loaded, and its parts are all there.</summary>
     public static bool Ready(string name) => Prefab(name) != null;
 

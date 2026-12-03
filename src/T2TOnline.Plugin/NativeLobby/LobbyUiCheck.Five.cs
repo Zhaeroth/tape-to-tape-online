@@ -19,10 +19,11 @@ namespace T2TOnline.Plugin.NativeLobby;
 // onepc's five=on (Core's OnePcTour.FiveStep and FourStep; D151: who skates with five on a side of 5 skaters, and of 4): a Quick Game with
 // all five people on one side. The game's own screens decide it, as on a couch: on the controller screen each friend presses left and
 // A on their own pad (the one-PC friend's over Steam, each virtual friend's over its link), the host's pad the same; the host's Start
-// opens the rules page, whose skater list the game fills by the sides (RefreshItems keeps an option when it + 1 covers the bigger
-// side: 4 and 5 for five). The count chosen there is read back from the match's seat line ("N v M skaters"), with who skates.
-// op_five5 keeps 5 (record=on records it for replay file=; period=short plays it to its period's end), op_five4 picks the list's
-// option one below 5 through the list's own SelectIndex with its selection event (as its arrows do), and drops two friends at once.
+// opens the rules page, whose skater list the game fills by the sides of the controller screen's last exit (RefreshItems keeps an
+// option when it + 1 covers the bigger side), at the count the player last saved. Each step chooses its count there by the list's
+// own SelectIndex with its selection event (as its arrows do): op_five5 the 5-skater option (record=on records it for replay file=;
+// period=short plays it to its period's end), op_five4 the 4-skater one, then drops two friends at once. The count played is read
+// back from the match's seat line ("N v M skaters"), with who skates.
 internal static partial class LobbyUiCheck
 {
     // The controller screen's sides (ControllerAssignmentPlayer.ESide).
@@ -164,25 +165,25 @@ internal static partial class LobbyUiCheck
                 yield break;
             }
 
-            int options = Items(list);
-            if (skaters == 4)
+            // What a host meets on this page untouched (the list as the game filled it, at the count it last saved), then the count the
+            // step plays, chosen as the list's arrows choose: its own SelectIndex with its selection event. The page's list is filled by
+            // the sides of the controller screen's last exit, not of this one (RefreshItems, above), so
+            // its options and its first choice are noted exactly: they are what a host with five on a side gets by pressing through.
+            int before = list.m_CurIndex;
+            List<string> labels = OptionLabels(list);
+            StepNote($"the rules page as the game opened it: {labels.Count} option(s) [{string.Join(", ", labels)}], option {before + 1} chosen ({(before >= 0 && before < labels.Count ? labels[before] : "none")})");
+            int wanted = OnePcTour.OptionFor(labels, skaters);
+            if (wanted < 0)
             {
-                // The game offers 4 and 5 for five on a side, in that order: one below the last.
-                int four = options - 2;
-                if (four < 0)
-                {
-                    Fail($"the skater list offers {options} option(s): no 4 below 5");
-                    yield break;
-                }
+                Fail(string.Create(CultureInfo.InvariantCulture, $"the skater list offers no {skaters}-skater option ([{string.Join(", ", labels)}])"));
+                yield break;
+            }
 
-                list.SelectIndex(four, true);
-                list.RefreshCurrentItem();
-                StepNote($"the skater list set to its option {four + 1} of {options} by its own SelectIndex with its selection event: {ListText(list)}");
-            }
-            else
-            {
-                Check("5 skaters offered and chosen", () => options >= 2 && list.m_CurIndex == options - 1, "5 the list's last option and the one chosen (the game's default)");
-            }
+            list.SelectIndex(wanted, true);
+            list.RefreshCurrentItem();
+            StepNote(string.Create(CultureInfo.InvariantCulture, $"the skater list set to its option {wanted + 1} of {labels.Count} by its own SelectIndex with its selection event: {ListText(list)}"));
+            Check(string.Create(CultureInfo.InvariantCulture, $"{skaters} skaters chosen on the rules page"), () => !list.WasCollected && list.m_CurIndex == wanted,
+                string.Create(CultureInfo.InvariantCulture, $"option {wanted + 1} ({labels[wanted]}) chosen"));
 
             if (shortPeriod && rules.m_PeriodDuration is { } minutes && !minutes.WasCollected)
             {
@@ -407,6 +408,32 @@ internal static partial class LobbyUiCheck
 
     /// <summary>True when one of the controller screen's count labels reads <paramref name="wanted"/>.</summary>
     private static bool LabelReads(ControllerAssignmentMenu menu, string wanted) => !menu.WasCollected && CountLabels(menu).Contains(wanted, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Each option's label as the list shows it, read by selecting each in turn without its selection event (the label follows the
+    /// index), then the list put back on its own choice the same way. Nothing is chosen here.
+    /// </summary>
+    private static List<string> OptionLabels(CycleList list)
+    {
+        var labels = new List<string>();
+        int count = Items(list);
+        int before = list.m_CurIndex;
+        for (int i = 0; i < count && !list.WasCollected; i++)
+        {
+            list.SelectIndex(i, false);
+            list.RefreshCurrentItem();
+            Il2CppTMPro.TMP_Text? label = list.m_ItemText;
+            labels.Add(label == null || label.WasCollected ? "?" : Core.Diagnostics.SafeText.Clean(label.text, 16));
+        }
+
+        if (!list.WasCollected && before >= 0 && before < count)
+        {
+            list.SelectIndex(before, false);
+            list.RefreshCurrentItem();
+        }
+
+        return labels;
+    }
 
     /// <summary>How many options a list selector holds.</summary>
     private static int Items(CycleList list) => list.WasCollected ? 0 : list.m_Items?.Cast<Il2CppSystem.Collections.ICollection>().Count ?? 0;

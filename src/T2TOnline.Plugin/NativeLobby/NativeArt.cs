@@ -127,6 +127,10 @@ internal static class NativeArt
         [PanelBevel] = new[] { "background-tooltip-priority-04-bevel" }, // the lobby's cards; none found, the cards have no bevel
     };
 
+    // The roles whose sprites come with an optional source (OnlineGroup.OptionalSources: the squad screen's crown, the Compendium's
+    // lock): while that source still loads, a role of these not found yet is still to come, not missing (SourceArrived reports again).
+    private static readonly HashSet<string> FromOptionalSources = new(StringComparer.Ordinal) { Crown, Lock };
+
     private static readonly Dictionary<string, Sprite> Index = new(StringComparer.Ordinal);
     private static double _indexedAt = double.MinValue;
     private static string? _lastReport;
@@ -188,13 +192,15 @@ internal static class NativeArt
         _indexedAt = double.MinValue;
         Reindex();
         var missing = new List<string>();
+        var coming = new List<string>();
         var fellBack = new List<string>();
+        List<string> loading = UiAssets.OptionalLoading();
         int found = 0;
         foreach (string role in Chains.Keys)
         {
             if (Get(role, out bool fallback) == null)
             {
-                missing.Add(role);
+                (loading.Count > 0 && FromOptionalSources.Contains(role) ? coming : missing).Add(role);
                 continue;
             }
 
@@ -207,7 +213,8 @@ internal static class NativeArt
 
         string report = $"Native art: found {found} of {Chains.Count}" +
             (fellBack.Count > 0 ? $"; by a fallback: {string.Join(", ", fellBack)}" : string.Empty) +
-            (missing.Count > 0 ? $"; missing: {string.Join(", ", missing)}" : string.Empty) + ".";
+            (missing.Count > 0 ? $"; missing: {string.Join(", ", missing)}" : string.Empty) +
+            (coming.Count > 0 ? $"; still to come with the {string.Join(" and ", loading)} prefab, still loading: {string.Join(", ", coming)} (a line follows when it's held)" : string.Empty) + ".";
         if (report != _lastReport)
         {
             _lastReport = report;

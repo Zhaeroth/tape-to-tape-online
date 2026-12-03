@@ -6,6 +6,7 @@ using T2TOnline.Core.Lobby;
 using T2TOnline.Core.Protocol;
 using T2TOnline.Core.Session;
 using T2TOnline.Plugin.Online;
+using T2TOnline.Plugin.Streaming;
 
 namespace T2TOnline.Plugin.NativeLobby;
 
@@ -15,6 +16,10 @@ namespace T2TOnline.Plugin.NativeLobby;
 // players are built on this API (VirtualFriends: SetReady, Drop, Return, Press, Tag).
 internal static partial class LobbyUiCheck
 {
+    // How long a card Here may wait for its first ping on a clean link: four of the host's ping intervals (one may be lost), and a
+    // second for the board that shows it and the pong's way back. VirtualWithin adds the link's delay.
+    private const double FirstPingSeconds = (4 * SessionTiming.PingIntervalMicros / 1_000_000.0) + 1;
+
     /// <summary>The virtual friends' cards in the lobby now, in seat order.</summary>
     private static List<LobbySeat> VirtualSeats()
     {
@@ -76,6 +81,14 @@ internal static partial class LobbyUiCheck
         NoteVirtualSeats("arriving");
         yield return Soft(() => VirtualAll(SeatStage.Here), VirtualWithin(12), "every virtual friend Here");
         NoteVirtualSeats("seated");
+
+        // A card's ping is the host's last round trip to that friend, so a card Here a moment ago may have none yet: the host pings each
+        // friend every SessionTiming.PingIntervalMicros (0.5 s), the card shows it at the next board (OnlineSession's BoardInterval,
+        // 0.25 s), and a ping or pong lost on a lossy link waits for the next. Judged only once a measure can exist.
+        double here = FrameClock.Seconds;
+        yield return Soft(() => VirtualSeats().Count == count && VirtualSeats().All(s => s.PingMs >= 0), VirtualWithin(FirstPingSeconds), "every virtual friend's first ping");
+        StepNote(string.Create(CultureInfo.InvariantCulture, $"the first ping on every virtual card {FrameClock.Seconds - here:0.0} s after all were Here"));
+        NoteVirtualSeats("measured");
         Expect("the virtual friends' cards", () => VirtualAll(SeatStage.Here) && VirtualSeats().All(s => !s.IsHost && !s.IsSelf && s.DeviceKind == InputKind.Gamepad && s.Name.Length > 0 && s.PingMs >= 0),
             "each Here on a card of its own: not the host, a pad, a name and a measured ping");
         Expect("the count", () => session.Actions.Snapshot().Players == 2 + count && FriendSeat().Stage == SeatStage.Here,

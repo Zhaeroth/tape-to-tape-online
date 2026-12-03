@@ -19,7 +19,11 @@ public static class TourLimits
     /// <summary><c>ready=on</c>'s <c>op_ready</c>: three questions and two countdowns, a drop timed out (at most 18 s) and a return (at most 30 s).</summary>
     public static readonly TimeSpan Ready = TimeSpan.FromMinutes(3);
 
-    /// <summary><c>drops=on</c>'s <c>op_drops</c>: two drops and returns (at most 40 s), a kept seat let go (30 s, at most 38), a new arrival (at most 16 s).</summary>
+    /// <summary>
+    /// <c>drops=on</c>'s <c>op_drops</c>: two drops and returns (at most 40 s), a kept seat let go (30 s, at most 38) and the friend's own
+    /// window after it (40 s from its loss of the host, at most 18 s more), a new arrival (at most 16 s): at most about 2 minutes with
+    /// every wait at its bound, and a little over a minute when none runs to it.
+    /// </summary>
     public static readonly TimeSpan Drops = TimeSpan.FromMinutes(4);
 
     /// <summary><c>five=on</c>'s two matches: each a load and a seat line (at most 60 s each), 30 s of play, a quit and the return (at most 57 s).</summary>

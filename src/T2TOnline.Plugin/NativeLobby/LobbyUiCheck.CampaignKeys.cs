@@ -304,6 +304,80 @@ internal static partial class LobbyUiCheck
     }
 
     /// <summary>
+    /// On a controller screen, the virtual friends' players (every player a pad controls but the host's, the one-PC friend's and the keyboard)
+    /// that aren't ready: when all of them aren't, each virtual friend's A by its own pad, then their readiness read. A partial state (some
+    /// ready) gets no press, as the step can't tell whose pad is whose there; the note says so.
+    /// </summary>
+    private static IEnumerable<Wait> VirtualFriendsConfirm(ControllerAssignmentMenu open, int host, int friend, Func<bool> screenUp)
+    {
+        if (Sd().VirtualFriends is not { Count: > 0, Ended: false } hub)
+        {
+            yield break;
+        }
+
+        (int players, int ready) = VirtualOnScreen(open, host, friend);
+        if (players == 0 || ready == players)
+        {
+            StepNote($"campaign: {CampaignTour.SidesKey}=on: the virtual friends on the screen: {players}, {ready} ready: no press");
+            yield break;
+        }
+
+        if (ready > 0 || players != hub.Count)
+        {
+            StepNote($"campaign: {CampaignTour.SidesKey}=on: the virtual friends on the screen: {players}, {ready} ready, of {hub.Count}: no press (whose pad is whose can't be told)");
+            yield break;
+        }
+
+        if (!MayPress("each virtual friend's A (ready)", screenUp))
+        {
+            yield break;
+        }
+
+        for (int i = 0; i < hub.Count; i++)
+        {
+            hub.Press(i, PadButtons.A);
+        }
+
+        try
+        {
+            yield return Seconds(FriendPressSeconds);
+        }
+        finally
+        {
+            for (int i = 0; i < hub.Count; i++)
+            {
+                hub.Press(i, PadButtons.None);
+            }
+        }
+
+        yield return Soft(() => open.WasCollected || VirtualOnScreen(open, host, friend).Ready == players, VirtualWithin(ControllerAnswerSeconds), "the virtual friends ready");
+        (int _, int readyNow) = VirtualOnScreen(open, host, friend);
+        StepNote($"campaign: {CampaignTour.SidesKey}=on: each virtual friend pressed A on its own pad: {readyNow} of {players} ready; {ControllerScreenLine()}");
+        Check($"campaign: {CampaignTour.SidesKey}=on: the virtual friends confirmed", () => readyNow == players, $"all {players} virtual friends' players ready by their own A");
+    }
+
+    /// <summary>The virtual friends' players on a controller screen (a pad's, not the host's, the one-PC friend's or the keyboard's), and how many are ready.</summary>
+    private static (int Players, int Ready) VirtualOnScreen(ControllerAssignmentMenu open, int host, int friend)
+    {
+        int players = 0;
+        int ready = 0;
+        Il2CppSystem.Collections.Generic.List<ControllerAssignmentPlayer>? list = open.WasCollected ? null : open.m_Players;
+        for (int i = 0; list != null && i < list.Count; i++)
+        {
+            ControllerAssignmentPlayer p = list[i];
+            if (p == null || !p.IsPlayerControlled || p.IsKeyboardAssigned || p.GamePlayerId == host || p.GamePlayerId == friend)
+            {
+                continue;
+            }
+
+            players++;
+            ready += p.IsLockedIn ? 1 : 0;
+        }
+
+        return (players, ready);
+    }
+
+    /// <summary>
     /// One pass: the controller screen from the map's menu; the friend's own presses to <paramref name="wanted"/> (and A on the
     /// team, where only ready players play); the host's A to ready and A to save; the game's memory and list read and checked.
     /// A screen it couldn't save is left with nothing applied (its own two steps, as cp_nodes' read leaves it).
@@ -337,6 +411,18 @@ internal static partial class LobbyUiCheck
         int host = _walk!.GamePlayer;
         StepNote($"campaign: {CampaignTour.SidesKey}=on: the controller screen: {SeatText(open, host, "the host")}; {SeatText(open, friend, "the friend")}; {ControllerScreenLine()}");
 
+        // The count label as the screen opened (the campaign's screen has one side: its label counts the players on it, ready or not;
+        // the other side's list is empty). With three virtual friends all five are on the team then: 5/6.
+        StepNote($"campaign: {CampaignTour.SidesKey}=on: the count label as the screen opened: {CountLabels(open)}");
+        if (VirtualCount() == 3 && wanted == CampaignTour.SideCenter)
+        {
+            Check($"campaign: {CampaignTour.SidesKey}=on: five on the team", () => LabelReads(open, "5/6"), "the team's count label reading 5/6: five people on the campaign's side of six");
+            foreach (Wait wait in Snap("sides_five", 0))
+            {
+                yield return wait;
+            }
+        }
+
         // The friend: unlocked first if they're ready (B is the screen's way back only for a player who isn't).
         if (SeatOf(open, friend, out _, out bool friendReady) && friendReady && MayPress("the friend's B (to unready)", ScreenUp))
         {
@@ -369,12 +455,19 @@ internal static partial class LobbyUiCheck
             yield return Soft(() => SeatOf(open, friend, out _, out bool ready) && ready, ControllerAnswerSeconds, "the friend ready");
         }
 
-        // friends=4 (three virtual friends): all five on the campaign's side, its count label read ("5/6").
-        StepNote($"campaign: {CampaignTour.SidesKey}=on: the count labels: {CountLabels(open)}");
-        if (moved && wanted == CampaignTour.SideRight && VirtualCount() == 3)
+        // The count label after the friend's move: one fewer on the team when they went to the middle, five again when they came back.
+        StepNote($"campaign: {CampaignTour.SidesKey}=on: the count label after the friend's move: {CountLabels(open)}");
+        if (moved && VirtualCount() == 3)
         {
-            Check($"campaign: {CampaignTour.SidesKey}=on: five on the team", () => LabelReads(open, "5/6"), "a count label reading 5/6: five people on the campaign's side of six");
-            foreach (Wait wait in Snap("sides_five", 0))
+            string wantedLabel = wanted == CampaignTour.SideRight ? "5/6" : "4/6";
+            Check($"campaign: {CampaignTour.SidesKey}=on: the team's count after the move", () => LabelReads(open, wantedLabel), $"the team's count label reading {wantedLabel}");
+        }
+
+        // The virtual friends: the screen brings them back on the team but not ready, and the host's A saves only once every player on a
+        // side is ready (AreBothTeamsReady). Each confirms by its own pad, as a person on a couch presses A.
+        if (moved)
+        {
+            foreach (Wait wait in VirtualFriendsConfirm(open, host, friend, ScreenUp))
             {
                 yield return wait;
             }

@@ -312,7 +312,7 @@ internal sealed class FakeLobbyActions : ILobbyActions
         LobbySeat[] seats = EmptySeats(LobbyState.LobbySize);
         seats[0] = Person(0, 9000000001, "Alex", SeatStage.Here, host: true);
         seats[1] = Person(1, self, NameFriend, SeatStage.Here, self: true, ping: 58);
-        seats[2] = Person(2, 9000000003, "Sam", SeatStage.Here, ready: true, ping: 90, pad: false);
+        seats[2] = Person(2, 9000000003, "Riley", SeatStage.Here, ready: true, ping: 90, pad: false);
         return Base(LobbyRole.Friend, seats) with { Activity = HostActivity.PickingSave, WhyNot = StartBlock.NotHost };
     }
 
@@ -321,7 +321,7 @@ internal sealed class FakeLobbyActions : ILobbyActions
     {
         LobbySeat[] seats = EmptySeats(LobbyState.LobbySize);
         seats[0] = Person(0, 9000000001, "Alex", SeatStage.Here, host: true);
-        seats[1] = Person(1, 9000000002, "Sam", SeatStage.Here, ready: true, ping: 34);
+        seats[1] = Person(1, 9000000002, "Casey", SeatStage.Here, ready: true, ping: 34);
         seats[2] = Person(2, self, NameFriend, SeatStage.Here, self: true, ready: true, ping: 61, pad: false);
         seats[3] = Person(3, 9000000004, "Riley", SeatStage.Here, ping: 48);
         seats[4] = Person(4, 9000000005, NameWide, SeatStage.Reconnecting, ping: 142, seconds: 24);
