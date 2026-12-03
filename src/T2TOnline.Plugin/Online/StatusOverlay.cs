@@ -94,6 +94,9 @@ internal static class StatusOverlay
         }
     }
 
+    /// <summary>The lines the top-left box last laid out (null before it drew any): the check tours read what the corner shows.</summary>
+    public static IReadOnlyList<string>? LeftLines => Left.Lines;
+
     /// <summary><paramref name="text"/>, drawn bold in <paramref name="colour"/> when it's part of a status line.</summary>
     public static string Coloured(string text, Color colour) =>
         string.Create(CultureInfo.InvariantCulture, $"{SpanStart}{Channel(colour.r):X2}{Channel(colour.g):X2}{Channel(colour.b):X2}{SpanText}{text}{SpanEnd}");

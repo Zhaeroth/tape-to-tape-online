@@ -6,7 +6,8 @@ namespace T2TOnline.Core.OnlineSettings;
 /// The players' build (D142): with the DevTools setting off, a player has no F1 panel, no F7, Shift+F7, Ctrl+F5, Ctrl+F6 or other F-key,
 /// and every function is on the game's own screens. These are the rules and the English texts that say where each function lives: the
 /// menu names come from the words the screens show (<see cref="LobbyWords"/>), so a text and the row it names never drift apart. Texts with
-/// no screen of their own (a log line, the corner notice, a file) are English, as the mod's other such texts are.
+/// no screen of their own (a log line, a file) are English, as the mod's other such texts are; the corner notice's line speaks the game's
+/// language (D157).
 /// </summary>
 public static class PlayersBuild
 {
@@ -78,16 +79,19 @@ public static class PlayersBuild
         ? "F1, F7 and Steam joins still work"
         : "Steam's Join Game and invites still join a friend's game, and hosting needs the title's Online row";
 
+    /// <summary>The offline notice's last line in English (<see cref="OfflineNoticeLine(bool, bool, int)"/>): what the log and the check tours read.</summary>
+    public static string OfflineNoticeLine(bool nativeScreens, bool devTools) => OfflineNoticeLine(nativeScreens, devTools, 0);
+
     /// <summary>
-    /// The offline notice's last line (the corner, English): where the mod's functions are while online is off. On a build whose native
-    /// screens are used, Settings > Online (Problem Report, Save Backups); elsewhere the held Insert (the words' own English), as the
-    /// screens aren't there. A developer's line adds F1.
+    /// The offline notice's last line (the corner) in <paramref name="language"/> (D157): where the mod's functions are while online is off.
+    /// On a build whose native screens are used, Settings > Online (Problem Report, Save Backups, named as the rows are); elsewhere the held
+    /// Insert, as the screens aren't there. A developer's line adds F1, in English (the developer's words aren't translated).
     /// </summary>
-    public static string OfflineNoticeLine(bool nativeScreens, bool devTools)
+    public static string OfflineNoticeLine(bool nativeScreens, bool devTools, int language)
     {
         string line = nativeScreens
-            ? $"{SettingsOnline} has {English(LobbyWords.ProblemReport)} and {English(LobbyWords.SaveBackups)}."
-            : English(LobbyWords.HoldInsert);
+            ? LobbyWords.CornerSettingsHas.Text(language, LobbyWords.CornerSettingsOnline.Text(language), LobbyWords.ProblemReport.Text(language), LobbyWords.SaveBackups.Text(language))
+            : LobbyWords.HoldInsert.Text(language);
         return devTools ? line + " F1 opens the mod's panel." : line;
     }
 

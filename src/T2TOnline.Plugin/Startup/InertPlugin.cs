@@ -14,7 +14,8 @@ namespace T2TOnline.Plugin.Startup;
 /// A mixed install's whole life (D125: T2TOnline.Core or T2TOnline.Steam isn't the plugin's build, see <see cref="InstallCheck"/>):
 /// the plugin stays inert. Nothing here may touch T2TOnline.Core (it's the part that may not load) or, before MelonLoader's
 /// generator, an interop assembly (D108): it logs through MelonLoader, takes the plugin out of MelonLoader's events, and puts an
-/// English notice on the title with Unity's own GUI (the game's words need the library that's wrong: a failure's fallback).
+/// English notice on the title with Unity's own GUI (the game's words need the library that's wrong: a failure's fallback). It stays
+/// English while the other corner notices speak the game's language (D157): their words are in T2TOnline.Core, the part that's another build here.
 /// </summary>
 internal static class InertPlugin
 {

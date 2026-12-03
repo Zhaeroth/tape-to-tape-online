@@ -377,9 +377,7 @@ internal sealed partial class OnlineSession
         _statusLines.Clear();
         if (_broken)
         {
-            _statusLines.Add(_modStopped
-                ? "T2T Online stopped after an error (see the log); the game carries on, and a restart brings online play back"
-                : "T2T Online · online is off after an error (see the log); restart the game to play online");
+            _statusLines.Add(AfterErrorLine(_modStopped));
             if (_notice != null && elapsed < _noticeUntil)
             {
                 _statusLines.Add(_notice);
@@ -438,11 +436,11 @@ internal sealed partial class OnlineSession
         {
             if (!T2TOnlinePlugin.OnlineAvailable)
             {
-                lines.Add($"T2T Online {ReleaseVersion.ForScreen(_identity.ModVersion)} · online is off this session (see the log)");
+                lines.Add(OffThisSessionLine());
             }
             else if (_self == 0)
             {
-                lines.Add($"T2T Online {ReleaseVersion.ForScreen(_identity.ModVersion)} · {_steamOff}, so online play is off");
+                lines.Add(SteamOffLine());
             }
         }
     }

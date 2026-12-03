@@ -69,7 +69,7 @@ public class UiCheckTourTests
     {
         string[] keyed = { "padwalk", "selfdrive", "onepc" };
         Assert.All(UiCheckPlan.Tours.Where(t => t.Name != OfflineStart.TourName && CampaignTour.KindOf(t.Name) == null && !keyed.Contains(t.Name)), t => Assert.Empty(t.TakesKeys));
-        Assert.Equal(new[] { OfflineStart.ReasonKey }, UiCheckRequest.Find(UiCheckPlan.Tours, OfflineStart.TourName)!.TakesKeys.Select(k => k.Name));
+        Assert.Equal(new[] { OfflineStart.ReasonKey, OfflineStart.LanguagesKey }, UiCheckRequest.Find(UiCheckPlan.Tours, OfflineStart.TourName)!.TakesKeys.Select(k => k.Name));
         Assert.All(UiCheckPlan.Tours.Where(t => CampaignTour.KindOf(t.Name) != null), t => Assert.Equal(new[] { "seed", "record", "kbhost", "events", "late", "sides", "brawl", "brawlend", "friends", "lag", "jitter", "loss" }, t.TakesKeys.Select(k => k.Name)));
         Assert.Equal(new[] { "endonline" }, UiCheckRequest.Find(UiCheckPlan.Tours, "padwalk")!.TakesKeys.Select(k => k.Name));
         Assert.Equal(new[] { "team", "friends", "lag", "jitter", "loss" }, UiCheckRequest.Find(UiCheckPlan.Tours, "selfdrive")!.TakesKeys.Select(k => k.Name));

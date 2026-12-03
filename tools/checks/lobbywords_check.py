@@ -39,6 +39,11 @@ ROLES = {
     "body black": {"base": "NotoSans-Black SDF", "zh-CN": ["NotoSansSC-Black SDF", "NotoSansSC-Regular SDF"], "ja": ["NotoSansJP-Black SDF", "NotoSansJP-Regular SDF"]},
     "body semibold": {"base": "NotoSans-SemiBold SDF", "zh-CN": ["NotoSansSC-Regular SDF"], "ja": ["NotoSansJP-Regular SDF"]},
     "toast italic": {"base": "NotoSans-SemiBoldItalic SDF", "zh-CN": ["NotoSansSC-Regular SDF"], "ja": ["NotoSansJP-Regular SDF"]},
+    # Not one of the game's: the corner notices (D157) are drawn by Unity's immediate-mode GUI, whose default font (LegacyRuntime) names the
+    # system's Arial. Liberation Sans is metric-compatible with Arial, so its asset stands in for the widths; the body font for the letters that
+    # asset lacks (Romanian's comma letters); the body font's Chinese and Japanese atlases for those (a character there is a common one: whether
+    # Unity's fallback to the system's fonts draws them only a picture shows).
+    "corner": {"base": "LiberationSans SDF", "ro": ["NotoSans-SemiBold SDF"], "zh-CN": ["NotoSansSC-Regular SDF"], "ja": ["NotoSansJP-Regular SDF"]},
 }
 
 # Per kind of word (WordFit in LobbyWords.cs): the roles that draw it, and the widest it may be in canvas units at a size.
@@ -69,6 +74,9 @@ FITS = {
     # A tab of the Glossary frame (the GlossaryTab prefab, 275 wide): NotoSans-Black 32 with 8 character spacing (hundredths of an em), auto-size 14-254;
     # checked at 24, the least that reads, in the 243 px of text (a -32 margin).
     "ListTab": {"roles": ["body black"], "font": "body black", "size": 24, "max": 243, "spacing": 0.08},
+    # A corner notice's line (StatusOverlay): the font is Screen.height / 50 (12-48), the text at most 26% of the width less two pads, wrapping.
+    # The narrowest window the game runs in, 1024x768, gives size 15 and 248 px of text; a line may wrap to eight lines there: 8 x 248.
+    "CornerNotice": {"roles": ["corner"], "font": "corner", "size": 15, "max": 1984},
 }
 
 # Words that appear in more than one place: the C# name, and the other fits it must also meet (a prompt's title is a header; a button's text also stands

@@ -7,6 +7,7 @@ using T2TOnline.Core.OnlineSettings;
 using T2TOnline.Plugin.Diagnostics;
 using T2TOnline.Plugin.Online;
 using T2TOnline.Plugin.Online.Panel;
+using T2TOnline.Plugin.Startup;
 using UnityEngine;
 
 namespace T2TOnline.Plugin.Runtime;
@@ -24,7 +25,8 @@ namespace T2TOnline.Plugin.Runtime;
 /// saves' start-up steps did, and sends restored files to Steam Cloud at the title (<see cref="ShellSaves"/>; on any other
 /// build the corner notice says them, D12). Keys act only while the game window
 /// is focused. It touches the game only through Rewired's keyboard and Unity's GUI, and patches nothing unless the build
-/// is a tested one. Every step is guarded: a failure turns it off for the session, logged.
+/// is a tested one. Every step is guarded: a failure turns it off for the session, logged. The notice speaks the game's language (D157:
+/// <see cref="CornerLanguage"/>, read from the game's settings file without a game call); the log and the check tours read its English.
 /// </summary>
 internal sealed class OfflineShell
 {
@@ -33,6 +35,9 @@ internal sealed class OfflineShell
 
     /// <summary>The developer's keys that would start or show something online.</summary>
     private static readonly KeyCode[] OnlineKeys = { KeyCode.F7, KeyCode.F9, KeyCode.F5, KeyCode.F6 };
+
+    // The shell the plugin made (it makes one), for the check tours' drawing of the corner.
+    private static OfflineShell? _current;
 
     private readonly ModPanel? _panel; // the developer's only (D142)
     private readonly bool _devTools;
@@ -45,6 +50,9 @@ internal sealed class OfflineShell
     private readonly bool _tours;
     private bool _toursFailed;
     private IReadOnlyList<string> _lines = Array.Empty<string>();
+
+    // A check tour's lines for the corner (developer tools only), drawn in place of the notice's own while the tour holds.
+    private IReadOnlyList<string>? _tourLines;
     private long _shownUntil = long.MinValue;
     private long _nextTitleLook;
     private bool _ready;
@@ -110,6 +118,7 @@ internal sealed class OfflineShell
             ModLog.Info("Backups: what the start-up found is in the corner notice (T2T Online stays off the game's screens on a game version it wasn't tested on).");
         }
 
+        _current = this;
         if (afterError)
         {
             Show();
@@ -207,7 +216,7 @@ internal sealed class OfflineShell
         {
             if (notice && Environment.TickCount64 < _shownUntil)
             {
-                StatusOverlay.Draw(_lines);
+                StatusOverlay.Draw(_tourLines != null && NativeLobby.TourHolds.On ? _tourLines : _lines);
             }
 
             _panel?.OnGUI();
@@ -223,39 +232,66 @@ internal sealed class OfflineShell
 
     private static string Reason() => T2TOnlinePlugin.OfflineReason.Length > 0 ? T2TOnlinePlugin.OfflineReason : "see the log";
 
-    /// <summary>The notice's lines as last put up (empty before): the check tours read them.</summary>
+    /// <summary>The notice's lines as last put up (empty before), in English whatever language the notice is drawn in: the check tours read them.</summary>
     public static IReadOnlyList<string> NoticeLines { get; private set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// A check tour's lines for the corner (developer tools only; the offline tour's <c>languages=on</c>): drawn in place of the notice's own while
+    /// the tour holds, up for the next 30 s at least. False when there is no shell, or it failed. Never throws.
+    /// </summary>
+    public static bool ShowForTour(IReadOnlyList<string> lines)
+    {
+        OfflineShell? shell = _current;
+        if (shell == null || shell._failed || lines == null)
+        {
+            return false;
+        }
+
+        shell._tourLines = lines;
+        shell._shownUntil = Math.Max(shell._shownUntil, Environment.TickCount64 + NoticeMs);
+        return true;
+    }
+
+    /// <summary>The tour is done with the corner: the notice's own lines again, in the notice's language, made anew. Never throws.</summary>
+    public static void EndTour()
+    {
+        OfflineShell? shell = _current;
+        if (shell == null || shell._failed)
+        {
+            return;
+        }
+
+        shell._tourLines = null;
+        try
+        {
+            shell.Show();
+        }
+        catch (Exception ex)
+        {
+            shell.Fail(ex);
+        }
+    }
 
     /// <summary>True while the title screen is the active scene.</summary>
     private static bool OnTitle() => Campaign.Scenes.WorldMap.SceneName == Campaign.Scenes.WorldMap.TitleScene;
 
-    /// <summary>Makes the notice's lines (a new list, so the status box measures them again) and puts it up.</summary>
+    /// <summary>
+    /// Makes the notice's lines (new lists, so the status box measures them again) and puts it up: in English for the tours and in the
+    /// notice's language for the screen (D157; the same list when that is English). The lines other modules make (the MelonLoader version's,
+    /// the backups') and the developer's words stay as they are.
+    /// </summary>
     private void Show()
     {
-        var lines = new List<string>
-        {
-            $"T2T Online {ReleaseVersion.ForScreen(_version)} · online is off: {Reason()}",
-        };
-        if (T2TOnlinePlugin.OfflineAdvice.Length > 0)
-        {
-            lines.Add($"   {T2TOnlinePlugin.OfflineAdvice}");
-        }
-
-        if (_extraNotice != null)
-        {
-            lines.Add($"   {_extraNotice}");
-        }
-
-        if (_savesInCorner && Campaign.SaveBackups.Notice.Length > 0)
-        {
-            lines.Add($"   {Campaign.SaveBackups.Notice}");
-        }
+        NoticeText reason = OfflineNotice.Reason ?? NoticeText.Fixed(Reason());
+        string? saves = _savesInCorner && Campaign.SaveBackups.Notice.Length > 0 ? Campaign.SaveBackups.Notice : null;
 
         // Where the mod's functions are meanwhile: the game's own Settings > Online where its screens are used, else (or with its Online tab off for
         // this game) the held Insert (D142).
-        lines.Add($"   {PlayersBuild.OfflineNoticeLine(_nativeScreens && NativeUi.SettingsTab.OffReason == null, _devTools)}");
-        _lines = lines;
-        NoticeLines = lines; // the check tours read it (the offline walk's off_notice)
+        bool screens = _nativeScreens && NativeUi.SettingsTab.OffReason == null;
+        IReadOnlyList<string> english = CornerNotice.OfflineLines(_version, reason, OfflineNotice.Advice, _extraNotice, saves, screens, _devTools, 0);
+        int language = CornerLanguage.Current;
+        _lines = language == 0 ? english : CornerNotice.OfflineLines(_version, reason, OfflineNotice.Advice, _extraNotice, saves, screens, _devTools, language);
+        NoticeLines = english; // the check tours read it (the offline walk's off_notice)
         _shownUntil = _afterError ? long.MaxValue : Environment.TickCount64 + NoticeMs;
     }
 

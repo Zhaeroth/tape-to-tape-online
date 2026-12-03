@@ -208,6 +208,7 @@ public static class TourStarts
 
         // offline: the title's screens with online off (a notice or prompt may be up at its start).
         Add(TourPlace.Home, false, "off_state", "off_settings", "off_report", "off_backups", "off_offer", "off_notice");
+        Add(TourPlace.Home, false, OfflineStart.LanguagesStep); // languages=on: the corner drawn in each language, from the title
 
         // campaign: hosted from the title, the run from the lobby, its nodes on the map, its end back at the lobby.
         Add(TitleStart, false, "cp_host");

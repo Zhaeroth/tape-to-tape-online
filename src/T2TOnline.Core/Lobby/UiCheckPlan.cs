@@ -456,7 +456,7 @@ public static class UiCheckPlan
         "op_drop", "op_failload", "op_kick");
 
     /// <summary>Every plan a key makes (the plans of <see cref="Tours"/> are the plans without their keys).</summary>
-    public static IReadOnlyList<IReadOnlyList<UiCheckStep>> KeyedPlans { get; } = new[] { PadWalkWithEndOnline, SelfDriveWithCustomTeam, OnePcWithDirectConnections, OnePcWithVirtualFriends };
+    public static IReadOnlyList<IReadOnlyList<UiCheckStep>> KeyedPlans { get; } = new[] { PadWalkWithEndOnline, SelfDriveWithCustomTeam, OnePcWithDirectConnections, OnePcWithVirtualFriends, OfflineStart.StepsWithLanguages };
 
     /// <summary>True when <paramref name="steps"/> is <see cref="SelfDrive"/> or its keyed plan.</summary>
     public static bool IsSelfDrivePlan(IReadOnlyList<UiCheckStep> steps) => ReferenceEquals(steps, SelfDrive) || ReferenceEquals(steps, SelfDriveWithCustomTeam);
@@ -478,6 +478,7 @@ public static class UiCheckPlan
             : ReferenceEquals(steps, SelfDrive) && string.Equals(request.Value(TeamKey), CustomTeam, StringComparison.Ordinal) ? SelfDriveWithCustomTeam
             : ReferenceEquals(steps, OnePc) && IsOn(request, DirectConnectionsKey) ? OnePcWithDirectConnections
             : ReferenceEquals(steps, OnePc) && VirtualFriendsIn(request) > 0 ? OnePcWithVirtualFriends
+            : OfflineStart.AddsLanguages(request) ? OfflineStart.StepsWithLanguages
             : CampaignTour.StepsFor(request);
     }
 
@@ -489,6 +490,7 @@ public static class UiCheckPlan
             : ReferenceEquals(steps, SelfDriveWithCustomTeam) ? string.Create(CultureInfo.InvariantCulture, $"selfdrive: the plan has {steps.Count} steps, {CustomTeamStep} before sd_start and {CustomNamesStep} after sd_return ({TeamKey}={CustomTeam})")
             : ReferenceEquals(steps, OnePcWithDirectConnections) ? string.Create(CultureInfo.InvariantCulture, $"onepc: the plan has {steps.Count} steps, {DirectConnectionsStep} after op_board ({DirectConnectionsKey}=on)")
             : ReferenceEquals(steps, OnePcWithVirtualFriends) ? string.Create(CultureInfo.InvariantCulture, $"onepc: the plan has {steps.Count} steps, {VirtualFriendsStep} after op_board, without op_drop, op_failload and op_kick ({FriendsKey}=2 or more)")
+            : ReferenceEquals(steps, OfflineStart.StepsWithLanguages) ? string.Create(CultureInfo.InvariantCulture, $"offline: the plan has {steps.Count} steps, {OfflineStart.LanguagesStep} after off_notice ({OfflineStart.LanguagesKey}=on)")
             : null;
     }
 

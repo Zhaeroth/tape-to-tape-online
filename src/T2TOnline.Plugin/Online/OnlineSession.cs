@@ -747,6 +747,7 @@ internal sealed partial class OnlineSession
             _steamOff = !SteamRuntime.BindingsReady ? "T2T Online can't use this Steam (see the log)"
                 : !layoutOk ? "This Steam's networking doesn't match T2T Online (see the log)"
                 : "Steam isn't running or isn't signed in";
+            _steamOffKind = SteamOffKindOf(SteamRuntime.BindingsReady, layoutOk); // the status box's words (OnlineSession.CornerWords.cs)
             ModLog.Warn($"Steam: not available ({_steamOff}); online play won't work this session.");
             return;
         }

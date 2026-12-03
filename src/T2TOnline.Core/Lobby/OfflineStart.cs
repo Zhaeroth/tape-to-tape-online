@@ -26,7 +26,8 @@ public enum OfflineStartReason
 /// <see cref="OfflineStartReason.Relay"/> take the start-up's own way to online off (the offline shell, its notice), with words that say
 /// it was the developer's start; <see cref="OfflineStartReason.Error"/> takes the runtime's own stop after an error. Steam not running
 /// and Steam refusing relays alone are, for real, states with the runtime up (the session refuses): these reasons give the offline
-/// shell those reasons' inputs, not their session.
+/// shell those reasons' inputs, not their session. With <c>languages=on</c> the tour also pictures the corner in every language (D157): the
+/// reason's own corner line as a player reads it (the runtime's Steam or relay line, the stopped runtime's box), and the game update's notice.
 /// </summary>
 public static class OfflineStart
 {
@@ -45,6 +46,15 @@ public static class OfflineStart
     /// <summary>The key, with the reasons it takes.</summary>
     public static readonly UiCheckKey Key = UiCheckKey.Choice(ReasonKey, "why online is off for this start: steam or relay from start-up, error after the runtime stops", "steam", "relay", "error");
 
+    /// <summary>The key that adds <see cref="LanguagesStep"/> (D157).</summary>
+    public const string LanguagesKey = "languages";
+
+    /// <summary>The step <c>languages=on</c> adds, last before <c>finish</c>.</summary>
+    public const string LanguagesStep = "off_languages";
+
+    /// <summary><see cref="LanguagesKey"/>, on or off (off by default: the tour runs as without it).</summary>
+    public static readonly UiCheckKey Languages = UiCheckKey.Choice(LanguagesKey, "on: adds the corner notice drawn in each of the 15 languages, set for the drawing alone (off by default: the tour runs as before)", "on", "off");
+
     /// <summary>
     /// Its steps, in order: the state first (every walk after it reads that state), then the screens a player needs most in it, by the game's own
     /// navigation (no pad: the shell has none). All run in the player's own language and window.
@@ -60,8 +70,26 @@ public static class OfflineStart
         new UiCheckStep("finish", "Everything back; the files compared", UiCheckStepKind.Finish),
     };
 
+    /// <summary>
+    /// <see cref="Steps"/> with <see cref="LanguagesStep"/> last before <c>finish</c> (<c>languages=on</c>): the corner pictured in every language, for
+    /// the drawing alone (no file of the player's is written, the game's own language is left as it is), after the walk has run as without the key.
+    /// </summary>
+    public static IReadOnlyList<UiCheckStep> StepsWithLanguages { get; } = new[]
+    {
+        Steps[0], Steps[1], Steps[2], Steps[3], Steps[4], Steps[5],
+        new UiCheckStep(LanguagesStep, "The corner in each of the 15 languages, set for the drawing alone: steam and relay, the runtime's own Steam or relay line and the game update's notice (as on a build the mod wasn't made for); error, the stopped runtime's own box; each pictured and its lines read back from the box", Needs: UiCheckNeeds.PlayersSettings),
+        Steps[6],
+    };
+
     /// <summary>The tour, for <see cref="UiCheckPlan.Tours"/>.</summary>
-    public static UiCheckTour Tour { get; } = new(TourName, "The mod started as if online were off (steam, relay) or as after an error (error): the native screens in that state", Steps, Limit, new[] { Key });
+    public static UiCheckTour Tour { get; } = new(TourName, "The mod started as if online were off (steam, relay) or as after an error (error): the native screens in that state", Steps, Limit, new[] { Key, Languages });
+
+    /// <summary>True when <paramref name="request"/> is this tour's with <c>languages=on</c>.</summary>
+    public static bool AddsLanguages(UiCheckRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return ReferenceEquals(request.Tour.Steps, Steps) && string.Equals(request.Value(LanguagesKey), "on", StringComparison.Ordinal);
+    }
 
     /// <summary>
     /// The reason the first line of <c>run.txt</c> asks for: its tour must be <see cref="TourName"/> with a <see cref="ReasonKey"/>; any other

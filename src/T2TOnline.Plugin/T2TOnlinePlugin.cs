@@ -6,7 +6,6 @@ using System.Runtime.CompilerServices;
 using MelonLoader;
 using MelonLoader.Utils;
 using T2TOnline.Core.Diagnostics;
-using T2TOnline.Core.OnlineSettings;
 using T2TOnline.Plugin.Diagnostics;
 using T2TOnline.Plugin.Hooks;
 #if HAS_INTEROP
@@ -36,9 +35,9 @@ public sealed class T2TOnlinePlugin : MelonPlugin
 
     /// <summary>
     /// What to do when online is off for a reason the logs should show: a problem report, made where this game build makes one (Settings >
-    /// Online where the native screens are used, else a held Insert: D140, D142).
+    /// Online where the native screens are used, else a held Insert: D140, D142), in the game's language on the notice (D157).
     /// </summary>
-    private string SendLogs => $"The game plays normally. {Sentence(PlayersBuild.ReportAdvice(NativeScreens))}.";
+    private NoticeText SendLogs => CornerNotice.ReportAdvice(NativeScreens);
 
     private BuildFingerprint? _build;
     private IReadOnlyList<string> _earlyHousekeepingFailures = Array.Empty<string>();
@@ -74,10 +73,10 @@ public sealed class T2TOnlinePlugin : MelonPlugin
     /// <summary>True on a game build the mod wasn't made for: the one case where "this game update" is why online is off.</summary>
     public static bool GameNotTested { get; private set; }
 
-    /// <summary>Why online mode is off, in plain words for the screen ("the game was updated, ..."); empty while it's on.</summary>
+    /// <summary>Why online mode is off, in plain English words ("the game was updated, ..."): the log, the developer's panel and the check tours read it (the notice says it in the game's language: <see cref="OfflineNotice"/>); empty while it's on.</summary>
     public static string OfflineReason { get; private set; } = string.Empty;
 
-    /// <summary>What the player can do about <see cref="OfflineReason"/>, for the screen; empty while online is on.</summary>
+    /// <summary>What the player can do about <see cref="OfflineReason"/>, in English as it is; empty while online is on.</summary>
     public static string OfflineAdvice { get; private set; } = string.Empty;
 
     /// <summary>
@@ -256,7 +255,7 @@ public sealed class T2TOnlinePlugin : MelonPlugin
             GameNotTested = _build is { IsTested: false };
             if (_build == null)
             {
-                SwitchOnlineOff("the game's version couldn't be checked", SendLogs);
+                SwitchOnlineOff(CornerNotice.VersionUnchecked, SendLogs);
             }
             else if (!_build.IsTested)
             {
@@ -266,25 +265,26 @@ public sealed class T2TOnlinePlugin : MelonPlugin
                     (ModSettings.AllowUntestedBuild
                         ? " AllowUntestedBuild is on, so the offline test tools run anyway."
                         : " To use the offline test tools on it meanwhile, set AllowUntestedBuild = true (developers only)."));
-                SwitchOnlineOff(UntestedBuildNotice.Reason(age), UntestedBuildNotice.Advice(age, Core.ProjectLinks.ReleasesShort));
+                SwitchOnlineOff(UntestedBuildNotice.ReasonText(age), UntestedBuildNotice.AdviceText(age, Core.ProjectLinks.ReleasesShort));
             }
             else if (failedHousekeeping.Count > 0)
             {
-                SwitchOnlineOff("crash reporting or analytics couldn't be switched off", SendLogs);
+                SwitchOnlineOff(CornerNotice.CrashReporting, SendLogs);
             }
             else if (!hooks.AllPresent)
             {
-                SwitchOnlineOff("part of the game T2T Online needs wasn't found", SendLogs);
+                SwitchOnlineOff(CornerNotice.GamePartMissing, SendLogs);
             }
             else if (InstallCheck.Leftovers)
             {
                 // D125: the build that runs is whole, but old files of T2T Online are in the game folder (the title's prompt names them).
-                SwitchOnlineOff("old T2T Online files are in the game folder", InstallCheck.Advice);
+                SwitchOnlineOff(CornerNotice.OldFiles, CornerNotice.OldFilesAdvice(InstallCheck.LeftoverFiles));
             }
 #if HAS_INTEROP
             else if (DevOfflineStart.StartsShell)
             {
-                SwitchOnlineOff(DevOfflineStart.OffReason, DevOfflineStart.Advice);
+                // The developer's words, English in every language.
+                SwitchOnlineOff(NoticeText.Fixed(DevOfflineStart.OffReason), NoticeText.Fixed(DevOfflineStart.Advice));
             }
 #endif
             else
@@ -304,7 +304,7 @@ public sealed class T2TOnlinePlugin : MelonPlugin
 #if HAS_INTEROP
             _gamePatchable = false;
 #endif
-            SwitchOnlineOff("a start-up check failed", SendLogs);
+            SwitchOnlineOff(CornerNotice.CheckFailed, SendLogs);
             ModLog.Error("Startup checks failed; online mode is off", ex);
         }
 
@@ -327,7 +327,7 @@ public sealed class T2TOnlinePlugin : MelonPlugin
             LogOtherMelons();
             if (Housekeeping.ReportCrashHandlerState(MelonEnvironment.GameRootDirectory) && OnlineAvailable)
             {
-                SwitchOnlineOff("the game's crash reporter may be running", $"Restart the game. If this stays, {PlayersBuild.ReportAdvice(NativeScreens)}.");
+                SwitchOnlineOff(CornerNotice.CrashReporter, CornerNotice.RestartAdvice(NativeScreens));
                 ModLog.Warn("Online mode is off for this session: crash reporting may be live.");
             }
         }
@@ -443,20 +443,19 @@ public sealed class T2TOnlinePlugin : MelonPlugin
         ModLog.Close();
     }
 
-    /// <summary>A text as a sentence's start: its first letter in upper case.</summary>
-    private static string Sentence(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
-
     /// <summary>
     /// Online mode goes off (for the rest of the session), and the screen says why and what to do: the first reason is
-    /// kept, unless <paramref name="replace"/> (the runtime stopping changes what the player must do).
+    /// kept, unless <paramref name="replace"/> (the runtime stopping changes what the player must do). The notice says them in the
+    /// game's language (<see cref="OfflineNotice"/>, D157); <see cref="OfflineReason"/> and <see cref="OfflineAdvice"/> keep the English.
     /// </summary>
-    private static void SwitchOnlineOff(string reason, string advice, bool replace = false)
+    private static void SwitchOnlineOff(NoticeText reason, NoticeText advice, bool replace = false)
     {
         OnlineAvailable = false;
         if (OfflineReason.Length == 0 || replace)
         {
-            OfflineReason = reason;
-            OfflineAdvice = advice;
+            OfflineReason = reason.English;
+            OfflineAdvice = advice.English;
+            OfflineNotice.Set(reason, advice);
         }
     }
 
@@ -533,8 +532,7 @@ public sealed class T2TOnlinePlugin : MelonPlugin
 #endif
         if (Housekeeping.RecheckSentry() is string problem && OnlineAvailable)
         {
-            SwitchOnlineOff("crash reporting started during the session",
-                $"A session already running carries on; restart the game before the next one, and {PlayersBuild.ReportAdvice(NativeScreens)}.");
+            SwitchOnlineOff(CornerNotice.CrashReportingStarted, CornerNotice.CarriesOnAdvice(NativeScreens));
             ModLog.Warn($"Online mode is off from now on: {problem}. A session already running carries on; no new one starts.");
         }
     }
@@ -551,8 +549,7 @@ public sealed class T2TOnlinePlugin : MelonPlugin
         ModRuntime? runtime = _runtime;
         _runtime = null;
         _stopped = runtime;
-        SwitchOnlineOff("T2T Online stopped after an error",
-            $"Your game no longer follows the host's. {Sentence(PlayersBuild.ReportAdvice(NativeScreens))}, then quit and start the game again.", replace: true);
+        SwitchOnlineOff(CornerNotice.Stopped, CornerNotice.StoppedAdvice(NativeScreens), replace: true);
         try
         {
             runtime?.Shutdown(afterError: true);
@@ -680,7 +677,7 @@ public sealed class T2TOnlinePlugin : MelonPlugin
 
         if (failed.Count > 0 && OnlineAvailable)
         {
-            SwitchOnlineOff("part of T2T Online couldn't be installed", SendLogs);
+            SwitchOnlineOff(CornerNotice.NotInstalled, SendLogs);
             ModLog.Warn($"Online mode is off for this session: {string.Join(", ", failed)} couldn't be installed (see above), so the game is only partly patched.");
         }
 
@@ -692,7 +689,7 @@ public sealed class T2TOnlinePlugin : MelonPlugin
         catch (Exception ex)
         {
             _runtime = null;
-            SwitchOnlineOff("T2T Online couldn't start", SendLogs);
+            SwitchOnlineOff(CornerNotice.NotStarted, SendLogs);
             ModLog.Error("T2T Online's runtime could not start; online mode is off for this session", ex);
             StartShell(afterError: false);
         }

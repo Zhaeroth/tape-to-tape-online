@@ -74,13 +74,12 @@ internal static class InstallCheck
     }
 
     /// <summary>
-    /// For a leftover install: the line the offline shell's corner notice shows under why online is off, which every player sees, naming the old files to delete
-    /// (read by <c>T2TOnlinePlugin.SwitchOnlineOff</c> and shown by <c>OfflineShell</c>; English, because the notice is drawn without the mod's words: the game's own prompt has its own words).
+    /// For a leftover install: the old files to delete, as the offline shell's corner notice names them under why online is off, which every
+    /// player sees (empty otherwise). The sentence around them is the notice's, in the game's language (<c>CornerNotice.OldFilesAdvice</c>,
+    /// D157), made by <c>T2TOnlinePlugin</c> once T2TOnline.Core may be used: nothing here touches it.
     /// </summary>
-    public static string Advice =>
-        Verdict is { Outcome: InstallOutcome.Leftovers } verdict
-            ? $"Close the game and delete these old T2T Online files: {InstallLayout.ForNotice(verdict.Entries)}. Online comes back at the next start."
-            : string.Empty;
+    public static string LeftoverFiles =>
+        Verdict is { Outcome: InstallOutcome.Leftovers } verdict ? InstallLayout.ForNotice(verdict.Entries) : string.Empty;
 
     // The process's copy of one of our assemblies: the default context's, the one the plugin binds to.
     private static LoadedPart? Loaded(string name)
