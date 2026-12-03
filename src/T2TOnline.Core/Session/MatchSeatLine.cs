@@ -161,6 +161,9 @@ public sealed class MatchSeatWatch
     /// <summary>True while a match's line is still to be written.</summary>
     public bool Armed { get; private set; }
 
+    /// <summary>When the armed match was first read in play (the caller's clock, as given to <see cref="Due"/>); NaN before that or after a new load.</summary>
+    public double PlaySince => _playSince;
+
     /// <summary>
     /// Starts over at <paramref name="loadedSerial"/> (a new hosting session): the match already loaded then gets no line (its
     /// setup was read for nobody).

@@ -6,6 +6,7 @@ using Il2CppTape2Tape.Hockey.UI;
 using T2TOnline.Core.Lobby;
 using T2TOnline.Core.Protocol;
 using T2TOnline.Core.Session;
+using T2TOnline.Plugin.Online;
 using T2TOnline.Plugin.Streaming;
 
 namespace T2TOnline.Plugin.NativeLobby;
@@ -16,9 +17,13 @@ namespace T2TOnline.Plugin.NativeLobby;
 // the one-PC friend's by its toast's notice. All read back from this launch's session log with Core's NoSkaterLog.
 internal static partial class LobbyUiCheck
 {
-    // How long the rules page's toast or a match's no-skater lines may take: the page is read four times a second; a match's start a
-    // second after the seat line at most, then the link to a virtual friend.
+    // How long the rules page's toast or a match's no-skater lines may take once the seat line is out: the page is read four times a
+    // second; a match's start comes before the seat line, or a second after it at most, then the link to a virtual friend.
     private const double NoSkaterLineSeconds = 3;
+
+    // A match's start with someone left out is read at the second read in play that agrees on who (a second or two in), at the latest at
+    // the seat line's settle: the toast is timed for up to that and a little more, and a problem past this many seconds.
+    private const double NoSkaterStartMostSeconds = 5;
 
     /// <summary>
     /// The controller screen's count labels as it opened (the game counts them once the remembered sides are in: MenuPatches.CountLabels.cs),
@@ -97,6 +102,55 @@ internal static partial class LobbyUiCheck
         string? wrong = LineSince(from, told);
         StepNote($"the rules page at {label}: {LineSince(from, NoSkaterLog.PageEveryone(label)) ?? "no line (nobody was left out before it)"}");
         Check($"no rules page toast at {label}", () => wrong == null, $"no \"{told.Trim()}\" line: {label} seats all five");
+    }
+
+    /// <summary>
+    /// The match's start with someone left out, timed from its load (it comes before the seat line, which waits out its 10 s): the host's
+    /// line since <paramref name="from"/>, and the seconds from the match's first read in play to the start's read, by the session's own clock
+    /// (<see cref="OnlineSession.NoSkaterStartAfterPlay"/>): noted, a problem past <see cref="NoSkaterStartMostSeconds"/> or with no line.
+    /// </summary>
+    private static IEnumerable<Wait> JudgeNoSkaterStartTime(long from, OnlineSession session)
+    {
+        double next = 0;
+        string? line = null;
+        yield return Soft(() =>
+        {
+            if (line == null && FrameClock.Seconds >= next)
+            {
+                next = FrameClock.Seconds + 0.25;
+                line = HostToldLine(from);
+            }
+
+            return line != null;
+        }, MatchSeatWatch.SettleSeconds + 4, "the match-start toast's line");
+
+        double seconds = session.NoSkaterStartAfterPlay;
+        StepNote(line == null
+            ? "the match's start with someone left out: no line"
+            : string.Create(CultureInfo.InvariantCulture, $"the match's start with someone left out, {seconds:0.0} s after the match's first read in play: {line}"));
+        if (line == null || double.IsNaN(seconds))
+        {
+            Problem(string.Create(CultureInfo.InvariantCulture, $"the match-start toast never came: the left-out player is to be told within {NoSkaterStartMostSeconds:0} s of play"));
+        }
+        else if (seconds > NoSkaterStartMostSeconds)
+        {
+            Problem(string.Create(CultureInfo.InvariantCulture, $"the match-start toast came {seconds:0.0} s after play: the left-out player is to be told within {NoSkaterStartMostSeconds:0} s"));
+        }
+    }
+
+    /// <summary>The newest host's line at a match's start since <paramref name="from"/>, whatever its count and match, or null.</summary>
+    private static string? HostToldLine(long from)
+    {
+        List<string>? lines = SessionLogLines(from, out _);
+        for (int i = (lines?.Count ?? 0) - 1; i >= 0; i--)
+        {
+            if (NoSkaterLog.IsHostLine(lines![i]))
+            {
+                return lines[i];
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

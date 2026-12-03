@@ -235,6 +235,15 @@ internal static partial class LobbyUiCheck
             }
 
             yield return Soft(() => Flow().Host == LobbyHostState.InGame && HudModel.GameManagerInstance() != null && !MatchSetup.Loading, FiveLoadSeconds, "the match loaded");
+            if (skaters == 4)
+            {
+                // D161: the one left out is told at the match's start, a second or two into play, before the seat line's settle.
+                foreach (Wait wait in JudgeNoSkaterStartTime(from, session))
+                {
+                    yield return wait;
+                }
+            }
+
             yield return SeatLineWait(from, FiveLoadSeconds);
             TourSeatReading? reading = JudgeSeatLine($"{skaters} skaters chosen", from, skaters == 5 ? TourSeatLine.FiveOnOneSideProblem : null);
             if (reading != null && skaters == 4)

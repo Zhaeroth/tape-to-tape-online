@@ -272,6 +272,100 @@ public class NoSkaterTests
         Assert.Equal(1, NoSkaterWatch.Waiting(FiveOnVisitor(nothing: Casey)));
 
     [Fact]
+    public void The_start_settles_at_the_second_read_that_leaves_out_the_same_one()
+    {
+        // Five on 4 skaters: one left out, the same one at two reads a second apart: the start, two seconds into play rather than ten.
+        var watch = new NoSkaterWatch();
+        watch.NewMatch(3, 5, 4);
+        List<SkaterSeat> seats = FiveOnVisitor(nothing: Casey);
+        Assert.False(watch.StartSettled(seats)); // the first read: nothing to agree with yet
+        Assert.True(watch.StartSettled(seats));
+        Assert.Equal(new[] { Casey }, watch.Read(seats, atStart: true).Friends);
+
+        // A new match forgets the last one's reads.
+        watch.NewMatch(4, 5, 4);
+        Assert.False(watch.StartSettled(seats));
+        Assert.True(watch.StartSettled(seats));
+    }
+
+    [Fact]
+    public void The_start_waits_while_more_than_the_shortfall_hold_nothing()
+    {
+        var watch = new NoSkaterWatch();
+        watch.NewMatch(3, 5, 4);
+
+        // Before the game hands out the skaters, everyone on the team holds nothing.
+        List<SkaterSeat> beforeHandOut = FiveOnVisitor(nothing: Casey).ConvertAll(s => s.Team == SeatTeam.None ? s : s with { Control = SeatControl.Nothing });
+        Assert.False(watch.StartSettled(beforeHandOut));
+        Assert.False(watch.StartSettled(beforeHandOut));
+
+        // Two holding nothing on a side one short.
+        List<SkaterSeat> two = FiveOnVisitor(nothing: Casey);
+        int riley = two.FindIndex(s => s.Friend == Riley);
+        two[riley] = two[riley] with { Control = SeatControl.Nothing };
+        Assert.False(watch.StartSettled(two));
+        Assert.False(watch.StartSettled(two));
+    }
+
+    [Fact]
+    public void The_start_waits_when_the_one_left_out_changes_between_reads()
+    {
+        var watch = new NoSkaterWatch();
+        watch.NewMatch(3, 5, 4);
+        Assert.False(watch.StartSettled(FiveOnVisitor(nothing: Casey)));
+        Assert.False(watch.StartSettled(FiveOnVisitor(nothing: Riley))); // another one: not yet
+        Assert.True(watch.StartSettled(FiveOnVisitor(nothing: Riley)));
+        Assert.Equal(new[] { Riley }, watch.Read(FiveOnVisitor(nothing: Riley), atStart: true).Friends);
+    }
+
+    [Fact]
+    public void With_no_side_short_the_start_is_the_seat_lines_own_rule()
+    {
+        // Everyone placed: at the first read, as before. Someone not placed where everyone can be: wait (the seat line's bound then).
+        var watch = new NoSkaterWatch();
+        watch.NewMatch(4, 5, 5);
+        Assert.True(watch.StartSettled(FiveOnVisitor(nothing: 0)));
+        watch.NewMatch(5, 5, 5);
+        Assert.False(watch.StartSettled(FiveOnVisitor(nothing: Casey)));
+        Assert.False(watch.StartSettled(FiveOnVisitor(nothing: Casey)));
+
+        // The skaters not known: the same rule.
+        watch.NewMatch(6, 0, 0);
+        Assert.True(watch.StartSettled(FiveOnVisitor(nothing: 0)));
+        Assert.False(watch.StartSettled(FiveOnVisitor(nothing: Casey)));
+    }
+
+    [Fact]
+    public void A_start_that_never_settles_is_read_at_the_seat_lines_bound()
+    {
+        var watch = new NoSkaterWatch();
+        watch.NewMatch(3, 5, 4);
+        var start = new MatchSeatWatch();
+        Assert.True(start.Track(3));
+        List<SkaterSeat> two = FiveOnVisitor(nothing: Casey);
+        int riley = two.FindIndex(s => s.Friend == Riley);
+        two[riley] = two[riley] with { Control = SeatControl.Nothing };
+
+        double t = 100;
+        for (; t < 100 + MatchSeatWatch.SettleSeconds; t += 1)
+        {
+            Assert.False(start.Due(inPlay: true, watch.StartSettled(two), t));
+        }
+
+        Assert.True(start.Due(inPlay: true, watch.StartSettled(two), t));
+        Assert.Equal(MatchSeatWatch.SettleSeconds, t - start.PlaySince);
+
+        // Settled at the second read: one second after play was first seen.
+        var quick = new MatchSeatWatch();
+        Assert.True(quick.Track(4));
+        watch.NewMatch(4, 5, 4);
+        List<SkaterSeat> one = FiveOnVisitor(nothing: Casey);
+        Assert.False(quick.Due(inPlay: true, watch.StartSettled(one), 200));
+        Assert.True(quick.Due(inPlay: true, watch.StartSettled(one), 201));
+        Assert.Equal(1, 201 - quick.PlaySince);
+    }
+
+    [Fact]
     public void The_message_reads_back_and_refuses_what_is_out_of_range()
     {
         var message = new NoSkaterMessage(4, 4);
@@ -411,6 +505,12 @@ public class NoSkaterTests
         Assert.Equal(1, NoSkaterLog.Count(lines, NoSkaterLog.FriendStem("P#d4e5f6")));
         Assert.Equal(0, NoSkaterLog.Count(lines, NoSkaterLog.FriendStem("P#a1b2")));
         Assert.Equal(3, NoSkaterLog.Count(lines, NoSkaterLog.ForStem));
+
+        // The host's start line by its shape (the tour times it before the seat line gives its count and match), and no other.
+        Assert.True(NoSkaterLog.IsHostLine(lines[2]));
+        Assert.False(NoSkaterLog.IsHostLine(lines[0]));
+        Assert.False(NoSkaterLog.IsHostLine(NoSkaterLog.Page(new RulesPageState(4, 0, 0, 5, 0), "4v4")));
+        Assert.False(NoSkaterLog.IsHostLine(null));
     }
 
     /// <summary>Five on the visiting side (the host's pad and four friends) and the host's idle keyboard; <paramref name="nothing"/> holds nothing (0: everyone skates).</summary>

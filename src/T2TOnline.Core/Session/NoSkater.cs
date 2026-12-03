@@ -129,6 +129,9 @@ public sealed record NoSkaterVerdict(int HostCount, IReadOnlyList<ulong> Friends
 public sealed class NoSkaterWatch
 {
     private readonly HashSet<ulong> _told = new();
+    private readonly List<(int At, ulong Friend, SeatTeam Team)> _nothingBefore = new();
+    private readonly List<(int At, ulong Friend, SeatTeam Team)> _nothingNow = new();
+    private bool _readBefore;
     private int _toldHome;
     private int _toldVisitor;
 
@@ -153,7 +156,7 @@ public sealed class NoSkaterWatch
     /// <summary>Friends told in this match.</summary>
     public int ToldCount => _told.Count;
 
-    /// <summary>The players on a team who control nothing (for the start's settle, as the seat line counts them).</summary>
+    /// <summary>The players on a team who control nothing, as the seat line counts them (<see cref="StartSettled"/> settles on who they are).</summary>
     public static int Waiting(IReadOnlyList<SkaterSeat> seats)
     {
         ArgumentNullException.ThrowIfNull(seats);
@@ -183,6 +186,43 @@ public sealed class NoSkaterWatch
         Started = AnyShort = false;
         _told.Clear();
         _toldHome = _toldVisitor = 0;
+        _nothingBefore.Clear();
+        _nothingNow.Clear();
+        _readBefore = false;
+    }
+
+    /// <summary>
+    /// The start's settle, for each read in play before the start (then <see cref="Read"/> with its start): true when the players on a
+    /// team holding nothing number exactly the sides' shortfall (<see cref="SkaterShortfall"/>: each side's people past its skaters and
+    /// one goalie lock) and, when that is more than 0, the same players held nothing at the read before. Two reads in a row agree, so a
+    /// read taken while the game still hands out skaters can't name the wrong player, and nobody waits out the seat line's settle when
+    /// someone can never be placed. With no side short it is the seat line's own rule: everyone on a team holds something. The caller
+    /// still bounds the wait (<see cref="MatchSeatWatch.SettleSeconds"/>) for a start that never settles.
+    /// </summary>
+    public bool StartSettled(IReadOnlyList<SkaterSeat> seats)
+    {
+        ArgumentNullException.ThrowIfNull(seats);
+        _nothingNow.Clear();
+        for (int i = 0; i < seats.Count; i++)
+        {
+            SkaterSeat seat = seats[i];
+            if (seat.Team != SeatTeam.None && seat.Control == SeatControl.Nothing)
+            {
+                _nothingNow.Add((i, seat.Friend, seat.Team));
+            }
+        }
+
+        bool same = _readBefore && _nothingNow.Count == _nothingBefore.Count;
+        for (int i = 0; same && i < _nothingNow.Count; i++)
+        {
+            same = _nothingNow[i] == _nothingBefore[i];
+        }
+
+        _nothingBefore.Clear();
+        _nothingBefore.AddRange(_nothingNow);
+        _readBefore = true;
+        int expected = Active ? Count(seats, SeatTeam.Home, HomeSkaters).Shortfall + Count(seats, SeatTeam.Visitor, VisitorSkaters).Shortfall : 0;
+        return expected == 0 ? _nothingNow.Count == 0 : _nothingNow.Count == expected && same;
     }
 
     /// <summary>
@@ -350,9 +390,16 @@ public static class NoSkaterLog
     /// <summary>The host's rules page line after a short state: <c>Lobby: the rules page seats everyone at 5v5.</c></summary>
     public static string PageEveryone(string label) => $"{PageStem}everyone at {label}.";
 
+    /// <summary>The end of the host's line at a match's start (<see cref="Host"/>), after the count's label.</summary>
+    public const string HostEnd = "): told the host.";
+
     /// <summary>The host's line at a match's start: <c>Lobby: no skater for 1 player in match 3 (4v4): told the host.</c></summary>
     public static string Host(int count, int match, string label) =>
-        string.Create(CultureInfo.InvariantCulture, $"{ForStem}{count} player{(count == 1 ? string.Empty : "s")} in match {match} ({label}): told the host.");
+        string.Create(CultureInfo.InvariantCulture, $"{ForStem}{count} player{(count == 1 ? string.Empty : "s")} in match {match} ({label}{HostEnd}");
+
+    /// <summary>True for a host's line at a match's start (<see cref="Host"/>), whatever its count, match and label.</summary>
+    public static bool IsHostLine(string? line) =>
+        line != null && line.Contains(ForStem, StringComparison.Ordinal) && line.Contains(HostEnd, StringComparison.Ordinal);
 
     /// <summary>The host's line for a friend told: <c>Lobby: no skater for P#a1b2c3 in match 3 (4v4): told P#a1b2c3.</c> (after the start: so said).</summary>
     public static string Friend(string tag, int match, string label, bool afterStart) =>

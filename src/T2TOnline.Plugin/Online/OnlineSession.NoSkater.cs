@@ -40,6 +40,9 @@ internal sealed partial class OnlineSession
     /// <summary>A friend's: at most one no-skater toast in 20 s, and one line for the repeats in that time (a host can't flood a friend's screen or log).</summary>
     private readonly NoSkaterToastGate _noSkaterToasts = new();
 
+    /// <summary>The check tours: seconds from the match's first read in play to its start's read (the host's toast), this match; NaN before it.</summary>
+    internal double NoSkaterStartAfterPlay { get; private set; } = double.NaN;
+
     /// <summary>Every frame while hosting (<see cref="HostFlowTick"/>): the rules page while it's up, then the match's players. Nothing to do costs a few compares.</summary>
     private void TickNoSkater(TimeSpan elapsed)
     {
@@ -162,8 +165,9 @@ internal sealed partial class OnlineSession
     }
 
     /// <summary>
-    /// The match's players: armed at each load; at the match's start (in play, then everyone placed or 10 s, as the seat line) the host's
-    /// toast and each friend left without a skater told; after it, every 2 s while a side is short or the friends present changed.
+    /// The match's players: armed at each load; at the match's start (in play, then whoever holds nothing is exactly who the sides' count
+    /// leaves out, two reads in a row: NoSkaterWatch.StartSettled; at most the seat line's 10 s) the host's toast and each friend left
+    /// without a skater told; after it, every 2 s while a side is short or the friends present changed.
     /// </summary>
     private void TickMatchNoSkater(TimeSpan elapsed)
     {
@@ -173,6 +177,7 @@ internal sealed partial class OnlineSession
             (int home, int visitor) = MatchSkaters(MatchSetup.LastCapture);
             _noSkater.NewMatch(serial, home, visitor);
             _noSkaterFriendsSeen = -1;
+            NoSkaterStartAfterPlay = double.NaN;
             _nextNoSkaterRead = elapsed + NoSkaterStartInterval;
             return;
         }
@@ -197,10 +202,18 @@ internal sealed partial class OnlineSession
         }
 
         _noSkaterFriendsSeen = friends;
-        bool atStart = !started && _noSkaterStart.Due(inPlay: true, NoSkaterWatch.Waiting(seats) == 0, elapsed.TotalSeconds);
+
+        // The start: as soon as whoever holds nothing is who the sides' count leaves out, two reads in a row (so a left-out player is told
+        // a second or two into play, not at the seat line's 10 s settle, which stays the bound).
+        bool atStart = !started && _noSkaterStart.Due(inPlay: true, _noSkater.StartSettled(seats), elapsed.TotalSeconds);
         if (!started && !atStart)
         {
             return;
+        }
+
+        if (atStart)
+        {
+            NoSkaterStartAfterPlay = elapsed.TotalSeconds - _noSkaterStart.PlaySince;
         }
 
         NoSkaterVerdict verdict = _noSkater.Read(seats, atStart);
