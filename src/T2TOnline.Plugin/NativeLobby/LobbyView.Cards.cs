@@ -99,13 +99,14 @@ internal sealed partial class LobbyView
         double now = FrameClock.Seconds;
 
         // The row's one moment (D152): a card leaving now fades where it stands first, the others slide once every fade is
-        // over, and a card arriving shows once they have: no card is ever drawn over another.
+        // over, and a card arriving shows once they have: no card is ever drawn over another. A card leaving before it ever showed goes at
+        // once (SeatCard.Leave): nothing waits for it.
         bool leaving = false;
         bool slides = false;
         foreach (SeatCard card in _cards)
         {
             int at = card.Leaving ? -1 : LobbyRow.IndexOf(places, card.Key);
-            leaving |= !card.Leaving && at < 0;
+            leaving |= !card.Leaving && !card.Hidden && at < 0;
             slides |= at >= 0 && !Mathf.Approximately(_layout.PlaceX(at, places.Count), card.X);
         }
 
