@@ -27,7 +27,8 @@ internal sealed class ArrivalPop
     private static readonly HashSet<string> Keep = new(UiClone.Widgets, StringComparer.Ordinal) { "ControllerAssignmentFeedbackElement" };
 
     private static string? _keysBecause;
-    private static bool _waySaid;
+    private static bool _clipSaid;
+    private static bool _keysSaid;
 
     private readonly RectTransform _holder;
     private readonly ControllerAssignmentFeedbackElement? _element;
@@ -150,7 +151,6 @@ internal sealed class ArrivalPop
                 if (!_moved && _keysBecause == null && Shown())
                 {
                     _keysBecause = "its clip moved nothing";
-                    _waySaid = false;
                     SayWay();
                 }
             }
@@ -229,17 +229,25 @@ internal sealed class ArrivalPop
         }
     }
 
+    /// <summary>Each way said once a game: the game's clip at its first pop, and the keys with why if they ever take over, also after the clip ran.</summary>
     private static void SayWay()
     {
-        if (_waySaid)
+        if (_keysBecause == null)
         {
+            if (!_clipSaid)
+            {
+                _clipSaid = true;
+                ModLog.Info("Lobby: an arrival pops by the game's own feedback element (the controller screen's TeamLogo).");
+            }
+
             return;
         }
 
-        _waySaid = true;
-        ModLog.Info(_keysBecause == null
-            ? "Lobby: an arrival pops by the game's own feedback element (the controller screen's TeamLogo)."
-            : $"Lobby: an arrival pops with the game's keys on the mod's tick ({_keysBecause}).");
+        if (!_keysSaid)
+        {
+            _keysSaid = true;
+            ModLog.Info($"Lobby: an arrival pops with the game's keys on the mod's tick ({_keysBecause}).");
+        }
     }
 }
 #endif
