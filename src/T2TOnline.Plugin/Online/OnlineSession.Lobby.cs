@@ -512,6 +512,7 @@ internal sealed partial class OnlineSession
                 _link.Create(MaxLobbyMembers, _clock.Elapsed, TourLobbyPrivate()); // private while a check tour runs (OnlineSession.TourHolds.cs)
                 break;
             case LobbyEffect.StartHosting:
+                BeginOnLastMode(); // the lobby begins on its last mode, before any board (OnlineSession.LastMode.cs)
                 try
                 {
                     StartHosting();
@@ -663,6 +664,7 @@ internal sealed partial class OnlineSession
             ModLog.Info(_meter.Summary());
         }
 
+        SaveLastMode(); // hosting closes: its mode is saved, once (OnlineSession.LastMode.cs)
         _board = null;
         _lastBoard = null;
         _removed.Clear();

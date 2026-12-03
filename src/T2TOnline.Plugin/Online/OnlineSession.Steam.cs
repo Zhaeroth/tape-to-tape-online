@@ -129,6 +129,7 @@ internal sealed partial class OnlineSession
         bool started = _titleSeenAt != TimeSpan.MinValue && elapsed - _titleSeenAt >= TitleSettle;
         SteamJoinPoll poll = _steamJoins.Poll(elapsed, steamReady: false, started, out SteamJoinRequest request);
         _steamJoinWaiting = poll == SteamJoinPoll.Waiting;
+        ColdStartPress.Tick(_steamJoinWaiting ? request.Source : null, DeviceWithHost); // a cold start's first press, for one log line (Input/ColdStartPress.cs)
         if (poll == SteamJoinPoll.Waiting)
         {
             if (request.Source == SteamJoinSource.Launch && _titleSeenAt != TimeSpan.MinValue && !_heldSaid)

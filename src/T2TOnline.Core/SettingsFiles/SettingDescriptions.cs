@@ -31,6 +31,9 @@ public static class SettingDescriptions
     /// <summary>CoopSlot.</summary>
     public const string CoopSlot = "Online host: the save slot (1 to 3) your co-op campaign runs are kept in, apart from your solo run. Change it in the lobby's Co-op Save.";
 
+    /// <summary>LastLobbyMode: written when hosting closes, read when it opens (<see cref="Lobby.LastLobbyMode"/>).</summary>
+    public const string LastLobbyMode = "Online host: the mode your lobby begins on, Campaign or QuickGame: the one it had when you last stopped hosting. Change it in the lobby. Anything else reads as Campaign.";
+
     /// <summary>AllowDirectConnections.</summary>
     public const string AllowDirectConnections = "Online: let Steam connect you straight to the other players when it can. Off (the default): every connection goes through Steam's relays, so the players you connect to never learn your IP address. On: your IP address is shared with the players you connect to. Read when the game starts.";
 

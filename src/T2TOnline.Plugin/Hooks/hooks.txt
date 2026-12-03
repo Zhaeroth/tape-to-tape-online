@@ -2662,6 +2662,12 @@ Steamworks.SteamId::Value  # read only
 # A game Steam starts for an invite has +connect_lobby <id> on its command line (the game itself never reads it: Heathen's
 # CommandLine.GetSteamLobbyInvite has no callers). Read with the mod's runtime, and with the game's as a second opinion.
 System.Environment::GetCommandLineArgs  # called only
+# A cold start's first press, for one log line (Input/ColdStartPress.cs, Core's ColdStartWatch; nothing patched or pressed).
+# A launch's first join request from Steam makes it a cold start when it is the launch's own, or when no press has started the
+# title yet: the title's static below, set only by its two press-start paths (PressedToStart, CheckForStartOnAnyInput). Then,
+# until the first press, the keyboard, the mouse and each pad (GetAnyButtonDown, the gamepad template), the pad's Rewired
+# player (IsJoystickAssignedToPlayer) and its game player (RewiredPlayerInputAssigner::GetPlayerId): all listed above.
+Tape2Tape.Hockey.UI.TitleScreen::s_HasPressedStartOnce  # read once: false until a press first starts the title in a launch
 # Two more Facepunch events for the native lobby (Online/SteamJoinListener.cs), heard as the join events above are:
 # the browser marks the game a delivered invite is for "Invited" (SteamInviteBook), and the lobby leaves the pad alone while
 # Steam's overlay is up (SteamOverlayWatch). Lobby::Id, Friend::Id and SteamId::Value above are read here too.

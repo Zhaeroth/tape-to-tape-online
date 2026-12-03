@@ -200,6 +200,45 @@ internal static class ModSettings
     }
 
     /// <summary>
+    /// Online host: the mode the lobby had when hosting last closed, as the file holds it (hidden: no screen shows it; the lobby itself
+    /// is where the mode is chosen). Empty when none is saved; Core's <see cref="Core.Lobby.LastLobbyMode"/> reads it, so a value that
+    /// isn't a mode means Campaign. A check tour's held value first.
+    /// </summary>
+    public static string LastLobbyMode =>
+        Held.TryGet(nameof(LastLobbyMode), out string held) ? held : Entry<string>(nameof(LastLobbyMode))?.Value ?? string.Empty;
+
+    /// <summary>
+    /// Sets <see cref="LastLobbyMode"/> to <paramref name="text"/> and saves the settings file (when hosting closes: one write).
+    /// While a check tour runs it's held in memory only (<paramref name="held"/>; <see cref="HoldSetting"/>). False, with why,
+    /// when it couldn't be set or saved (a file that can't be saved still leaves it set for this session).
+    /// </summary>
+    public static bool TrySetLastLobbyMode(string text, out bool held, out string problem)
+    {
+        held = false;
+        MelonPreferences_Entry<string>? entry = _category?.GetEntry<string>(nameof(LastLobbyMode));
+        if (entry == null)
+        {
+            problem = "the settings weren't loaded at start-up";
+            return false;
+        }
+
+        if (HoldSetting(nameof(LastLobbyMode), text, out held, out problem))
+        {
+            return held;
+        }
+
+        entry.Value = text;
+        if (!SettingsFile.Save(_category, out string why))
+        {
+            problem = $"it's kept for this session, but {why}";
+            return false;
+        }
+
+        problem = string.Empty;
+        return true;
+    }
+
+    /// <summary>
     /// Opens the settings (D126): from <c>UserData\T2TOnline\settings.cfg</c>, moved there once from MelonLoader's shared
     /// file, or created with the defaults. Every line it logs names files by label, never by path; which settings aren't at
     /// their defaults is the log header's one line (<c>ModLog.WriteSettings</c>), not repeated here.
@@ -404,6 +443,9 @@ internal static class ModSettings
         category.CreateEntry(nameof(NativeLobby), true, "Native lobby", SettingDescriptions.NativeLobby);
         category.CreateEntry(nameof(OnlineInput), nameof(OnlineInputChoice.Auto), "Online input", SettingDescriptions.OnlineInput);
         category.CreateEntry(nameof(CoopSlot), 1, "Co-op save slot", SettingDescriptions.CoopSlot);
+
+        // Hidden, and written only once a mode is saved (when hosting first closes): empty is "none saved", read as Campaign.
+        category.CreateEntry(nameof(LastLobbyMode), string.Empty, "Lobby's last mode", SettingDescriptions.LastLobbyMode, is_hidden: true, dont_save_default: true);
         category.CreateEntry(nameof(AllowDirectConnections), false, "Allow direct connections", SettingDescriptions.AllowDirectConnections);
 
         Developer(category, nameof(DevTools), false, "Developer test keys", SettingDescriptions.DevTools);

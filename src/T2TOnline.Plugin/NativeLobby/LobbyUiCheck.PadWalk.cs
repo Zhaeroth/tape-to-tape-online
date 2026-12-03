@@ -229,6 +229,17 @@ internal static partial class LobbyUiCheck
 
         LobbyState state = Sd().Actions.Snapshot();
         StepNote($"the lobby: role {state.Role}, mode {state.Mode}, save {state.Save.Slot}, seats {state.Seats.Count}, players {state.Players}; the status box's setting {ModSettings.ShowStatusBox}");
+
+        // The lobby begins on the last mode the settings hold (Campaign when none is saved); the walk's own presses start from Campaign.
+        LobbyMode saved = LastLobbyMode.Begin(ModSettings.LastLobbyMode).Mode;
+        Check("the mode to begin with", () => Sd().Actions.Snapshot().Mode == saved, $"{saved}, the last mode as the settings hold it (Campaign when none is saved)");
+        if (Sd().Actions.Snapshot().Mode != LobbyMode.Campaign)
+        {
+            foreach (Wait wait in Press("LB, to Campaign for the walk", PadButtons.LeftBumper, () => Sd().Actions.Snapshot().Mode == LobbyMode.Campaign, "Campaign"))
+            {
+                yield return wait;
+            }
+        }
     }
 
     private static IEnumerable<Wait> StepWalkMoves()
@@ -272,7 +283,7 @@ internal static partial class LobbyUiCheck
         OnlineSession session = Sd();
         ILobbyActions actions = session.Actions;
         LobbyView lobby = Lobby();
-        Check("the mode to begin with", () => actions.Snapshot().Mode == LobbyMode.Campaign, "Campaign");
+        Check("the mode before RB", () => actions.Snapshot().Mode == LobbyMode.Campaign, "Campaign (the lobby's own first mode is checked at its opening)");
         int before = session.TourModeChanges;
         foreach (Wait wait in Press("RB", PadButtons.RightBumper, () => actions.Snapshot().Mode == LobbyMode.QuickGame && !lobby.SaveRowShown, "Quick Game, the save row gone", snap: "quick_game"))
         {
