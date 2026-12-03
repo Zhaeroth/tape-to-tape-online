@@ -7,6 +7,8 @@ comes with a new minor version.
 
 ## [Unreleased]
 
+## [0.13.0-beta] - 2026-12-03 (protocol 10)
+
 Up to five players, a rebuilt lobby, and a new protocol (10): a player on 0.12.2 Beta or older cannot join a host on
 this release and must update.
 
