@@ -270,7 +270,7 @@ public readonly record struct SteamCopy(SteamCopyState State, string? Sha256, Da
 /// </summary>
 /// <param name="File">The restored file: its name, size and hash.</param>
 /// <param name="Backup">The backup it was restored from (a restore's files belong together).</param>
-/// <param name="RestoredAtUtc">When it was restored (null: not known, a 0.7 list).</param>
+/// <param name="RestoredAtUtc">When it was restored (null: not known: a 0.7 list, or a restore finished at a later start without its "before" backup).</param>
 /// <param name="BeforeSha256">Its hash before the restore; <see cref="NoFileBefore"/> when there was no file; null: not known.</param>
 /// <param name="SteamAtRestore">Steam's copy at the restore.</param>
 public sealed record CloudPushEntry(SaveFileHash File, string Backup, DateTime? RestoredAtUtc, string? BeforeSha256, SteamCopy SteamAtRestore)

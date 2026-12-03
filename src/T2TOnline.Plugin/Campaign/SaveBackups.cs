@@ -1380,10 +1380,12 @@ internal static class SaveBackups
     }
 
     /// <summary>
-    /// A list an older version wrote (0.7: each file's restored hash only): each restore's "before" backup (the newest named
-    /// "before restoring &lt;backup&gt;", taken just before it) gives the files' hashes from before and the restore's time,
-    /// so a later check can still tell the copy the restore replaced. A restore whose "before" backup is gone stays with
-    /// nothing known (it then yields to whatever newer copy Steam Cloud holds rather than overwrite it).
+    /// A list whose entries don't say when their restore was or what it replaced: one an older version wrote (0.7: each
+    /// file's restored hash only), or one a restore finished at a later start wrote when its "before" backup couldn't be read
+    /// then (<see cref="Recovered"/>). Each restore's "before" backup (the newest named "before restoring &lt;backup&gt;",
+    /// taken just before it) gives the files' hashes from before and the restore's time, so a later check can still tell the
+    /// copy the restore replaced. A restore whose "before" backup is gone or unreadable stays with nothing known (it then
+    /// yields to whatever newer copy Steam Cloud holds rather than overwrite it).
     /// </summary>
     private static CloudPushList FromOlderList(CloudPushList list)
     {
@@ -1405,9 +1407,11 @@ internal static class SaveBackups
             string? found = backups.FirstOrDefault(b => ReadManifest(Path.Combine(CampaignFiles.BackupsFolder, b)) is { } m && m.Reason == reason);
             SaveBackupManifest? before = found != null ? ReadManifest(Path.Combine(CampaignFiles.BackupsFolder, found)) : null;
             befores[restored] = before;
+            string unknown = $"Backups: the list of restored files Steam Cloud must get doesn't say what the restore of backups/{LogName(restored)} replaced " +
+                "(an older version's list, or a restore finished at a later start without the backup taken before it)";
             ModLog.Info(before != null
-                ? $"Backups: the list of restored files Steam Cloud must get comes from an older version; the restore of backups/{LogName(restored)} is taken as at {CloudPushDecision.Utc(before.TakenAtUtc)}, with the files from before it in backups/{LogName(found)}."
-                : $"Backups: the list of restored files Steam Cloud must get comes from an older version, and no backup from just before the restore of backups/{LogName(restored)} is left; " +
+                ? $"{unknown}; it's taken as at {CloudPushDecision.Utc(before.TakenAtUtc)}, with the files from before it in backups/{LogName(found)}."
+                : $"{unknown}, and no readable backup from just before it is left; " +
                   "its files go to Steam Cloud only where it holds no copy (or the restored one): any other copy there is kept, the restored ones staying in the backup.");
         }
 
