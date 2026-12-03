@@ -7,6 +7,80 @@ comes with a new minor version.
 
 ## [Unreleased]
 
+Up to five players, a rebuilt lobby, and a new protocol (10): a player on 0.12.2 Beta or older cannot join a host on
+this release and must update.
+
+### Added
+- **Five players.** A lobby holds the host and four friends, one player on each PC. All five skate in a campaign (every
+  player in the lobby is on the team when a run starts), and in Quick Game with five skaters a side or with the five
+  split over both teams. The Join list shows a lobby's real size (for example 4/5).
+- **A rebuilt lobby.** One card for each player who is here: when a player arrives the row makes room and their card
+  pops in, and when one leaves their card fades and the row closes. An **Invite** place sits at the end of the row
+  while there is room. The band above shows the game's player count (for example 3/5 Players) and a count of friends
+  who are ready. The game's own panel at the left holds the **Game Mode** and **Co-op Save** choices, shows what
+  **Start** will play (a run's team logo and name, its act and floor and when it was saved; what a new run is; or
+  what a Quick Game is) on every player's screen, and ends in the game's own **Start** button. A card shows the
+  player's name and avatar, the controller they play with, the link's signal bars and round trip, and one state:
+  **Host**, **Ready**, **Not ready**, a stage such as **Joining...** or **Reconnecting** with the seconds the seat is
+  kept.
+- **Ready counts, and the host still decides.** Every friend's card says **Ready** or **Not ready** (**A** on your own
+  card). **Start** with someone not here or not ready asks the host once, **Wait** or **Start anyway**: **Wait** starts
+  the countdown by itself when everyone is here and ready.
+- **A way out while rejoining.** A friend whose connection dropped during a game is asked after 5 seconds, on the game's
+  own prompt, whether to keep waiting or leave, instead of having to close the game.
+- **Corner notices in your game's language.** The notice that says why online is off (a game update, Steam, the relays,
+  an error) follows the language the game shows, in all 15 of the mod's languages; Spanish, Italian and Polish, which
+  the game does not offer at start-up, read English, and so does the notice for a mixed install.
+- **Back-number styles.** In a hosted campaign, a friend sees each skater's back number in the host's style (Roman
+  numerals and Prison numbers included), for the team and the opponent's.
+- **The lobby remembers its last mode.** A new lobby opens on Campaign or Quick Game, whichever the last hosting ended
+  with (`LastLobbyMode` in `settings.cfg`).
+- **A guard against a flooding friend.** A host watches what each friend's game sends and, past a rate no unmodified
+  game reaches, drops that player as if their connection had timed out (they can rejoin). A modified game that stays
+  under that rate can still send a host more than it needs.
+- **Quick Game says when a player has no skater.** When more players are on a side than the skater count the host
+  chose on the game's rules page, the host's game says so in a message on that page (for example "4v4: 1 player will
+  have no skater.") and again when the match starts, and each friend without a skater is told on their own screen, in
+  their game's language. The choice stays the host's: choose **5v5** on the rules page for five on one side.
+- A friend's cold start (the game started by a Steam invite) writes one line to the log about its first press, so a
+  press that went missing can be told from one never made.
+
+### Changed
+- **Protocol 10.** The lobby's board now has five seats by default, so the protocol moves: a 0.12.2 player and a 0.13.0
+  host see each other as another version, and the game says so instead of letting the join fail later. A host publishes
+  its seat count in the Steam lobby data (`t2t.seats`) for the Join list.
+- A host's screen that cannot be shown on a friend's game as it is, and is shown as text, now uses the look of the
+  game's own notice, in the friend's language, with the host's cursor on the game's button highlight.
+- The notice for a mixed install (part of T2T Online from another version) says to close the game and unzip the whole
+  zip into the game folder again, replacing every file. Deleting files is asked only for files the zip does not hold.
+- **Updating is extracting the new zip over the current install, and nothing more.** Each release is checked, before it
+  is published, by extracting it over the previous one: no file of the old release is left behind.
+
+### Fixed
+- The controller screen's team count reads right as the screen opens. For a host with friends on the team it read 0/6
+  until someone moved.
+
+### Removed
+- The code that moved an install's files and data over from 0.10.0 Beta and earlier, releases that were never
+  published: the settings' move out of MelonLoader's shared file, the deletion of old session logs, the moves of
+  co-op slots, backups and the progress ledger out of the game folder. An install of such an old release still gets the
+  game's prompt naming its files to delete, and online stays off until they are.
+
+### For developers
+- Built with the .NET 10 SDK (10.0.404, pinned in `global.json`) instead of 8.0.427, which has reached its end of
+  support; the mod still targets .NET 6, the runtime MelonLoader runs it on, and the Core tests still run there too.
+  The test packages stay at the last versions that run on .NET 6, and Dependabot is told to skip newer ones.
+- The check tours test five players on one PC: `friends=` seats up to four virtual friends over a simulated slow or
+  lossy link (`lag=`, `jitter=`, `loss=`); `onepc` takes `ready=on`, `drops=on` and `five=on` (with `record=on` and
+  `period=short`); `replay` takes `file=` and `people=`; `screens friend` and `screens invite` are tours of their own;
+  `offline` takes `languages=on`. A tour's time limit follows its keys.
+- A load bench in the Core tests plays a match through the host's stream code to one to four fake friends and prints
+  what each costs.
+- The patch audit at start-up and at a session's end checks the patches of every Harmony instance the mod makes. Code
+  nothing reached is removed, and the build rejects unused and unread private members. Comments and names no longer use
+  the development stage labels.
+- The release script's update simulation is never skipped for a release.
+
 ## [0.12.2-beta] - 2026-11-11 (protocol 9)
 
 The first public release: 0.12.0 Beta with its texts and documents made ready for the public. Nothing a player does

@@ -2,13 +2,14 @@ T2T Online {{VERSION}} - setup guide
 =====================================
 
 T2T Online lets friends play Tape to Tape together over the internet, like couch co-op: Quick Game
-matches and the whole campaign. One player hosts, up to three friends join, and everyone plays on
-their own PC. You get together in a lobby on the title screen (the Online row). When the host
-starts, every friend's controls play on the host's game, and each player's own game shows everything
-live on their own screen, at their own resolution: the host's menus, the campaign map, the matches.
-Until the host starts, your game, your controller and your saves stay yours. The run is the host's
-(it is saved on their PC), and your own profile still progresses: your stats, unlocks, bench quests
-and achievements count for you, at your own thresholds.
+matches and the whole campaign. One player hosts, up to four friends join (five players in all, one
+on each PC), and everyone plays on their own PC. You get together in a lobby on the title screen
+(the Online row). When the host starts, every friend's controls play on the host's game, and each
+player's own game shows everything live on their own screen, at their own resolution: the host's
+menus, the campaign map, the matches. Until the host starts, your game, your controller and your
+saves stay yours. The run is the host's (it is saved on their PC), and your own profile still
+progresses: your stats, unlocks, bench quests and achievements count for you, at your own
+thresholds.
 
 Everything the mod does is on the game's own screens: the Online row on the title screen, the lobby,
 an Online tab in the game's Settings, a Save Backups screen and a Report a Problem row. There is no
@@ -51,7 +52,8 @@ the host (it is in the zip's name and at the top of this file; another version j
 the same network format, and the game then says everyone should have the same one); to be Steam
 friends with the host (only the host's Steam friends get a seat); a gamepad the game reads, or the
 keyboard and mouse; a voice call (Discord or any other); about 300 MB of free disk space, which
-MelonLoader uses for the files it prepares on the first launch.
+MelonLoader uses for the files it prepares on the first launch. The host also needs upload speed:
+about 0.5 Mbps for each friend while a match runs, about 2 Mbps for four friends (an estimate).
 
 
 THE FIRST LAUNCH
@@ -77,19 +79,21 @@ IF IT DOESN'T WORK
 - Windows says "Part of this app has been blocked" (Windows 11's Smart App Control) or Defender
   removes a file: MelonLoader's and T2T Online's files are not signed. Allow them in Windows
   Security, or turn Smart App Control off (Windows Security > App & browser control).
-- The game starts but there is no Online row, and the top-left corner says why (it stays up for half
-  a minute once the title is up):
+- The game starts but there is no Online row, and the top-left corner says why, in your game's
+  language (it stays up for half a minute once the title is up):
   - "the game was updated after this T2T Online was made" (or "Steam has an update for the game
     waiting", or "this game version is older than the one this T2T Online was made for"): nothing is
     wrong with your install. The mod stays off until a T2T Online made for your game version is
     installed, or until Steam has finished updating the game. The notice names where releases are:
     github.com/Zhaeroth/tape-to-tape-online/releases . Hold Insert for 2 seconds to make a problem
     report.
-  - "Online is off until old T2T Online files are deleted" (a game prompt, naming files): see
-    UPDATING.
-  - "T2T Online is off: part of it is from another version": the files of two versions are mixed.
-    Close the game, delete the files the notice names, then unzip the T2T Online zip into the game
-    folder again.
+  - "Online is off until old T2T Online files are deleted" (a game prompt, naming files): another
+    copy of T2T Online is in the game folder (for example in "Plugins" or "UserLibs"). Close the
+    game, delete the files the prompt names, and start again.
+  - "T2T Online is off: part of it is from another version" (this notice is always in English):
+    the files of two versions are mixed. Close the game, then unzip the whole T2T Online zip into
+    the game folder again, replacing every file. If the notice names a file to delete (one the zip
+    doesn't hold), delete that file too.
   - anything else: see REPORTING A PROBLEM.
 - A MelonLoader setting can stop it: in UserData\Loader.cfg (made by the first launch),
   "disable_subfolder_load = true" stops MelonLoader loading Mods\T2TOnline. Set it to false.
@@ -113,17 +117,11 @@ IF IT DOESN'T WORK
 UPDATING
 --------
 Close the game. Unzip the new T2T Online zip into the game folder the same way and choose Replace.
-Your settings, logs, save backups and co-op runs stay as they are. Update together with the people
-you play with: when versions differ, the game says so on screen when you join, and everyone installs
-the host's version.
+That is all: your settings, logs, save backups and co-op runs stay as they are, and nothing of the
+old version is left to delete. Update together with the people you play with: when versions differ,
+the game says so on screen when you join, and everyone installs the host's version.
 - A new Tape to Tape update switches online off until a T2T Online release for it is out. To hear
   about releases, open the project's page on GitHub and choose Watch > Custom > Releases.
-- From 0.10.0 Beta or earlier: those versions put their files in the game folder's "Plugins" and
-  "UserLibs" folders (and "LICENSE" and "THIRD_PARTY_NOTICES.md" next to the game), not in
-  "Mods\T2TOnline". On the first start the game names each old file in a prompt, online stays off,
-  and the game plays normally. Close the game, delete the files the prompt names, and start again.
-  Your settings move by themselves to UserData\T2TOnline\settings.cfg, and the session logs of the
-  older versions are deleted once (they hold Steam names).
 - If a new version says it needs a newer MelonLoader, first delete "version.dll" and the
   "MelonLoader" folder, then install MelonLoader again (QUICK INSTALL step 3).
 
@@ -136,8 +134,8 @@ a match, start the game once (with the mod) and quit at the title screen before 
 puts your own run's counters back. If you restored saves from Save Backups, start the game once more
 before you remove the mod.
 1. The mod only (MelonLoader and other mods stay): delete the folder "Mods\T2TOnline" and this file
-   ("T2T Online - READ ME FIRST.txt") from the game folder. The mod is then gone. (Files in
-   "Plugins" or "UserLibs" that start with T2TOnline come from 0.10.0 or earlier: delete those too.)
+   ("T2T Online - READ ME FIRST.txt") from the game folder. The mod is then gone. (Any other file
+   in "Plugins" or "UserLibs" whose name starts with T2TOnline is a stray copy: delete it too.)
 2. MelonLoader too (only if you have no other mods): also delete "version.dll" and the folders
    "MelonLoader", "Mods", "Plugins", "UserLibs" and "UserData" from the game folder. If MelonLoader
    installed .NET 6 for you, it stays in Windows' Apps list; remove it only if nothing else needs
@@ -169,11 +167,15 @@ PLAYING TOGETHER
 Get on a voice call first. One player hosts and the others join.
 
 IF YOU HOST: on the title, press Down to the Online row, press A and pick Host Lobby. The lobby
-opens with you in the first of four seats. Invite your friends: A on an empty seat (or the Invite
-Friends button) opens a list of your Steam friends with an Invite button, and a "Steam overlay"
-button for Steam's own invite window. Press LB or RB to choose the Game Mode, Campaign or Quick Game
-(for a campaign, choose a Co-op Save slot too), and press Start when everyone is in. Steps 4 to 9
-below apply to you too.
+opens with your card at the start of a row of cards, an Invite place after it, and a count of
+players (1/5) at the top. Invite your friends: A on the Invite place opens a list of your Steam
+friends with an Invite button, and a "Steam overlay" button for Steam's own invite window. Each
+friend who arrives gets a card; the Invite place stays until the lobby holds five. Press LB or RB to
+choose the Game Mode, Campaign or Quick Game (the lobby opens on the mode you last hosted with; for
+a campaign, choose a Co-op Save slot too), and press Start when everyone is in. If someone is not
+here yet or a friend has not marked Ready, a question asks once: Wait (the countdown starts by
+itself when everyone is here and ready; B cancels the wait) or Start anyway. Steps 4 to 9 below
+apply to you too.
 
 IF YOU JOIN:
 1. Stay at the title screen with your gamepad connected. If your game asks whether you want the
@@ -194,16 +196,21 @@ IF YOU JOIN:
    - If a message says Steam couldn't check your friends list, restart Steam and the game: the mod
      only connects to players Steam confirms as friends, and refuses when Steam can't say.
 3. In the lobby, your pad answers YOUR lobby screen. Your own game, controller and saves are still
-   yours, and nothing goes to the host's game. You can mark yourself Ready (A on your card; the host
-   doesn't need it, and the mark clears when a game ends), open your own Settings (RT), look at who
-   is there, or leave (B asks first).
+   yours, and nothing goes to the host's game. You can mark yourself Ready (A on your own card; the
+   host sees it, and the mark clears when a game ends), open your own Settings (RT), look at who is
+   there, or leave (B asks first).
 4. The host presses Start: 3, 2, 1 shows on every screen (the host can still cancel it). Then your
    controls play on the host's game, not yours, and your own game follows the host's: their menus,
    the campaign map and the matches show on your screen by themselves. On your own PC only the My
    Settings prompt, the map's Menu entry and your own Settings answer you meanwhile (step 6). The
    host is the one who confirms choices only one player makes, as on the couch.
 5. A Quick Game: the game's own controller screen opens on every screen. Move your icon to a side
-   with your own controls and ready up; the host starts the match.
+   with your own controls and ready up; the host starts the match. The five players can all take one
+   side, or split over both. Then the host's game shows the game's rules page with a skater count
+   (3v3, 4v4 or 5v5): each side can field no more skaters than that count, and a player beyond it
+   controls nothing. HOST: with five players on one side, choose 5v5 there. If a count leaves
+   players without a skater, the host's game says so in a message, and each friend without a skater
+   is told on their own screen.
 6. The campaign: everyone sees the same map, the same match previews, the same rewards and event
    choices, with the current selection highlighted; talk the choices over. Every screen of the run
    is the game's own, in your language where the game has the text. (The tutorial, Shootout,
@@ -235,9 +242,11 @@ IF YOU JOIN:
    by itself: your controller and game are yours again, and the host can start again. Between games
    you can leave with B.
 8. If your connection drops, the host's AI plays your skater after 3 seconds and the host keeps your
-   seat (30 seconds in the lobby, 2 minutes in a game). Your game tries to rejoin by itself, and
-   your skater is yours again when it does. If your game can't load the host's next match, a prompt
-   offers Try again or Leave.
+   seat (30 seconds in the lobby, 2 minutes in a game). Your game tries to rejoin by itself (40
+   seconds in the lobby, 2 minutes in a game), and your skater is yours again when it does. In a
+   game, after 5 seconds of trying, your game asks "Reconnecting to" and the host's name, with Keep
+   waiting and Leave: Leave takes you back to your own title screen, as Leave Online Game does. If
+   your game can't load the host's next match, a prompt offers Try again or Leave.
 9. To finish, leave the lobby (B in the lobby asks), or in the middle of a game open your Settings
    (see step 6), go to the Online tab and choose Leave Online Game (the host chooses End Online
    Game, which ends it for everyone). Then quit the game normally. Quitting is always safe.
@@ -346,5 +355,8 @@ GOOD TO KNOW
   saved controller setup isn't changed while a session holds your keyboard. If yours ever doesn't
   answer after a crash, start the game once with the mod: it gives it back.
 - This is a beta. Known limits: friends feel a small delay (their controls travel to the host
-  first); only Quick Game and the campaign are online; up to four players, Steam friends of the host
-  only; Windows only; MelonLoader 0.7.3 only. The project's page lists them all.
+  first); only Quick Game and the campaign are online; up to five players, one on each PC, Steam
+  friends of the host only; Windows only; MelonLoader 0.7.3 only. What only real friends' PCs can
+  show has not been seen yet: the new lobby on a friend's own game, a real person's Ready, a
+  keyboard friend among five, and the question after a real drop. The project's page lists the
+  limits.

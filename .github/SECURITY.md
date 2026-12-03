@@ -9,9 +9,8 @@ Only the latest release gets fixes.
 Please don't open a public issue for a security problem. Report it privately through GitHub's private vulnerability
 reporting: open the repository's **Security** tab and choose **Report a vulnerability**.
 
-Include the T2T Online version, what an attacker could do, and the steps to reproduce it. Don't attach a problem report or
-logs from a version before 0.11.0: they hold Steam names. Fixes ship in a new release, with credit to the reporter if
-they want it.
+Include the T2T Online version, what an attacker could do, and the steps to reproduce it. Don't attach raw log files:
+only the problem report zip is cleaned. Fixes ship in a new release, with credit to the reporter if they want it.
 
 ## Scope
 

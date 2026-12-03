@@ -37,7 +37,7 @@
 <text x="232.0" y="85.9" text-anchor="middle" font-family="'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="16.5" font-weight="700" letter-spacing="3.0" fill="#16213a">A TAPE TO TAPE MOD</text>
 </g>
 <text x="80" y="184" font-family="'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="92" font-weight="700" letter-spacing="-1.8" fill="#ffffff">T2T <tspan fill="#f2b84b">Online</tspan></text>
-<text x="84" y="230" font-family="'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="23" fill="#b3c0d6">Play the 4-player couch co-op online,</text>
+<text x="84" y="230" font-family="'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="23" fill="#b3c0d6">Play the couch co-op online, up to five players,</text>
 <text x="84" y="263" font-family="'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="23" fill="#b3c0d6">each on your own PC.</text>
 <g fill="none" stroke-linecap="round">
 <rect x="726.0" y="60.1" width="470.0" height="199.8" rx="65.8" fill="#ffffff" fill-opacity="0.03" stroke="#c9d6ea" stroke-opacity="0.6" stroke-width="2.60"/>
@@ -87,18 +87,21 @@
 <rect x="1170.2" y="152.9" width="7.8" height="14.1" rx="2.4" stroke="#c9d6ea" stroke-opacity="0.75" stroke-width="2.00"/>
 </g>
 <g fill="none" stroke="#c9d6ea" stroke-opacity="0.85" stroke-width="2.00" stroke-dasharray="6.0 5.0" stroke-linecap="round">
-<path d="M 855.4 186.1 Q 870.3 138.7 919.4 130.5" marker-end="url(#pass)"/>
-<path d="M 945.3 128.4 Q 969.6 181.0 1026.8 190.4" marker-end="url(#pass)"/>
+<path d="M 808.0 141.4 Q 819.3 180.2 858.8 189.0" marker-end="url(#pass)"/>
+<path d="M 883.0 190.1 Q 895.2 142.1 943.6 131.2" marker-end="url(#pass)"/>
+<path d="M 967.6 129.9 Q 981.4 176.2 1028.2 188.8" marker-end="url(#pass)"/>
 <path d="M 1051.0 189.1 Q 1056.2 153.2 1090.6 141.9" marker-end="url(#pass)"/>
 </g>
 <path d="M 1116.2 135.1 L 1162.9 157.4" stroke="#f2b84b" stroke-width="2.80" stroke-linecap="round" marker-end="url(#shot)"/>
-<ellipse cx="865.8" cy="185.9" rx="4.9" ry="3.3" fill="#05080f" stroke="#c9d6ea" stroke-opacity="0.7" stroke-width="1.00"/>
-<circle cx="843.5" cy="196.4" r="11.8" fill="#5b9cff" stroke="#0a1324" stroke-width="2.00"/>
-<text x="843.5" y="200.9" text-anchor="middle" font-family="'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="12.9" font-weight="700" fill="#0a1324">1</text>
-<circle cx="932.8" cy="118.9" r="11.8" fill="#ff6b6b" stroke="#0a1324" stroke-width="2.00"/>
-<text x="932.8" y="123.3" text-anchor="middle" font-family="'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="12.9" font-weight="700" fill="#0a1324">2</text>
-<circle cx="1040.9" cy="201.1" r="11.8" fill="#43c486" stroke="#0a1324" stroke-width="2.00"/>
-<text x="1040.9" y="205.6" text-anchor="middle" font-family="'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="12.9" font-weight="700" fill="#0a1324">3</text>
-<circle cx="1102.0" cy="128.3" r="11.8" fill="#f2b84b" stroke="#0a1324" stroke-width="2.00"/>
-<text x="1102.0" y="132.7" text-anchor="middle" font-family="'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="12.9" font-weight="700" fill="#0a1324">4</text>
+<ellipse cx="818.8" cy="120.0" rx="4.9" ry="3.3" fill="#05080f" stroke="#c9d6ea" stroke-opacity="0.7" stroke-width="1.00"/>
+<circle cx="796.5" cy="130.6" r="11.8" fill="#5b9cff" stroke="#0a1324" stroke-width="2.00"/>
+<text x="796.5" y="135.1" text-anchor="middle" font-family="'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="12.9" font-weight="700" fill="#0a1324">1</text>
+<circle cx="871.7" cy="201.1" r="11.8" fill="#ff6b6b" stroke="#0a1324" stroke-width="2.00"/>
+<text x="871.7" y="205.6" text-anchor="middle" font-family="'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="12.9" font-weight="700" fill="#0a1324">2</text>
+<circle cx="956.3" cy="118.9" r="11.8" fill="#43c486" stroke="#0a1324" stroke-width="2.00"/>
+<text x="956.3" y="123.3" text-anchor="middle" font-family="'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="12.9" font-weight="700" fill="#0a1324">3</text>
+<circle cx="1040.9" cy="201.1" r="11.8" fill="#f2b84b" stroke="#0a1324" stroke-width="2.00"/>
+<text x="1040.9" y="205.6" text-anchor="middle" font-family="'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="12.9" font-weight="700" fill="#0a1324">4</text>
+<circle cx="1102.0" cy="128.3" r="11.8" fill="#b48cf2" stroke="#0a1324" stroke-width="2.00"/>
+<text x="1102.0" y="132.7" text-anchor="middle" font-family="'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="12.9" font-weight="700" fill="#0a1324">5</text>
 </svg>

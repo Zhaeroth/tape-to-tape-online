@@ -95,7 +95,7 @@ files, `x.y.z-beta`) and `description`: MelonLoader looks for the file and never
 `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt` in that folder, and `T2T Online - READ ME FIRST.txt` next to the game.
 
 The mod doesn't depend on where its files are: nothing in it uses a plugin or library folder to find a file. A flat
-install (`Plugins/` and `UserLibs/` of the game folder, as releases up to 0.10.0 used) loads the same way. Never leave
+install (`Plugins/` and `UserLibs/` of the game folder) loads the same way. Never leave
 two copies where MelonLoader looks: the plugin's **install check** (below) names them, keeps online off and, when
 Core or Steam isn't the build the plugin was made with, switches the plugin off.
 
@@ -103,10 +103,10 @@ The build never copies anything into the game folder by itself.
 
 **The install check** (`Startup/InstallCheck.cs`, decided by the BCL-only `Startup/InstallLayout.cs`, which is linked into
 the Core tests and run over in-memory folder trees) runs first in the plugin's constructor, before anything that loads
-Core. It ports MelonLoader 0.7.3's folder rules and looks at every `T2TOnline*.dll` by assembly name, our PDBs by name
-and the previous release's two root documents by hash. Outcomes: *clean*; *leftovers* (the build that runs is whole, but
+Core. It ports MelonLoader 0.7.3's folder rules and looks at every `T2TOnline*.dll` by assembly name and our PDBs by name.
+Outcomes: *clean*; *leftovers* (the build that runs is whole, but
 other copies or old files are there): a warning, online off for the session and the game's own prompt naming each file
-to delete, since the mod never deletes a mod's files from the game folder, its own old ones included; *mixed* (Core or Steam is not the plugin's build):
+to delete, since the mod never deletes a mod's files from the game folder, its own other copies included; *mixed* (Core or Steam is not the plugin's build):
 the plugin unregisters itself (no patches, nothing online, no session log), prints an error through MelonLoader's
 logger and shows an English notice at the title. The Unity crash reporting and analytics blocks stay on for a mixed
 install (`Startup/InertHousekeeping.cs`). `MelonOptionalDependencies` (generated at build time from the project's interop
@@ -154,6 +154,29 @@ each word's fit measured by `lobbywords_check.py`), and works by gamepad, keyboa
 - A following friend's **My Settings** (`Online/OnlineSession.MySettings.cs`, Core `MySettingsShortcut`) is a clone of the
   host's pause menu's own bottom shortcut (RT on a pad, Left Alt on a keyboard, or a click) and, on the campaign map,
   the map bar's own Menu entry (Start, Esc or a click); the press is held back from the host.
+- **The lobby** (`NativeLobby/LobbyView*.cs` and `Widgets/`, with its rules in Core's `Lobby/`). `LobbyState.LobbySize`
+  (5) is the one constant for the lobby's size: the board's default capacity, the Join list's default size and the
+  host's friends (`LobbySize - 1`) follow it, and `MaxSeats` (10) stays the board's ceiling; a board with more seats
+  than `LobbySize` (a later or crafted host's) is marked experimental and drawn as a grid. The screen draws places, not
+  seats (`LobbyPlaces`, `LobbyRules.Places.cs`): one card for each player who is seated, joining, loading, reconnecting or
+  invited, the host first, then an Invite place while the board has fewer places than seats. `LobbyLayout` and
+  the card, panel and frame layouts in `LobbyScreenLayout.cs` hold every size as arithmetic (tested at many window
+  shapes), `LobbyRow` the motion and the state each card shows. Ready counts (`LobbyPeople.FirstHoldingStart`, `LobbyRules.StartHoldLine`): a Start with a
+  friend not here or not ready asks once on the game's prompt (Wait is focused), and a Ready mark lasts one game. The
+  host publishes its seat count as the Steam lobby data `t2t.seats`, which the Join list reads (4 when it is absent).
+  The host logs a seat line once per match (`Lobby: seats in match ...`), armed when the match loads and written once
+  it is in play, because the game hands out skaters only at the anthem's map reset.
+- **The way out while rejoining** (`Online/OnlineSession.RejoinQuestion.cs`, Core `RejoinQuestion`,
+  `RejoinQuestion.AskAfterMicros`): a friend whose link to the host dropped in a game is asked after 5 seconds, on the
+  game's own two-button prompt, to keep waiting or leave; Leave is Leave Online Game's exit, with the save guard and the
+  run file check on the way.
+- **The corner notices' language** (Core `NoticeLanguage`, `CornerNotice`): the language is read once, without a game
+  call, from the game's own `config.es3` (opened read-only and shared, at most 64 KiB, never written); a name the game
+  does not offer at start-up is English, as is a missing or unreadable file.
+- **The host's inbound watch** (`Online/OnlineSession.InboundWatch.cs`, Core `InboundWatch`): each 10-second window,
+  a friend's traffic that Steam counted but the mod did not read is judged; past an absolute ceiling for three windows
+  in a row the friend is dropped as timed out (their seat is kept, and they can rejoin). Virtual friends and this
+  PC's own account are not judged.
 - At a campaign's start the host's seating (`Online/OnlineSession.TeamSeats.cs`, Core `TeamSeats`) remembers the host's
   players and every friend on the team in the game's own memory of controller sides before the game's own seating runs
   (a prefix on `TitleScreen.AssignDefaultControllers`, which only New Run and Continue run); the memory is put back
@@ -179,6 +202,24 @@ host and friend sessions over a fake network frame by frame; `Hooks/HookListsTes
 own parsers (their source files are linked into the test project), so a line the start-up check would refuse fails here
 first; `Protocol/WireLayoutTests` pins every wire layout byte for byte: when it fails, bump `ProtocolInfo.Version` (the
 failure prints the new pins).
+
+**The load bench** (`tests/T2TOnline.Core.Tests/Bench/`) plays a match through the real `MatchStreamHost` to one to four
+fake friends (each a real `MatchStreamClient` on the tests' `FakeNetwork`, with a round trip, jitter and realtime loss of
+its own, seeded) and prints, for each friend count, the stream's kilobits a second, bytes per snapshot, full and delta
+plans, encoded bodies per snapshot and the host's planning and encoding time per snapshot. It needs no game and no
+Steam. A synthetic match always runs with the other tests, with loose bounds that guard the cost's shape (linear growth,
+one body for friends that acknowledge alike, headers only for a match that does not change, the same numbers for a
+seed). To read the table:
+
+```
+dotnet test tests/T2TOnline.Core.Tests -c Release -f net10.0 --filter "FullyQualifiedName~LoadBench" --logger "console;verbosity=detailed"
+```
+
+To bench a recording, set `T2T_BENCH_STREAM` to a `.t2tstream` file (the mod writes them with the `RecordOnlineMatches`
+developer setting) and run the same command; without the variable that test is skipped. Recordings are game data: keep
+them outside the repository. `T2T_BENCH_OUT` names a folder to also write the table to `load-bench-<recording name>.txt`;
+nothing is written without it. Times are the machine's own: compare tables from one machine only, before and after a
+change to the snapshot codec, the delta rule or what the host sends per frame.
 
 ## The gate
 
@@ -210,6 +251,15 @@ Inputs come from parameters or environment variables:
 | Decompiled listing | `-ListingDir` | `T2T_LISTING_DIR` | step skipped |
 | Font metrics and terms | `-GameDataDir` | `T2T_GAME_DATA` | step skipped |
 | Forbidden patterns | `-PatternsFile` | | step skipped |
+
+A green run prints one line for each step. On `main` at 0.13.0 Beta's development these were: Core tests 6830 passed
+on each of net10.0 and net6.0 (1 skipped), Steam tests 427, `hookcheck` `hooks.txt 3446 ok, menus_initdata.txt 26 ok,
+clientmode.txt 160 ok, presentation.txt 75 ok`, `rowcheck` `3298 rows checked, 0 missing` (the number a start of the
+players' build logs as `Hook manifest: all 3298 hook targets present`), `uipartscheck` `95 parts, 9 sources, 0 missing`
+and `lobbywords_check` `293 words in 15 languages, 49 game terms`. The counts move with the code; a step that fails says
+which line is wrong. The gate and the release script run `dotnet` with `-tl:off` (the classic console logger), because
+SDK 10's terminal logger prints none of the `N Warning(s)` and `N Error(s)` lines they read; a script of your own that
+reads build or test summaries needs the same flag.
 
 Without `-Release`, a step whose input is missing prints `SKIPPED` and says what to pass. With `-Release` every input is
 required and the working tree must be clean. The gate ends with `GATE GREEN at <commit>` or the failed steps.
@@ -315,8 +365,16 @@ another release of the same protocol joins with a notice.
   hand (`[assembly: HarmonyDontPatchAll]`), so a Harmony patch attribute does nothing. A package with a different
   MelonLoader must be tested unzipped over the previous one.
 - **Unknown game builds fail safe:** the game runs normally with online off.
+- **A player updates by extracting the new zip over the install, and nothing more.** A release's zip, extracted over an
+  install of any release since the first public one (0.12.2 Beta), leaves a clean install of itself: its own files
+  replaced, settings and player data kept, nothing of the old release left to load or mislead. The release script's
+  update simulation proves it before a release is published (see "Releases").
 - **Standards:** nullable reference types on, warnings are errors, .NET analyzers at `latest-recommended`, code style from
-  `.editorconfig` enforced in the build, XML documentation on every public member. Testable logic goes in Core with tests.
+  `.editorconfig` enforced in the build, XML documentation on every public member. IDE0051 and IDE0052 (an unused or
+  unread private member) are errors: a member the game, MelonLoader, Harmony or reflection reaches carries a suppression
+  at the member with its reason. SDK 10's analysis level adds CA1859 (a private member typed as an interface but only ever
+  given one concrete type) and IDE0011 (a one-line `if` without braces): write the concrete type and the braces. Testable
+  logic goes in Core with tests.
   The mod runs inside a 60 fps game: no avoidable per-frame allocations, interop calls or logging.
 - **Self-diagnosing builds:** the session log says what happened at each step a play test checks, on every PC, without
   per-frame spam.
@@ -388,8 +446,7 @@ name's shape only (its length, scripts and any characters the fonts can't draw).
 friend's own `this PC is` tag is the tag the host's lines use for that friend. `P#??????` is a player the PC has no name
 for yet. Link lines say `relayed` or `direct`, never a relay site; the ping location is a count. The date is written
 again when a session passes midnight UTC. Log format 2 is what the header says: a log without it was written by a
-build that logged Steam names, and the first start of 0.11.0 deletes such session logs once (one line), and a bug
-report leaves such files out.
+build that logged Steam names, and a bug report leaves such files out.
 
 ## After a game update
 
@@ -407,7 +464,8 @@ again. The plugin's start-up check keeps the game playable meanwhile, with onlin
 3. Run `rowcheck`, `uipartscheck.py`, and `lobbywords_check.py` after `--make-metrics` (a word that lost a glyph or got too
    wide fails). The Settings tab and the Backups screen clone the game's prefabs, so a changed prefab shows here first.
 4. Check that every patched method still has a caller in the new build, and that the Steam library still exports every
-   function `T2TOnline.Steam` binds (`[OptionalExport]` bindings may be absent).
+   function `T2TOnline.Steam` binds (`[OptionalExport]` bindings may be absent). Re-read the languages the game offers
+   at start-up (`SystemSettings.AvailableLanguages`) against Core's `NoticeLanguage.Offered`.
 5. Add the build's hashes to `BuildFingerprint.TestedBuilds` with its Steam build number (the `buildid` of the game's
    Steam app manifest: the untested-build notice reads it to say whether the game is newer or older than the mod's
    build), bump the version and release.
@@ -431,24 +489,47 @@ person stops a tour and restores everything.
 | Tour | Limit | What it proves, and its limit |
 |---|---|---|
 | `all` (a blank line) | 12 min | The title, the shell and its widgets, the screens on a fake session, languages and window shapes |
-| `screens` | 12 min | Every screen on a fake session, in all 15 languages and four window shapes: the Online menu, the Join list, the lobby, Settings > Online in each state, the problem report (its prompts in the player's language, the offer after an error and the offer after a launch that closed during an online game among them; the ready prompt and the "closed" offer in every language the tour runs: no key, the same steps), the Backups screen. States a fake session cannot make (a friend's own menu, a host's End, Direct Connections) are drawn through a check-only rows context. `screens en` and `screens quick`: English only, and at one shape |
-| `selfdrive` | 8 min | The session's flow as host through its actions: a real private lobby, a Quick Game started and left, the return, a New Run backed out of, a countdown cancelled, a failure, a problem report made through the report flow. Key `team=custom|last` (custom adds a step before the start and one after the return: the Quick Game is played on this PC's first custom team, set by the game's own Quick Game team call; its typed names are held in memory only, and this launch's session log is read for them: no line may hold one, and the cleaner's count line and the setup line's `a custom team (...)` must be there; only counts and line numbers are written. With no custom team the steps say they were skipped: a tour never makes one) |
-| `padwalk` | 10 min | The screens pressed by a virtual pad alone, as a person would: the title, the lobby, Settings > Online, the Backups screen (read only), the problem report from both rows and from a match. Key `endonline=on|off` (on adds two last steps: in a lobby hosted by the pad, End Online Game and its End pressed, Settings still up over the title, the hosted co-op slot's run file let go by the call a restore makes (no restore runs); then at once the title's own New Run, answered only by B: Cancel on its question, or back out of its squad screen; a screen the step does not recognise gets no press and stops the tour) |
+| `screens` | 15 min | Every screen on a fake session, in all 15 languages and four window shapes: the Online menu, the Join list, the lobby (one to five places as host, an arrival and a leave drawn mid-motion, every stage, a kept seat counting down, the Start question, the lobby's words and shapes), the rejoin question, Settings > Online in each state, the problem report (its prompts in the player's language, the offer after an error and the offer after a launch that closed during an online game among them), the Backups screen. States a fake session cannot make (a friend's own menu, a host's End, Direct Connections) are drawn through a check-only rows context. `screens en` (English only, 10 min) and `screens quick` (English, at one shape, 8 min) are shorter |
+| `screens friend` | 15 min | A friend's own screens from made-up state: the follow question, the host-screen notes, the text panel drawn from the game's parts, the toasts, in all 15 languages and at every shape |
+| `screens invite` | 3 min | The lobby's first arrival of a launch under the invite list, then one with the board shown (fake session) |
+| `selfdrive` | 8 min | The session's flow as host through its actions: a real private lobby, a Quick Game started and left, the return, a New Run backed out of, a countdown cancelled, a failure, a problem report made through the report flow. Keys `team=custom|last` (custom adds a step before the start and one after the return: the Quick Game is played on this PC's first custom team, set by the game's own Quick Game team call; its typed names are held in memory only, and this launch's session log is read for them: no line may hold one, and the cleaner's count line and the setup line's `a custom team (...)` must be there; only counts and line numbers are written. With no custom team the steps say they were skipped: a tour never makes one) and the virtual friend keys (below), which seat virtual friends and nobody else |
+| `padwalk` | 10 min | The screens pressed by a virtual pad alone, as a person would: the title, the lobby (the Invite place, the cards, the panel, the held directions), Settings > Online, the Backups screen (read only), the problem report from both rows and from a match. Key `endonline=on|off` (on adds two last steps: in a lobby hosted by the pad, End Online Game and its End pressed, Settings still up over the title, the hosted co-op slot's run file let go by the call a restore makes (no restore runs); then at once the title's own New Run, answered only by B: Cancel on its question, or back out of its squad screen; a screen the step does not recognise gets no press and stops the tour) |
 | `kbwalk` | 6 min | The same screens by a virtual keyboard made from this PC's own key maps, and by the mouse in the game's own mouse mode (every row's hit area is raycast; only what can be put back is clicked: the two toggles twice, Online Settings, the Backups screen's tabs and its Back, the lobby's mode glyphs) |
-| `onepc` | 8 min | A friend really in a seat: this game as host, with a stand-in friend over Steam's loopback; includes the friend whose game cannot load the next match. Key `dc=on|off` (on adds a step with the friend in: Settings > Online's Direct Connections pressed by the pad, refused for the session with the game's notice to leave first and its log line, the setting unchanged. The row is shown through the check-only rows context, this lobby's own with Steam's relay refusal stood in: it proves the press, the rule with the session's real count of others, the notice and the line, not the row's showing after a real refusal or with the setting on) |
-| `replay` | 8 min | A friend's match drawing on one PC: a Play Now match recorded, played back in place, then loaded fresh and played |
-| `offline reason=steam`, `relay` or `error` | 5 min | The mod started as if online were off for that reason, or stopped as after an error: the Settings tab, a report, the Backups screen and the report offer in that state |
-| `campaign act1`, `campaign full` | 15 min, 40 min | A hosted co-op run through act 1, or to its end, with the stand-in friend seated: the game's own walker plays the nodes (an event's own takeover screen, the Nurse's procedure screen, which the walker does not drive, is driven by the virtual pad while the walk waits), each match is ended through the game's own end of match, the run is left and continued once, a friend's drop makes the AI stand-in play, and the run is conceded or finished. Keys `seed=<n>`, `record=on|off`, and five keys that each add steps only when on (off by default, so the tour runs as without them): `kbhost=on` (after the first match: the map's menu is opened by the pad, read and closed, since any player drives that menu and the game asks nothing there; then on the map, with the tour's pad set aside, so that the host's own player is the keyboard alone, the stand-in friend's press must be refused and the map's cursor stay); `events=on` (after the first match: every kind of event the developer's event key opens, by its own call, each driven to its end by the pad; a signing or a loss must come of the picks, in the tour's own run); `late=on` (nobody is seated at the lobby; after the Continue the stand-in friend joins on the map with their own A and must be on the run's team, and their skater must play the next match); `sides=on` (before the drop's nodes: on the controller screen the friend sits out by their own press and the host's A saves it, the game's memory and team list are read, then the friend is put back the same way); `brawl=on` (in a match, an offer from F10's own call taken by the friend's LB+RB; in the drop match, LB+RB held through the hand-back must not take an open offer until let go and pressed again; a declined offer is a note; the brawl an accepted offer begins is waited out, and one still on after 60 s fails the step, is written out fighter by fighter and has the state it shares with later matches ended by the game's own calls before the match is ended; a step after the nodes reports both offers); with `brawl=on`, `brawlend=game|tour` (`tour`, the default, as without it; `game`: the fresh offer's match is ended by the forced win once its fight has begun, with the fight on and without the tour's own end of its state, as a Concede or Quit during a fight leaves it; the brawl step must then read the mod's guard acting at that match's unload, both of the game's fight flags off on the map, every player on the run's team on a skater in the next match (a game player not on the team, such as the PC's idle keyboard, is named and not counted), and no later brawl line saying a match ended during a brawl it didn't have; a run that doesn't show it (the offer declined, no fight begun, the map or the next match not reached) fails the step too; refused without `brawl=on`, and it adds no step). `kbhost=on` with `late=on` is refused: the keyboard host step needs the friend seated right after the first match. A step that cannot leave the game where the next one starts (an event screen the pad cannot leave, a screen over the map after the late join, the friend not back on the team) stops the tour |
+| `onepc` | 8 min | A friend really in a seat: this game as host, with a stand-in friend over Steam's loopback; includes the friend whose game cannot load the next match. Key `dc=on|off` (on adds a step with the friend in: Settings > Online's Direct Connections pressed by the pad, refused for the session with the game's notice to leave first and its log line, the setting unchanged. The row is shown through the check-only rows context, this lobby's own with Steam's relay refusal stood in: it proves the press, the rule with the session's real count of others, the notice and the line, not the row's showing after a real refusal or with the setting on). With the virtual friend keys, `ready=on` (`friends=2` or more: **Ready** that counts with one, several and a dropped friend, and the Start question answered **Wait** and **Start anyway**), `drops=on` (`friends=3` or more: two virtual friends dropped at once in the lobby, kept, returned, one never returned and let go, and an arrival under a held press, judged at `friends=3`, which must not land on the card still popping) and `five=on` (`friends=4`: a Quick Game with all five on one side at 5 skaters, then at 4 with two friends dropped at once, each match's seat line read; the skater count is chosen on the game's rules page by its own list, and the step judges the controller screen's count labels as it opens, the toast on the rules page and at the match's start when a player has no skater, the message to the friend left out, and that nobody is told twice after the drops; with `record=on` the 5-skater match is recorded into the tour's folder for `replay file=`, and with `period=short` it is played to the end of its shortest period). Each key refuses a `friends=` too small for it |
+| `replay` | 8 min | A friend's match drawing on one PC: a Play Now match recorded, played back in place, then loaded fresh and played. Keys `file=<recording name>` (the recording in `dev/streams` or a tour's folder, with or without `.t2tstream`: it is loaded fresh and played back, a picture is taken mid-playback, and the HUD and player-marker lines are read back for the people it holds) and `people=1..5` (with `file=`: how many people the recording holds, 5 by default) |
+| `offline reason=steam`, `relay` or `error` | 5 min | The mod started as if online were off for that reason, or stopped as after an error: the Settings tab, a report, the Backups screen and the report offer in that state. Key `languages=on` adds a last step: the corner notice drawn in each of the 15 languages for the drawing alone (no file is written, and the game's own language stays) |
+| `campaign act1`, `campaign full` | 15 min, 40 min | A hosted co-op run through act 1, or to its end, with the stand-in friend seated: the game's own walker plays the nodes (an event's own takeover screen, the Nurse's procedure screen, which the walker does not drive, is driven by the virtual pad while the walk waits), each match is ended through the game's own end of match, the run is left and continued once, a friend's drop makes the AI stand-in play, and the run is conceded or finished. Keys `seed=<n>`, `record=on|off`, the virtual friend keys (below), and five keys that each add steps only when on (off by default, so the tour runs as without them): `kbhost=on` (after the first match: the map's menu is opened by the pad, read and closed, since any player drives that menu and the game asks nothing there; then on the map, with the tour's pad set aside, so that the host's own player is the keyboard alone, the stand-in friend's press must be refused and the map's cursor stay); `events=on` (after the first match: every kind of event the developer's event key opens, by its own call, each driven to its end by the pad; a signing or a loss must come of the picks, in the tour's own run); `late=on` (nobody is seated at the lobby; after the Continue the stand-in friend joins on the map with their own A and must be on the run's team, and their skater must play the next match); `sides=on` (before the drop's nodes: on the controller screen the friend sits out by their own press and the host's A saves it, the game's memory and team list are read, then the friend is put back the same way; with virtual friends, each presses A on its own pad when all are unready); `brawl=on` (in a match, an offer from F10's own call taken by the friend's LB+RB; in the drop match, LB+RB held through the hand-back must not take an open offer until let go and pressed again; a declined offer is a note; the brawl an accepted offer begins is waited out, and one still on after 60 s fails the step, is written out fighter by fighter and has the state it shares with later matches ended by the game's own calls before the match is ended; a step after the nodes reports both offers); with `brawl=on`, `brawlend=game|tour` (`tour`, the default, as without it; `game`: the fresh offer's match is ended by the forced win once its fight has begun, with the fight on and without the tour's own end of its state, as a Concede or Quit during a fight leaves it; the brawl step must then read the mod's guard acting at that match's unload, both of the game's fight flags off on the map, every player on the run's team on a skater in the next match (a game player not on the team, such as the PC's idle keyboard, is named and not counted), and no later brawl line saying a match ended during a brawl it didn't have; a run that doesn't show it (the offer declined, no fight begun, the map or the next match not reached) fails the step too; refused without `brawl=on`, and it adds no step). `kbhost=on` with `late=on` is refused: the keyboard host step needs the friend seated right after the first match. A step that cannot leave the game where the next one starts (an event screen the pad cannot leave, a screen over the map after the late join, the friend not back on the team) stops the tour |
 
-A tour cannot see a friend's PC, a physical controller or keyboard, sound, or more than one friend. The check tours are
-the mod's own acceptance test of its screens; they do not replace a session with real players.
+**A tour's limit follows its keys.** The row's limit is for the tour without keys; `TourLimits` adds each key's
+allowance (virtual friends 1 minute, 2 for `campaign act1` and 5 for `campaign full`; a simulated link 1 minute, 2 for
+`campaign full`; `ready=on` 3; `drops=on` 4; `five=on` 7, and `period=short` the period's 300 seconds and a minute more;
+`replay` with `file=` 2), so a tour that runs right ends well inside its limit and a stuck one does not hold the PC long.
+
+**Virtual friends and a simulated link** (developer tools only; `onepc`, `selfdrive`, `campaign act1` and `campaign full`).
+`friends=1..4` seats that many friends in all: in a tour that seats the one-PC stand-in (`onepc`, the campaign tours) the
+stand-in is one of them and the others are virtual, so `friends=1` is the tour as before; `selfdrive` seats nobody, so all
+are virtual. A virtual friend runs on the host's real paths: a real friend session (hello, welcome, pings, member
+messages, a pad stream at 120 Hz while it follows a game) with its own lobby flow and a stream client that only measures,
+over a simulated link each way: `lag=0..500` (one-way delay, ms), `jitter=0..250` (the most added to the delay per
+message, ms) and `loss=0..25` (percent of the realtime channel lost; the reliable channels arrive late and in order). The
+links' seed is the request's `seed`, else 1, so the same keys give the same run. A link key with no virtual friend to act
+on is refused. The hub is made at a hosting's start only through a developer gate (`DevTools` on and a tour running); the
+players' build reads no key, installs no decorator and logs no `Virtual friends` line. Every per-peer Steam call skips a
+virtual friend, so a tour's Steam traffic is the stand-in's alone. With `friends=2` or more, `onepc` runs `op_virtual`
+after `op_board` (each virtual friend Joining then Here on its own card, ready marks both ways) and without `op_drop`,
+`op_failload` and `op_kick`; `dc=on` with `friends=2` or more is refused. Every match a tour hosts has its seat line read
+back (Core `TourSeatLine`).
+
+A tour cannot see a friend's PC, a physical controller or keyboard, sound, or what a friend's own game draws; virtual
+friends stand in for more friends on the host's side only. The check tours are the mod's own acceptance test of its
+screens; they do not replace a session with real players.
 
 **A tour never touches a player's data or reaches a person.** While a tour runs (`TourHolds`): the save guard refuses
 every Easy Save write of the game's but the tour's own run file (`dev/ui-check/<stamp>/tour-run.es3`, which the campaign
 tours use in place of a co-op slot) and every one-off allowance, and counts what it refused; achievements are not sent
 to Steam; the mod's settings change in memory only, and Direct Connections cannot change at all; no backup is taken and
 no restore runs; the mod's own records stay in memory; the tour's lobby is private (no rich presence) and admits only
-the one-PC stand-in, every other join is refused, and no invite is sent nor Steam's invite window opened: a held invite
+the one-PC stand-in and the tour's virtual friends, every other join is refused, and no invite is sent nor Steam's invite window opened: a held invite
 or a refused join fails the tour (`FAIL holds:`). A match a tour hosts is recorded, when `RecordOnlineMatches` is on,
 into the tour's own folder. The game's save files (Easy Save's, their `.bac` copies, and the files of its `BracketData`
 and `TeamDataModels` folders, which the save guard does not hold and no tour opens), the mod's data folder and
@@ -490,19 +571,21 @@ Everything the mod keeps is in two folders of its own (plus MelonLoader's copies
 in either is sent anywhere. Every write of the mod's own is whole or not at all: a file is written as `<name>.t2t-part`
 and moved into place, and a start-up sweep removes any `*.t2t-part` a stopped game left (a temporary whose finished file
 is missing is kept: it may be the only copy). `settings.cfg` is the one exception: MelonLoader's preferences code
-writes it, in place. A `settings.cfg` left without its `[T2TOnline]` section is made again with the defaults at the next
-start, and one MelonLoader can't read gives the defaults for that session (the log says so). The mod writes nothing
-else in the game folder, and never changes or deletes a file of the game. It touches MelonLoader's files in two cases
-only: it removes the interop assemblies MelonLoader generated (`MelonLoader/Il2CppAssemblies`) when the generator's own
-rules say it is about to remake them (`Startup/StaleInterop.cs`, see "Rules for changing the code"), and an update from
-0.10.0 or earlier moves the mod's own section out of MelonLoader's shared `UserData/MelonPreferences.cfg`.
+writes it, in place. A `settings.cfg` left without its `[T2TOnline]` section is made again at the next start (each entry
+takes the value MelonLoader's shared `UserData/MelonPreferences.cfg` holds for it, else its default), and one
+MelonLoader can't read gives the defaults for that session (the log says so). A start that can't write the file leaves
+the category on MelonLoader's shared file for that session, and MelonLoader's own save at quit then writes the mod's
+`[T2TOnline]` section into `UserData/MelonPreferences.cfg`, where it stays and gives its values to a `settings.cfg`
+made later (`Startup/SettingsFile.cs`; deleting that section with the game closed starts from the defaults). The mod
+writes nothing else in the game folder, and never changes or deletes a file of the game. It removes one set of
+MelonLoader's files: the interop assemblies MelonLoader generated (`MelonLoader/Il2CppAssemblies`) when the generator's
+own rules say it is about to remake them (`Startup/StaleInterop.cs`, see "Rules for changing the code").
 
 In the game folder, `<game>/UserData/T2TOnline/` (the mod's own; deleting it loses settings, logs and bug reports):
 - `settings.cfg`: the mod's settings (see "Settings and keys").
 - `README.txt`: what each file here holds.
 - `logs/session-<UTC time>.log`: one log per launch, log format 2 (see "Logging"). At most 20 files, 20 MB each (a log is
-  cut at its limit), 100 MB in all and 30 days, the newest 5 always kept, the oldest removed first at start-up. Start-up
-  also deletes session logs that don't begin with a log-format-2 header.
+  cut at its limit), 100 MB in all and 30 days, the newest 5 always kept, the oldest removed first at start-up.
 - `reports/T2TOnline-report-<UTC time>.zip`: problem reports (Settings > Online > Problem Report, the Online menu's Report a Problem, or holding Insert), the newest 5 kept.
 - `report-offer.txt`: written when a session ends in an error, the runtime stops, or the game closes during an online game (a kind, a reason and a UTC time, nothing else); it makes the game offer a problem report once at the next idle title.
 - `relay-refused.txt`: written when Steam refused relay-only connections at a start (the UTC time only), removed when they hold again; it is what makes Settings > Online show the Direct Connections row.
@@ -510,8 +593,7 @@ In the game folder, `<game>/UserData/T2TOnline/` (the mod's own; deleting it los
   preview, a host's custom logo written for the game's loader).
 - `dev/`: developer output only (`DO-NOT-SHARE.txt`), pruned at start-up and on each write: `streams/*.t2tstream` (match
   recordings, F3 or an online host's matches with `RecordOnlineMatches`; the newest 20, at most 250 MB), `captures/*.t2tsnap`
-  (snapshot captures; the newest 10) and `ui-check/` (the check tours, each in its own folder with its reports; the newest 5, and `run.txt` starts one). The old
-  `streams/`, `captures/` and `ui-check/` beside `dev/` are moved into it once.
+  (snapshot captures; the newest 10) and `ui-check/` (the check tours, each in its own folder with its reports; the newest 5, and `run.txt` starts one).
 
 MelonLoader's own files hold the mod's lines too: `MelonLoader/Latest.log` and `MelonLoader/Logs/*.log` (stamped in local
 time by MelonLoader; the mod's lines in them pass through the same scrubber). The mod doesn't manage them; a bug report
@@ -522,9 +604,9 @@ In `%LOCALAPPDATA%\T2T Online\` (outside the game folder, so a reinstall keeps i
 - `backups/<UTC time>Z-<role>/` (for example `20261105T100000Z-host`): the game's save files and every co-op slot that holds
   a file, with a SHA-256 manifest, taken before every session and at each Start after a game. The newest 10, the first of
   each of the last 7 days that have one, and the first ever taken (`first-backup.txt` marks it) are kept, and while
-  `restore-journal.txt` is there, the backup it restores and the one taken before it. Folders from
-  0.10.0 and earlier are named in local time (`yyyyMMdd-HHmmss-<role>`) and are read as local time at their date, or by
-  their manifest's time; every order is by UTC instant. Restored from the Backups screen (Settings > Online > Save Backups); `restore-journal.txt` exists while a
+  `restore-journal.txt` is there, the backup it restores and the one taken before it. A folder named in
+  local time (`yyyyMMdd-HHmmss-<role>`, as older builds named them) is read as local time at its date, or by its
+  manifest's time; every order is by UTC instant. Restored from the Backups screen (Settings > Online > Save Backups); `restore-journal.txt` exists while a
   restore runs (a restore interrupted by the game closing is finished or undone at the next start, on every launch whether
   or not online is on; when a start that couldn't do that, a mixed install or a game version the mod can't patch, wrote the
   files since, what is there is backed up first, as a restore's own backup is), `steam-cloud-pending.txt` lists restored files Steam Cloud hasn't taken yet, and
@@ -547,17 +629,17 @@ The game's own save folder is the game's. The mod writes there only when a resto
 
 ## Settings and keys
 
-Settings live in `<game>/UserData/T2TOnline/settings.cfg`, section `[T2TOnline]` (created with their defaults on first
-launch: the nine player entries), and the player's are on Settings > Online (the rest are in the file only). 0.10.0 and earlier kept them in a `[T2TOnline]` section of
-MelonLoader's shared `UserData/MelonPreferences.cfg`: the first start moves the values to the new file (the new file wins
-if both exist) and removes the old section. Developer entries are hidden from MelonLoader's settings screens, saved only
+Settings live in `<game>/UserData/T2TOnline/settings.cfg`, section `[T2TOnline]` (created on first launch: the nine
+player entries, at their defaults), and the player's are on Settings > Online (the rest are in the file only). Developer entries are hidden from MelonLoader's settings screens, saved only
 when not at their default, and still read when added to the file by hand. The log header says which settings aren't at
 their defaults (`ModSettings.NonDefaultSummary()`: names and values, never text from the file).
 
 - **Play** (`ShareAchievements`, `ShareProgress`, `OnlineInput` and `AllowDirectConnections` have rows on Settings > Online;
   `CoopSlot` is the lobby's Co-op Save row): `ShareAchievements` (on), `FightGraceWindow` (on, host), `AiStandIn` (on, host: the AI plays a dropped
   friend's skater), `ShareProgress` (on: a campaign run played together counts on every player's own profile), `CoopSlot`
-  (1, host: the co-op save slot, 1 to 3), `OnlineInput` (Auto: a connected gamepad, else keyboard and mouse; Gamepad;
+  (1, host: the co-op save slot, 1 to 3), `LastLobbyMode` (hidden, host: `Campaign` or `QuickGame`, the mode the lobby
+  had when hosting last closed, which the next hosting begins on; written once a hosting closes, so a new file has no
+  line for it, and anything else reads as Campaign; a check tour holds it in memory), `OnlineInput` (Auto: a connected gamepad, else keyboard and mouse; Gamepad;
   KeyboardMouse), `NurseRealScreen` (on, host: friends see the game's own Nurse procedure screen; off, as text),
   `NativeLobby` (on: the title's Online row and the lobby; off, which only counts with `DevTools` on, F7 and Steam joins run a session without them),
   `AllowDirectConnections` (off; its row, Direct Connections, shows only while it is on or after Steam refused

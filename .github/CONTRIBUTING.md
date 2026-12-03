@@ -17,9 +17,9 @@ include:
 - which mark the problem is at, and a screenshot if it is on screen (not one that shows your Steam friends list).
 
 Please don't attach raw log files (`MelonLoader\Latest.log`, a session log, `Player.log`): MelonLoader's and Unity's
-logs hold folder paths with your Windows user name, and session logs of 0.10.0 or earlier hold Steam names. Only the
-problem report zip is cleaned. If the game won't start, or has no Online tab in its Settings (hold Insert for 2 seconds
-to make the zip there), say so and the maintainers will say what to send.
+logs hold folder paths with your Windows user name. Only the problem report zip is cleaned. If the game won't start,
+or has no Online tab in its Settings (hold Insert for 2 seconds to make the zip there), say so and the maintainers will
+say what to send.
 
 ## Fixing a translation
 

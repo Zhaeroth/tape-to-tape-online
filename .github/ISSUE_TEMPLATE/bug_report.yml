@@ -12,7 +12,7 @@ body:
     attributes:
       label: T2T Online version
       description: In the problem report's report.txt, and in the name of the zip you installed.
-      placeholder: for example 0.12.2 Beta
+      placeholder: for example 0.13.0 Beta
     validations:
       required: true
   - type: dropdown
@@ -34,6 +34,7 @@ body:
         - "2"
         - "3"
         - "4"
+        - "5"
   - type: dropdown
     id: where
     attributes:

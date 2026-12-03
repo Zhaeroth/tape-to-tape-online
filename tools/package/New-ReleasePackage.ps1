@@ -140,7 +140,7 @@ $readMeName = 'T2T Online - READ ME FIRST.txt'
 $modFolder = 'Mods\T2TOnline'
 $checks = Join-Path $repo 'tools\checks'
 $writeZip = Join-Path $PSScriptRoot 'write_zip.py'
-$manifestDescription = "Online co-op for Tape to Tape: the game's four-player couch co-op, played with friends on their own PCs."
+$manifestDescription = "Online co-op for Tape to Tape: the game's couch co-op for up to five players, each on their own PC."
 
 # The MelonLoader the with-MelonLoader zip carries (melonloader.pin: one source for this script and zipcheck).
 $pin = @{}
