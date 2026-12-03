@@ -16,8 +16,9 @@ namespace T2TOnline.Steam;
 /// <see cref="SteamSessionClose.Unavailable"/> or <see cref="SteamNetworkingConnectionState.None"/>.
 /// <para>
 /// <see cref="CloseSession"/> is called only through <see cref="SteamSessionWatch.Close"/>, for a peer the host refused or removed
-/// once the refusal has left (closing also throws away messages still queued, such as a goodbye). A broken session is
-/// restarted by sending again (<see cref="SteamSessionWatch"/>), not closed.
+/// once the refusal has left, and for one the host's inbound watch dropped, a 10 s report after its goodbye (closing also
+/// throws away messages still queued, such as a goodbye). A broken session is restarted by sending again
+/// (<see cref="SteamSessionWatch"/>), not closed.
 /// </para>
 /// </summary>
 public static class SteamMessages

@@ -308,8 +308,9 @@ internal sealed partial class OnlineSession
     /// <summary>
     /// Host, every 10 s beside the upstream line: each peer's incoming rate by Steam's count (everything that arrived on their
     /// session, headers and acknowledgements included) and what was read here from them (and dropped from the bulk channel),
-    /// with the messages a second. The numbers a bound on what a peer may send needs. Joined friends, other lobby members with
-    /// a session, and anyone counted here; never this PC's own account.
+    /// with the messages a second; the inbound watch judges each peer's window from the same numbers (D158,
+    /// OnlineSession.InboundWatch.cs). Joined friends, other lobby members with a session, and anyone counted here; never this
+    /// PC's own account.
     /// </summary>
     private void ReportInbound()
     {
@@ -341,10 +342,12 @@ internal sealed partial class OnlineSession
         }
 
         _inboundText.Clear();
+        BeginInboundWatch(seconds); // the watch's window, and the sessions of peers it dropped a window ago (OnlineSession.InboundWatch.cs)
         foreach (ulong peer in _inboundPeers)
         {
             SteamNetworkingConnectionState state = SteamMessages.GetSessionInfo(peer, out _, out SteamNetConnectionRealTimeStatus status);
             _inbound.TryGet(peer, out InboundWindow window);
+            WatchInbound(peer, state, status, window); // judged by D158's measure, before a quiet peer is left out of the line
             if (state != SteamNetworkingConnectionState.Connected && window.IsEmpty)
             {
                 continue;
@@ -370,6 +373,8 @@ internal sealed partial class OnlineSession
         {
             ModLog.Info(string.Create(CultureInfo.InvariantCulture, $"Online inbound per peer over {seconds:0} s, by Steam's count / read here: {_inboundText}."));
         }
+
+        EndInboundWatch(); // the watch's lines and acts, after the line they're read from
     }
 
     /// <summary>Adds <paramref name="peer"/> to the inbound line's peers, once, never this PC's own account.</summary>
@@ -388,6 +393,7 @@ internal sealed partial class OnlineSession
         _admissionFailed = false;
         _admission.Clear();
         _inbound.Clear();
+        StartInboundWatch(); // the inbound watch starts with the counts it judges (OnlineSession.InboundWatch.cs)
         _closeLogged.Clear();
         _closedSessions = _closedAfterRefusal = _closedRefusalStuck = _closedNoHello = _closedNoSession = 0;
         _inboundSince = _clock.Elapsed;
@@ -418,6 +424,7 @@ internal sealed partial class OnlineSession
                 $"Online: this hosting dropped {_inbound.DroppedMessages} message(s) ({_inbound.DroppedBytes / 1024.0:0.0} KB) sent to it on the bulk channel, the first from {Tag(_inbound.FirstDropFrom)}."));
         }
 
+        EndInboundWatchHosting(); // the inbound watch's summary, then it ends with the counts (OnlineSession.InboundWatch.cs)
         _admission.Clear();
         _inbound.Clear();
         _closeLogged.Clear();

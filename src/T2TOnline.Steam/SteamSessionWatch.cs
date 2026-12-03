@@ -37,8 +37,9 @@ public readonly record struct SteamSessionChange(ulong Peer, SteamNetworkingConn
 /// yourself is refused, and every one after it (the one-PC test never got past hello).
 /// </para>
 /// <para>
-/// <see cref="Close"/> closes a session on purpose (a peer the host refused or removed, once the refusal has left): never the
-/// loopback, and a failed close turns closing off without touching anything else.
+/// <see cref="Close"/> closes a session on purpose (a peer the host refused or removed, once the refusal has left, or dropped for
+/// what it sent, once its goodbye has had a report to leave): never the loopback, and a failed close turns closing off without
+/// touching anything else.
 /// </para>
 /// Main thread only. Never throws: Steam's failures come back as results.
 /// </summary>

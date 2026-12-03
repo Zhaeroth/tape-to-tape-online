@@ -43,6 +43,9 @@ public readonly struct SteamNetConnectionRealTimeStatus
     /// <summary>Recent outgoing bytes per second (<c>m_flOutBytesPerSec</c>).</summary>
     public float OutBytesPerSecond => _outBytesPerSecond;
 
+    /// <summary>Recent incoming packets per second (<c>m_flInPacketsPerSec</c>): the host's inbound watch caps its header credit with it.</summary>
+    public float InPacketsPerSecond => _inPacketsPerSecond;
+
     /// <summary>Recent incoming bytes per second (<c>m_flInBytesPerSec</c>).</summary>
     public float InBytesPerSecond => _inBytesPerSecond;
 
