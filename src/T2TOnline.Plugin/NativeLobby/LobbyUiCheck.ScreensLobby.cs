@@ -7,6 +7,7 @@ using Il2CppBishopGames.UI;
 using Il2CppTMPro;
 using T2TOnline.Core.Lobby;
 using T2TOnline.Plugin.NativeLobby.Widgets;
+using T2TOnline.Plugin.Streaming;
 using UnityEngine;
 
 namespace T2TOnline.Plugin.NativeLobby;
@@ -18,6 +19,10 @@ namespace T2TOnline.Plugin.NativeLobby;
 /// </summary>
 internal static partial class LobbyUiCheck
 {
+    // The row's overlap measure (StartRowWatch, WatchRow): the most two drawn cards shared across, and over how many frames.
+    private static float _rowMost;
+    private static int _rowFrames;
+
     /// <summary>The lobby, scene by scene, at the tour's main shape.</summary>
     private static IEnumerable<Wait> StepScrLobby()
     {
@@ -32,17 +37,37 @@ internal static partial class LobbyUiCheck
             yield return wait;
         }
 
-        // A friend arrives: the pop near its peak (the game's clip peaks 0.033 s in, the mod's keys the same), the row re-centred, and the
-        // cursor stays on the Invite place. The view takes the arrival at its next look (15 a second): the picture is 0.035 s after the
-        // card's pop began, not after the state changed.
+        // The bar on the Invite place: one Invite, A's (the game's bars: one action, one glyph).
+        LobbyScreens.Instance.Lobby?.FocusForCheck(new LobbyFocus(LobbyFocusKind.InvitePlace));
+        yield return Frames(10);
+        CheckInviteBar("the host alone");
+
+        // A friend arrives: the row opens, then the new card shows and pops in the gap (its peak 0.033 s in, the game's clip and the mod's keys
+        // alike), and the cursor stays on the Invite place. The picture is 0.035 s after the card's pop began, not after the state changed;
+        // every frame from the change to past the pop, no two cards' frames may share room (the pop's own overhang apart).
         AbstractNavigable? before = Navigation().CurrentNavigable;
         long popFrom = SessionLogLength();
-        int cards = LiveCardCount();
+        double changed = FrameClock.Seconds;
+        StartRowWatch();
         Fake.SetState(FakeLobbyActions.Arrive(Fake.HostAlone(self), 9000000002, FakeLobbyActions.NameFriend));
-        yield return Soft(() => LiveCardCount() > cards, 0.5, "the arrival's card");
-        yield return Seconds(PopPeakSeconds);
+        foreach (Wait wait in WatchRow(() => PopBegunSince(changed) >= 0, 1.0))
+        {
+            yield return wait;
+        }
+
+        double popped = PopBegunSince(changed);
+        foreach (Wait wait in WatchRow(() => FrameClock.Seconds >= popped + PopPeakSeconds, 0.2))
+        {
+            yield return wait;
+        }
+
         ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(_folder, "lobby_arrival_pop_mid.png")); // no dump: its time would pass the pop
-        yield return Seconds(0.4);
+        foreach (Wait wait in WatchRow(() => false, 0.4))
+        {
+            yield return wait;
+        }
+
+        NoteRowWatch(string.Create(CultureInfo.InvariantCulture, $"an arrival (its card shown {(popped >= 0 ? popped - changed : double.NaN):0.00} s after the change)"));
         StepNote($"an arrival: the cursor was on {ObjectName(before)}, is on {ObjectName(Navigation().CurrentNavigable)}; the picture 0.035 s into the pop, near its peak; {PopWay(popFrom)}");
         if (before?.Pointer != Navigation().CurrentNavigable?.Pointer)
         {
@@ -92,13 +117,24 @@ internal static partial class LobbyUiCheck
             }
         }
 
-        // A leave: the card fades while the row closes; the cursor on it goes to the place now where it was.
+        // A leave: the card fades where it stands, then the row closes; the cursor on it goes to the place now where it was. Measured every frame as the arrival was.
         LobbyScreens.Instance.Lobby?.FocusForCheck(new LobbyFocus(LobbyFocusKind.Seat, 2));
         yield return Frames(10);
+        StartRowWatch();
+        double leaveFrom = FrameClock.Seconds;
         Fake.SetState(FakeLobbyActions.Leave(Fake.HostFull(self), 2));
-        yield return Seconds(0.05);
+        foreach (Wait wait in WatchRow(() => LobbyScreens.Instance.Lobby?.CardsForCheck.Any(card => card.Leaving && !card.Gone && FrameClock.Seconds - card.LeftAt >= 0.05) == true, 0.5))
+        {
+            yield return wait;
+        }
+
         ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(_folder, "lobby_leave_fade_mid.png"));
-        yield return Seconds(0.4);
+        foreach (Wait wait in WatchRow(() => FrameClock.Seconds - leaveFrom >= LobbyRow.LongestMotionSeconds + 0.15, 1.0))
+        {
+            yield return wait;
+        }
+
+        NoteRowWatch("a leave");
         Note($"a leave under the cursor: it went to the next place (on {ObjectName(Navigation().CurrentNavigable)})", LobbyScreens.Instance.Lobby?.Focus == new LobbyFocus(LobbyFocusKind.Seat, 3));
         foreach (Wait wait in SnapLobby("lobby_after_leave"))
         {
@@ -159,6 +195,18 @@ internal static partial class LobbyUiCheck
         foreach (Wait wait in SnapLobby("lobby_quick"))
         {
             yield return wait;
+        }
+
+        // The run shown big for the other two slots: an empty one (a new run), and a run of a squad this game doesn't have (the default team mark).
+        IReadOnlyList<LobbySaveRow> slots = Fake.Slots();
+        foreach ((int slot, string scene) in new[] { (1, "lobby_new_run"), (2, "lobby_run_other") })
+        {
+            Fake.SetState(Fake.HostFull(self, false) with { Save = slots[slot] });
+            yield return Seconds(0.3);
+            foreach (Wait wait in SnapLobby(scene))
+            {
+                yield return wait;
+            }
         }
 
         // The prompts: leaving with friends in; Start held by one person (by name), then by several (by number) (D153).
@@ -362,7 +410,12 @@ internal static partial class LobbyUiCheck
         Note("B closes the panel", !lobby.PanelOpen);
         yield return Frames(10);
         Note($"B lands on the place it came from (on {ObjectName(navigation.CurrentNavigable)})", ObjectName(navigation.CurrentNavigable) == "Invite");
-        Note("Y is on the bar and opens the list", lobby.TriggerForCheck(LobbyButton.Special2));
+        CheckInviteBar("back from the list");
+
+        // Y: the list's shortcut from anywhere A doesn't already invite (the host's own card here).
+        lobby.FocusForCheck(new LobbyFocus(LobbyFocusKind.Seat, 0));
+        yield return Frames(10);
+        Note("Y is on the bar away from the Invite place and opens the list", lobby.TriggerForCheck(LobbyButton.Special2));
         yield return Seconds(0.4);
         Note("Y opened the invite panel", lobby.PanelOpen);
         lobby.TriggerForCheck(LobbyButton.Back);
@@ -471,6 +524,14 @@ internal static partial class LobbyUiCheck
                     yield return wait;
                 }
             }
+
+            // The panel's run for an empty slot and for Quick Game, every line whole: checked, not pictured (the run's own lines are in the pictures above).
+            foreach ((LobbyState state, string name) in new[] { (Fake.HostAlone(self) with { Save = Fake.Slots()[1] }, "newrun"), (Fake.HostAlone(self) with { Mode = LobbyMode.QuickGame, Save = LobbySaveRow.None }, "quick") })
+            {
+                Fake.SetState(state);
+                yield return Seconds(0.3);
+                CheckLobbyDrawn($"lobby_words_{name}_{language.Value.Code}");
+            }
         }
 
         foreach (Wait wait in SetLanguageThen(_language, _languageCode, CloseLobby()))
@@ -498,8 +559,8 @@ internal static partial class LobbyUiCheck
     /// <summary>A picture of the lobby, after its scene is checked against the layout.</summary>
     private static IEnumerable<Wait> SnapLobby(string name)
     {
-        // Past any slide, pop or fade (0.2 s at most) before the scene is read.
-        yield return Seconds(0.3);
+        // Past any fade, slide and pop (LobbyRow.LongestMotionSeconds: 0.4 s at most) before the scene is read.
+        yield return Seconds(LobbyRow.LongestMotionSeconds);
         CheckLobbyDrawn(name);
         foreach (Wait wait in Snap(name, SettleFrames))
         {
@@ -578,6 +639,26 @@ internal static partial class LobbyUiCheck
                     wrong.Add($"{who}'s {words.gameObject.name} is cut");
                 }
             }
+
+            // The round trip inside the tray, whatever it says (D152: never past the card).
+            if (card.SignalForCheck() is { } signal && (signal.Left < signal.TrayLeft - 0.5f || signal.Right > signal.TrayRight + 0.5f))
+            {
+                wrong.Add(string.Create(CultureInfo.InvariantCulture, $"{who}'s round trip runs {signal.Left:0.#} to {signal.Right:0.#}, past its tray ({signal.TrayLeft:0} to {signal.TrayRight:0})"));
+            }
+        }
+
+        // The run shown big: every line whole, and a logo shown only with its picture.
+        foreach (TMP_Text words in lobby.RunWordsForCheck)
+        {
+            if (words.gameObject.activeInHierarchy && words.text.Length > 0 && words.isTextTruncated)
+            {
+                wrong.Add($"the panel's run's {words.gameObject.name} is cut");
+            }
+        }
+
+        if (lobby.RunLogoForCheck.gameObject.activeInHierarchy && lobby.RunLogoForCheck.sprite == null)
+        {
+            wrong.Add("the panel's run shows a logo with no picture");
         }
 
         LobbyFocus focus = lobby.Focus;
@@ -616,6 +697,67 @@ internal static partial class LobbyUiCheck
             string count = LobbyWords.Number(state.NotHere.Count + state.NotReady.Count);
             Note($"{what}: its number is who holds Start", asked.Args.Count > 0 && string.Equals(asked.Args[0], count, StringComparison.Ordinal));
         }
+    }
+
+    /// <summary>The bar with the cursor on the Invite place: A's Invite, and no Y's beside it (one action, one glyph).</summary>
+    private static void CheckInviteBar(string when)
+    {
+        LobbyView? lobby = LobbyScreens.Instance.Lobby;
+        if (lobby == null || lobby.Focus.Kind != LobbyFocusKind.InvitePlace)
+        {
+            Problem($"the bar on the Invite place ({when}): the cursor isn't on the Invite place");
+            return;
+        }
+
+        IReadOnlyList<LobbyPrompt> bar = lobby.BarForCheck;
+        bool a = bar.Any(prompt => prompt.Button == LobbyButton.Confirm && prompt.Action == LobbyAction.OpenInvitePanel);
+        bool y = bar.Any(prompt => prompt.Button == LobbyButton.Special2);
+        Note($"the bar on the Invite place ({when}): A Invite{(a ? string.Empty : " missing")}, {(y ? "Y Invite beside it" : "no Y Invite")}", a && !y);
+    }
+
+    /// <summary>The row's overlap measure from now: the most two drawn cards share across, frame by frame.</summary>
+    private static void StartRowWatch()
+    {
+        _rowMost = 0;
+        _rowFrames = 0;
+    }
+
+    /// <summary>Frame by frame until <paramref name="done"/> (or <paramref name="timeout"/> s), each frame's row measured.</summary>
+    private static IEnumerable<Wait> WatchRow(Func<bool> done, double timeout)
+    {
+        double end = FrameClock.Seconds + timeout;
+        while (!done() && FrameClock.Seconds < end)
+        {
+            MeasureRow();
+            yield return Frames(1);
+        }
+
+        MeasureRow();
+    }
+
+    private static void MeasureRow()
+    {
+        if (LobbyScreens.Instance.Lobby is { } lobby)
+        {
+            _rowMost = Math.Max(_rowMost, lobby.RowOverlapForCheck());
+            _rowFrames++;
+        }
+    }
+
+    /// <summary>The measure's verdict: no two cards' frames shared room on any frame (half a unit for rounding); the pop's own overhang isn't a card's frame.</summary>
+    private static void NoteRowWatch(string what) =>
+        Note(string.Create(CultureInfo.InvariantCulture, $"the row's motion through {what}: {_rowFrames} frames, two cards sharing at most {_rowMost:0.#} across"), _rowFrames > 0 && _rowMost <= 0.5f);
+
+    /// <summary>When the newest pop since <paramref name="since"/> began, or -1.</summary>
+    private static double PopBegunSince(double since)
+    {
+        double begun = -1;
+        foreach (SeatCard card in LobbyScreens.Instance.Lobby?.CardsForCheck ?? Array.Empty<SeatCard>())
+        {
+            begun = card.PopBegunAt >= since ? Math.Max(begun, card.PopBegunAt) : begun;
+        }
+
+        return begun;
     }
 
     private static bool FocusOnACard()

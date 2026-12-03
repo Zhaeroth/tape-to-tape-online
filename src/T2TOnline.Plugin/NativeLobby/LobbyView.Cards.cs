@@ -6,20 +6,22 @@ using T2TOnline.Core.Lobby;
 using T2TOnline.Plugin.Diagnostics;
 using T2TOnline.Plugin.NativeLobby.Widgets;
 using T2TOnline.Plugin.Streaming;
+using UnityEngine;
 
 namespace T2TOnline.Plugin.NativeLobby;
 
 /// <summary>
 /// The lobby's cards (D152, layout A). On a board of up to five seats, one card per place (<see cref="LobbyState.Places"/>): the host first, friends in seat order, a
 /// kept seat with its seconds, an invited ghost, and a host's Invite place last while a seat is open; no empty seat is drawn. A card keeps its person while places come
-/// and go (<see cref="LobbyPlaceKey"/>): an arrival pops in its spot while the others slide to the re-centred row, a leave fades while the row closes, and the cursor
-/// rides on its card. On a board of six to ten, the 5 x 2 grid of seats, empty ones included, as before, marked Experimental.
+/// and go (<see cref="LobbyPlaceKey"/>): the others slide to the re-centred row and then an arrival shows and pops in the gap; a leave fades where it stands and then the
+/// row closes (<see cref="LobbyRow.Motion"/>: no card is ever drawn over another); the cursor rides on its card. On a board of six to ten, the 5 x 2 grid of seats, empty ones included, as before, marked Experimental.
 /// </summary>
 internal sealed partial class LobbyView
 {
     private readonly List<SeatCard> _cards = new();
     private readonly List<SeatCard> _spare = new();
     private readonly HashSet<SeatCard> _claimed = new();
+    private readonly List<(float Left, float Width)> _spans = new();
     private LobbyLayoutKind _cardsKind;
     private bool _cardsMade;
     private LobbyState _drawn = LobbyState.None;
@@ -31,6 +33,29 @@ internal sealed partial class LobbyView
 
     /// <summary>The tour: the layout the cards are drawn to.</summary>
     public LobbyLayout LayoutForCheck => _layout;
+
+    /// <summary>The tour: the bar's entries now.</summary>
+    public IReadOnlyList<LobbyPrompt> BarForCheck => _bar.Shown;
+
+    /// <summary>The tour, each frame of a change: the most two drawn cards of the row share across this frame (0 on a grid, whose rows stack).</summary>
+    public float RowOverlapForCheck()
+    {
+        if (_layout.Kind != LobbyLayoutKind.Row)
+        {
+            return 0;
+        }
+
+        _spans.Clear();
+        foreach (SeatCard card in _cards)
+        {
+            if (card.Drawn)
+            {
+                _spans.Add((card.DrawnX, card.Width));
+            }
+        }
+
+        return LobbyRow.MostOverlap(_spans);
+    }
 
     /// <summary>The cards from the state, with each change's moment: a pop and the game's sound for an arrival, the back sound for a leave, the ready sounds.</summary>
     private void DrawCards(bool first)
@@ -72,6 +97,25 @@ internal sealed partial class LobbyView
         bool host = _state.Role == LobbyRole.Host;
         bool left = false;
         double now = FrameClock.Seconds;
+
+        // The row's one moment (D152): a card leaving now fades where it stands first, the others slide once every fade is
+        // over, and a card arriving shows once they have: no card is ever drawn over another.
+        bool leaving = false;
+        bool slides = false;
+        foreach (SeatCard card in _cards)
+        {
+            int at = card.Leaving ? -1 : LobbyRow.IndexOf(places, card.Key);
+            leaving |= !card.Leaving && at < 0;
+            slides |= at >= 0 && !Mathf.Approximately(_layout.PlaceX(at, places.Count), card.X);
+        }
+
+        double fadesEnd = leaving ? now + LobbyRow.FadeSeconds : -1;
+        foreach (SeatCard card in _cards)
+        {
+            fadesEnd = card.Leaving && !card.Gone ? Math.Max(fadesEnd, card.LeftAt + LobbyRow.FadeSeconds) : fadesEnd;
+        }
+
+        LobbyRowMotion motion = LobbyRow.Motion(now, fadesEnd, slides);
         _claimed.Clear();
         for (int i = 0; i < places.Count; i++)
         {
@@ -84,7 +128,12 @@ internal sealed partial class LobbyView
             card.Focus = place.Kind == LobbyPlaceKind.Invite ? new LobbyFocus(LobbyFocusKind.InvitePlace) : new LobbyFocus(LobbyFocusKind.Seat, place.Seat?.Index ?? 0);
             Name(card, place.Kind == LobbyPlaceKind.Invite ? "Invite" : $"Seat{place.Seat?.Index ?? 0}");
             card.Arrange(_cardLayout);
-            card.MoveTo(_layout.PlaceX(i, places.Count), _layout.PlaceY(i), slide: !first && !arrived);
+            card.MoveTo(_layout.PlaceX(i, places.Count), _layout.PlaceY(i), slide: !first && !arrived, motion.SlideAt, regroup: slides);
+            if (!first && !arrived && slides)
+            {
+                card.ShowNoEarlierThan(motion.ShowAt); // an earlier arrival still waiting waits for these slides too
+            }
+
             if (place.Seat is { } seat)
             {
                 card.ShowPerson(seat, LobbyRow.SlotOf(place), LobbyScreens.ColourOf(seat.PlayerColor));
@@ -104,12 +153,11 @@ internal sealed partial class LobbyView
             LobbySeat? wasSeat = was >= 0 ? before[was].Seat : null;
             if (arrived)
             {
-                card.Pop();
-                card.ArrivedAt = now;
-                _relinkAt = now + LobbyRow.PopSeconds;
+                card.Arrive(motion.ShowAt);
+                _relinkAt = Math.Max(_relinkAt, motion.ShowAt + LobbyRow.PopSeconds);
                 if (place.Seat is { Stage: SeatStage.Here })
                 {
-                    LobbySounds.Play(LobbySounds.Arrived);
+                    Arrived(card, LobbyRow.SoundsAtChange(motion, now));
                 }
             }
             else if (place.Seat is { } seatNow && wasSeat != null)
@@ -201,13 +249,29 @@ internal sealed partial class LobbyView
         if (arrived)
         {
             card.Pop();
-            LobbySounds.Play(LobbySounds.Arrived);
+            Arrived(card, !card.Hidden);
         }
 
         // A mark going as its owner comes home from a game (OnlineSession.EndPlay) isn't someone taking it back: no sound for that.
         if (now.Ready != was.Ready && !now.IsEmpty && (now.Ready || was.Stage == SeatStage.Here))
         {
             LobbySounds.Play(now.Ready ? LobbySounds.Ready : LobbySounds.Unready);
+        }
+    }
+
+    /// <summary>
+    /// An arrival's one sound: now (<paramref name="now"/>: the card shows at once), or owed to the card for the frame it shows, with its pop, once the row has made room
+    /// (LobbyRow.SoundsAtChange); a card that goes before it shows, or a lobby that closes, plays none.
+    /// </summary>
+    private static void Arrived(SeatCard card, bool now)
+    {
+        if (now)
+        {
+            LobbySounds.Play(LobbySounds.Arrived);
+        }
+        else
+        {
+            card.SoundOnShow = true;
         }
     }
 
@@ -256,6 +320,11 @@ internal sealed partial class LobbyView
         {
             SeatCard card = _cards[i];
             card.Tick(now);
+            if (card.TakeSound())
+            {
+                LobbySounds.Play(LobbySounds.Arrived); // the card shows and pops now: its arrival's sound with it
+            }
+
             if (card.Gone)
             {
                 _cards.RemoveAt(i);

@@ -201,4 +201,65 @@ public class LobbyRowTests
         Assert.Empty(LobbyRow.Changes(ten.Places, ten.Places));
         Assert.NotEmpty(LobbyRow.Changes(ten.Places, System.Array.Empty<LobbyPlace>()));
     }
+
+    [Fact]
+    public void A_change_of_the_row_fades_then_slides_then_shows_the_new_card()
+    {
+        // Nothing leaving, nothing sliding: an arrival shows at once.
+        Assert.Equal(new LobbyRowMotion(10, 10), LobbyRow.Motion(10, -1, slides: false));
+
+        // An arrival that slides the row: the others set off now, the new card shows once they've arrived.
+        Assert.Equal(new LobbyRowMotion(10, 10 + LobbyRow.SlideSeconds), LobbyRow.Motion(10, -1, slides: true));
+
+        // A leave: the fade first, then the slides; an arrival with it waits for both.
+        Assert.Equal(new LobbyRowMotion(10.1, 10.1 + LobbyRow.SlideSeconds), LobbyRow.Motion(10, 10.1, slides: true));
+
+        // A fifth taking the Invite place's spot (nothing slides): it shows when the fade in its spot is over.
+        Assert.Equal(new LobbyRowMotion(10.1, 10.1), LobbyRow.Motion(10, 10.1, slides: false));
+
+        // A fade already over, or a clock that isn't a number, waits for nothing.
+        Assert.Equal(new LobbyRowMotion(10, 10), LobbyRow.Motion(10, 9.5, slides: false));
+        Assert.Equal(new LobbyRowMotion(10, 10), LobbyRow.Motion(10, double.NaN, slides: false));
+        Assert.Equal(LobbyRow.FadeSeconds + LobbyRow.SlideSeconds + LobbyRow.PopSeconds, LobbyRow.LongestMotionSeconds);
+    }
+
+    [Fact]
+    public void An_arrivals_sound_comes_with_its_card()
+    {
+        // Shown at once (nothing to fade or slide): the sound at the change. Waiting for the row: the sound is owed to the frame the card shows and pops.
+        Assert.True(LobbyRow.SoundsAtChange(LobbyRow.Motion(10, -1, slides: false), 10));
+        Assert.False(LobbyRow.SoundsAtChange(LobbyRow.Motion(10, -1, slides: true), 10));
+        Assert.False(LobbyRow.SoundsAtChange(LobbyRow.Motion(10, 10.1, slides: false), 10));
+        Assert.True(LobbyRow.SoundsAtChange(LobbyRow.Motion(10, 9.5, slides: false), 10));
+        Assert.True(LobbyRow.SoundsAtChange(new LobbyRowMotion(double.NaN, double.NaN), 10)); // no clock to wait on: at once, never lost
+    }
+
+    [Fact]
+    public void Cards_sliding_together_never_share_room()
+    {
+        // Two cards set off at one moment on one curve: the gap between them goes from one value to the other and never under the lesser.
+        LobbyLayout three = LobbyLayout.For(LobbyState.LobbySize, 1440f);
+        float width = three.CardWidth;
+        for (double t = 0; t <= LobbyRow.SlideSeconds + 0.001; t += 0.005)
+        {
+            // An arrival in the middle of two: the left one moves left, the right one right, the new one hidden meanwhile.
+            float left = LobbyRow.Slide(three.PlaceX(0, 2), three.PlaceX(0, 3), t);
+            float right = LobbyRow.Slide(three.PlaceX(1, 2), three.PlaceX(2, 3), t);
+            Assert.Equal(0f, LobbyRow.MostOverlap(new[] { (left, width), (right, width) }));
+
+            // A leave between two, once its fade is over: they close on each other and stop a gap apart.
+            float a = LobbyRow.Slide(three.PlaceX(0, 3), three.PlaceX(0, 2), t);
+            float b = LobbyRow.Slide(three.PlaceX(2, 3), three.PlaceX(1, 2), t);
+            Assert.Equal(0f, LobbyRow.MostOverlap(new[] { (a, width), (b, width) }));
+        }
+    }
+
+    [Fact]
+    public void The_overlap_measure_is_the_most_any_two_share_across()
+    {
+        Assert.Equal(0f, LobbyRow.MostOverlap(System.Array.Empty<(float, float)>()));
+        Assert.Equal(0f, LobbyRow.MostOverlap(new[] { (0f, 100f), (100f, 100f) })); // touching
+        Assert.Equal(30f, LobbyRow.MostOverlap(new[] { (0f, 100f), (120f, 100f), (190f, 100f) }));
+        Assert.Equal(100f, LobbyRow.MostOverlap(new[] { (50f, 100f), (50f, 100f) }));
+    }
 }

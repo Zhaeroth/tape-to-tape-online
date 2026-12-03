@@ -25,7 +25,7 @@ public enum UiCheckIssue
     /// <summary>A text has characters its font chain can't draw.</summary>
     NoGlyph,
 
-    /// <summary>A navigable has no neighbour, or the default selection is off screen or inactive.</summary>
+    /// <summary>A navigable has no neighbour while another is on its screen, or the default selection is off screen or inactive.</summary>
     NavHole,
 
     /// <summary>A sprite fallback was used.</summary>
@@ -167,6 +167,14 @@ public static class UiCheckRules
     {
         ArgumentNullException.ThrowIfNull(elements);
         var hits = new List<UiCheckHit>();
+
+        // A screen's only navigable (a list of one row) has nothing to link to: up and down stay on it, as the game's own do.
+        int navigables = 0;
+        foreach (UiElement element in elements)
+        {
+            navigables += element.Navigable ? 1 : 0;
+        }
+
         for (int i = 0; i < elements.Count; i++)
         {
             UiElement element = elements[i];
@@ -187,7 +195,7 @@ public static class UiCheckRules
                 TextRules(element, hits);
             }
 
-            if (element.Navigable && element.Neighbors == 0)
+            if (element.Navigable && element.Neighbors == 0 && navigables > 1)
             {
                 hits.Add(new UiCheckHit(UiCheckIssue.NavHole, element.Path, "no neighbours"));
             }

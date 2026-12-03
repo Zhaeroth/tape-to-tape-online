@@ -88,25 +88,27 @@ internal sealed class DetailPane
         _words.textWrappingMode = TextWrappingModes.Normal;
         _person = LobbyUi.New(well, "Person");
         LobbyUi.Fill(_person, 40, 32, 40, 32);
+        // The person's lines stacked around the block's middle, no two sharing room: the role 92 to 136 (the crown beside it), the name 20 to 92, the state
+        // line (two lines) -52 to 20, the big number -116 to -56 with the bars beside it.
         const float side = 232;
         _avatar = AvatarView.Make(_person, "Avatar", side, AvatarSize.Large);
         LobbyUi.At(_avatar.Root, 0, 0.5f, 0, 0, side, side, 0, 0.5f);
         float x = side + 32;
         _crown = LobbyUi.Picture(_person, "Crown", NativeArt.Get(NativeArt.Crown), LobbyUi.White);
         _crown.preserveAspect = true;
-        LobbyUi.At(_crown.rectTransform, 0, 0.5f, x, 112, 44, 36, 0, 0.5f);
+        LobbyUi.At(_crown.rectTransform, 0, 0.5f, x, 114, 44, 36, 0, 0.5f);
         _role = LobbyUi.Label(LobbyFont.Button, _person, "Role", 32, minSize: 26, align: TextAlignmentOptions.MidlineLeft);
-        Across(_role.rectTransform, x + 54, 112, 44);
+        Across(_role.rectTransform, x + 54, 114, 44);
         _name = LobbyUi.Label(LobbyFont.Button, _person, "Name", 56, minSize: 26, align: TextAlignmentOptions.MidlineLeft);
         Across(_name.rectTransform, x, 56, 72);
         LobbyUi.ForName(_name);
         _lineA = LobbyUi.Label(LobbyFont.Body, _person, "State", 28, minSize: 26, align: TextAlignmentOptions.MidlineLeft, color: LobbyUi.BodyText);
-        Across(_lineA.rectTransform, x, 0, 72);
+        Across(_lineA.rectTransform, x, -16, 72);
         _lineA.textWrappingMode = TextWrappingModes.Normal;
         _count = LobbyUi.Label(LobbyFont.Title, _person, "Count", 48, align: TextAlignmentOptions.MidlineLeft);
-        Across(_count.rectTransform, x, -64, 60);
+        Across(_count.rectTransform, x, -86, 60);
         _signal = new SignalBarsView(_person);
-        LobbyUi.At(_signal.Root, 0, 0.5f, x + 136, -78, SignalBarsView.Width, 26, 0, 0);
+        LobbyUi.At(_signal.Root, 0, 0.5f, x + 136, -99, SignalBarsView.Width, 26, 0, 0);
         _big = LobbyUi.Label(LobbyFont.Button, well, "Big", 48, minSize: 28, align: TextAlignmentOptions.Center);
         LobbyUi.Fill(_big.rectTransform, 48, 32, 48, 32);
         _big.textWrappingMode = TextWrappingModes.Normal;

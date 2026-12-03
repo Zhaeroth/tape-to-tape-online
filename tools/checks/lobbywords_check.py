@@ -83,8 +83,8 @@ FITS = {
     # tray's 140 less 2 a side; a kept seat's word over its seconds on a second line.
     "CardSlot": {"roles": ["body black"], "font": "body black", "size": 15, "max": 136},
     "CardSlotOverSeconds": {"roles": ["body black"], "font": "body black", "size": 15, "max": 136, "arg_line": True},
-    # "You" at the colour band's right: NotoSans-BlackItalic down to 15 in 160 - (14 + 52 + 8) - 14 = 72.
-    "CardHeader": {"roles": ["title button"], "font": "title button", "size": 15, "max": 72},
+    # "You" at the colour band's right: NotoSans-BlackItalic at its own 26 (LobbyCardLayout.YouSize) in 160 - (14 + 52 + 4) - 8 = 82, never smaller.
+    "CardHeader": {"roles": ["title button"], "font": "title button", "size": 26, "max": 82},
     # The host's word in the tray (132 of text) and the Invite place's word (160 less 18 a side = 124): NotoSans-BlackItalic down to 15.
     "CardWord": {"roles": ["title button"], "font": "title button", "size": 15, "max": 124},
     # The game's ready banner on the narrowest card: 156 wide, its word in 156 - 12 - 36 = 108, upper case, down to 17.
@@ -98,6 +98,13 @@ FITS = {
     # The Start frame's own button's label (its prefab: NotoSans-BlackItalic 53, auto-size 24-80, upper case), made 260 wide with its floor at 20
     # (LobbyView.Board): checked at 20 in 260, in the frame's own units (the frame's scale shrinks the text and its box alike).
     "StartLabel": {"roles": ["title button"], "font": "title button", "size": 20, "max": 260, "upper": True},
+    # The run shown big in the panel's middle (LobbyRunBlockLayout), each line a label of its own in the narrowest panel's 336: the title (a team's
+    # name, New Run, Quick Game) NotoSans-BlackItalic down to 18; a run's act and floor NotoSans-Black down to 18; its saved time down to 17, measured
+    # with a date and time ("arg"); a new run's or Quick Game's line down to 18, in two lines at most.
+    "PanelRunTitle": {"roles": ["title button"], "font": "title button", "size": 18, "max": 336},
+    "PanelRunLine": {"roles": ["body black"], "font": "body black", "size": 18, "max": 336, "arg": "11"},
+    "PanelRunSaved": {"roles": ["body black"], "font": "body black", "size": 17, "max": 336, "arg": "2026-01-02 03:04"},
+    "PanelRunAbout": {"roles": ["body black"], "font": "body black", "size": 18, "max": 336, "lines": 2},
 }
 
 # Words that appear in more than one place: the C# name, and the other fits it must also meet (a prompt's title is a header; a button's text also stands
@@ -119,6 +126,10 @@ ALSO = {
     "CoopSave": ["PanelLabel"],
     "Slot": ["PanelValue"],
     "WaitingHost": ["PanelWait"],
+    "FloorN": ["PanelRunLine"],
+    "SavedAt": ["PanelRunSaved"],
+    "RunNewAbout": ["PanelRunAbout"],
+    "QuickGameAbout": ["PanelRunAbout"],
 }
 
 # The game's own terms the lobby draws in those places (LobbyTerms.cs; their texts are the game's, from its terms table): the fits each must meet.
@@ -127,10 +138,17 @@ TERM_FITS = {
     "v2ui/controller_assignment/player_ready": ["CardBanner"],
     "v2ui/choose_meta/game_mode": ["PanelLabel"],
     "v2ui/title_screen/campaign": ["PanelValue"],
-    "v2ui/title_screen/quick_match": ["PanelValue"],
+    "v2ui/title_screen/quick_match": ["PanelValue", "PanelRunTitle"],
     "general/start": ["StartLabel"],
-    "v2ui/title_screen/new_run": ["StartLabel", "PanelValue"],
+    "v2ui/title_screen/new_run": ["StartLabel", "PanelValue", "PanelRunTitle"],
     "v2ui/title_screen/continue_run": ["StartLabel"],
+    "v2ui/run_end/act": ["PanelRunLine"],
+}
+
+# The game's terms the lobby draws by a pattern of their names (every squad's name is a run's title in the panel): the fits each must meet. At least
+# one term must match each pattern, or the table is taken as changed.
+TERM_PATTERNS = {
+    r"squads/[^/]+/name": ["PanelRunTitle"],
 }
 
 STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
@@ -255,14 +273,14 @@ def width(fonts, role, lang, text, size, spacing=0.0):
     return total
 
 
-# What stands in for an argument when a label is measured: a kept seat's clock, or a short name or number.
-def stand_in(text):
-    return re.sub(r"\{\d\}", "0:27", text)
+# What stands in for an argument when a label is measured: a kept seat's clock, or a short name or number; or the fit's own ("arg": a date).
+def stand_in(text, arg="0:27"):
+    return re.sub(r"\{\d\}", lambda _: arg, text)
 
 
 def measured(fit, text):
     # The text as the fit's label draws it: its argument on a line of its own, or a stand-in; in capitals when the label's style is upper case.
-    shown = re.sub(r"\{\d\}", "", text).strip() if fit.get("arg_line") else stand_in(text)
+    shown = re.sub(r"\{\d\}", "", text).strip() if fit.get("arg_line") else stand_in(text, fit.get("arg", "0:27"))
     return shown.upper() if fit.get("upper") else shown
 
 
@@ -301,10 +319,31 @@ def check_terms(game_terms, fonts, term_fits):
     return problems
 
 
-def check(words, terms, fonts, game_terms, also=None, term_fits=None):
+def by_pattern(game_terms, term_patterns):
+    # The terms each pattern names, with the fits they must meet; a pattern no term matches is a problem (the game's table changed).
+    fits, problems = {}, []
+    for pattern, fit_names in term_patterns.items():
+        matched = sorted(term for term in game_terms if re.fullmatch(pattern, term))
+        if not matched:
+            problems.append(f"TERM  no term of the game's source matches {pattern}")
+        for term in matched:
+            fits[term] = fits.get(term, []) + list(fit_names)
+    return fits, problems
+
+
+def check(words, terms, fonts, game_terms, also=None, term_fits=None, term_patterns=None):
     also = ALSO if also is None else also
+    # The patterns are the real table's: a test that gives its own fits gives its own patterns, or none.
+    term_patterns = (TERM_PATTERNS if term_fits is None else {}) if term_patterns is None else term_patterns
     term_fits = TERM_FITS if term_fits is None else term_fits
     problems = []
+    if game_terms is not None and term_patterns:
+        named, missing = by_pattern(game_terms, term_patterns)
+        problems += missing
+        merged = {term: list(fits) for term, fits in term_fits.items()}
+        for term, fits in named.items():
+            merged[term] = merged.get(term, []) + [fit for fit in fits if fit not in merged.get(term, [])]
+        term_fits = merged
     arguments = re.compile(r"\{\d\}")
     seen = set()
     # A table read as empty checks nothing: that is a broken table, never a pass.
@@ -427,6 +466,23 @@ class SelfTest(unittest.TestCase):
         self.assertEqual(self.problems([self.word()], game_terms=terms, term_fits={"general/start": ["StartLabel"]}), [])
         self.assertTrue(any(p.startswith("WIDE") for p in self.problems([self.word()], game_terms=terms, term_fits={"v2/long": ["StartLabel"]})))
         self.assertTrue(any(p.startswith("TERM") for p in self.problems([self.word()], game_terms=terms, term_fits={"v2/none": ["StartLabel"]})))
+
+    def test_a_fits_own_stand_in_is_measured(self):
+        self.assertEqual(measured({"arg": "2026-01-02 03:04"}, "Saved {0}"), "Saved 2026-01-02 03:04")
+        self.assertEqual(measured({}, "Saved {0}"), "Saved 0:27")
+        # PanelRunSaved: size 17, at most 336; 8.5 a character: "Saved " and the date are 22 characters (187), 40 x more are 527.
+        self.assertEqual(self.problems([self.word("Saved", "Sentence", "Saved {0}")], also={"Saved": ["PanelRunSaved"]}), [])
+        self.assertTrue(any(p.startswith("WIDE") for p in self.problems([self.word("Saved", "Sentence", "x" * 40 + " {0}")], also={"Saved": ["PanelRunSaved"]})))
+
+    def test_a_pattern_of_the_games_terms_meets_its_fits(self):
+        terms = {"general/back": ["Back"] * len(LANGS), "squads/a/name": ["x" * 10] * len(LANGS), "squads/b/name": ["x" * 40] * len(LANGS)}
+        with contextlib.redirect_stdout(io.StringIO()):
+            found = check([self.word()], ["general/back"], self.fonts(), terms, also={}, term_fits={}, term_patterns={r"squads/[^/]+/name": ["PanelRunTitle"]})
+            none = check([self.word()], ["general/back"], self.fonts(), terms, also={}, term_fits={}, term_patterns={r"teams/[^/]+/name": ["PanelRunTitle"]})
+        # PanelRunTitle: size 18, at most 336; 9 a character: 10 fit, 40 (360) don't.
+        self.assertEqual([p for p in found if "squads/a/name" in p], [])
+        self.assertTrue(any(p.startswith("WIDE  squads/b/name") for p in found))
+        self.assertTrue(any(p.startswith("TERM  no term") for p in none))
 
     def test_a_term_the_game_lacks_is_found(self):
         self.assertTrue(any(p.startswith("TERM") for p in self.problems([self.word()], game_terms={"general/start": ["Start"] * len(LANGS)})))

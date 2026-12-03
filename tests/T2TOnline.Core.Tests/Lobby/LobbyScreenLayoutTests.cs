@@ -94,13 +94,33 @@ public class LobbyScreenLayoutTests
         Assert.Equal(30, LobbyPanelLayout.FirstRowTop);
         Assert.Equal(146, LobbyPanelLayout.SecondRowTop);
 
-        // The rows above, the foot below, with calm room between; the foot inside the panel.
-        Assert.True(LobbyPanelLayout.SecondRowTop + LobbyPanelLayout.RowHeight + 100 < layout.LabelTop);
-        Assert.True(layout.LabelTop + LobbyPanelLayout.LabelHeight <= layout.BoxTop);
-        Assert.True(layout.BoxTop + LobbyPanelLayout.BoxHeight <= layout.StartTop);
+        // The rows above, the foot below (START over the Start frame, or over a friend's wait), the run's room between; the foot inside the panel.
+        Assert.True(LobbyPanelLayout.SecondRowTop + LobbyPanelLayout.RowHeight + 300 < layout.LabelTop);
+        Assert.Equal(layout.StartTop, layout.LabelTop + LobbyPanelLayout.LabelHeight + LobbyPanelLayout.LabelGap);
+        Assert.Equal(layout.WaitTop, layout.FriendLabelTop + LobbyPanelLayout.LabelHeight + LobbyPanelLayout.LabelGap);
+        Assert.Equal(layout.LabelTop, layout.LabelTopFor(host: true));
+        Assert.Equal(layout.FriendLabelTop, layout.LabelTopFor(host: false));
         Assert.True(layout.StartTop < layout.Height - LobbyPanelLayout.StartFoot);
-        Assert.True(layout.WaitTop >= layout.BoxTop + LobbyPanelLayout.BoxHeight);
         Assert.Equal(layout.Height - LobbyPanelLayout.StartFoot, layout.WaitTop + layout.WaitHeight);
+    }
+
+    [Theory]
+    [InlineData(1440f, 82, 89)]
+    [InlineData(1728f, 123, 130)]
+    [InlineData(1920f, 152, 159)]
+    [InlineData(2520f, 222, 229)]
+    public void You_and_the_round_trip_fit_their_card_at_every_shape(float canvas, int you, int ms)
+    {
+        LobbyCardLayout card = LobbyCardLayout.For(LobbyLayout.For(LobbyState.LobbySize, canvas));
+
+        // "You" from past the tag to 8 from the right: the longest word (Japanese, 78 at 26) fits the narrowest card whole.
+        Assert.Equal(you, card.YouWidth);
+        Assert.True(LobbyCardLayout.YouLeft >= LobbyCardLayout.TagLeft + LobbyCardLayout.TagWidth);
+        Assert.Equal(card.Width - LobbyCardLayout.YouRight, LobbyCardLayout.YouLeft + card.YouWidth);
+
+        // The round trip's room: the tray less its pads, the bars and their gap; the bars and the number never reach past the tray ("250 ms" is about 92 at 26, so it shrinks a little at 4:3).
+        Assert.Equal(ms, card.SignalTextRoom);
+        Assert.True(LobbyCardLayout.SignalBarsWidth + LobbyCardLayout.SignalGap + card.SignalTextRoom + (2 * LobbyCardLayout.SignalPad) <= card.TrayWidth);
     }
 
     [Fact]

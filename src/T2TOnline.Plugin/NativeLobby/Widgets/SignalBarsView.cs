@@ -42,8 +42,25 @@ internal sealed class SignalBarsView
     /// <summary>The bars' own width.</summary>
     public const float Width = (SignalBars.Most * BarWidth) + ((SignalBars.Most - 1) * BarGap);
 
-    /// <summary>The round trip's text width as it reads now (at a redraw, never per frame).</summary>
-    public float MsWidth => _ms.gameObject.activeSelf ? _ms.preferredWidth : 0;
+    /// <summary>The round trip's text width as it's laid out now (at a redraw, never per frame): its rect's, once <see cref="FitMs"/> has set it.</summary>
+    public float MsWidth => _ms.gameObject.activeSelf ? _ms.rectTransform.sizeDelta.x : 0;
+
+    /// <summary>The round trip's label for a card: its rect its text's width at its largest size, at most <paramref name="room"/>, the text auto-sizing down to fit (D152: never past the tray).</summary>
+    public void FitMs(float room)
+    {
+        if (!_ms.enableAutoSizing)
+        {
+            _ms.enableAutoSizing = true;
+            _ms.fontSizeMax = LobbyCardLayout.SignalTextSize;
+            _ms.fontSizeMin = LobbyCardLayout.SignalTextMinSize;
+        }
+
+        float wide = Mathf.Min(_ms.preferredWidth, room > 0 ? room : 0);
+        _ms.rectTransform.sizeDelta = new Vector2(wide, _ms.rectTransform.sizeDelta.y);
+    }
+
+    /// <summary>The round trip's label (the tour checks it sits inside the tray).</summary>
+    public RectTransform MsRect => _ms.rectTransform;
 
     /// <summary>Its root: place it (a box of <see cref="Width"/> by 26).</summary>
     public RectTransform Root => _root;

@@ -791,7 +791,8 @@ public static partial class LobbyRules
     {
         LobbySeat? seat = focus.Kind == LobbyFocusKind.Seat && (uint)focus.Index < (uint)state.Seats.Count ? state.Seats[focus.Index] : null;
         bool roomToInvite = HasRoomToInvite(state);
-        if (seat is { Stage: SeatStage.Open or SeatStage.Invited } || focus.Kind == LobbyFocusKind.InvitePlace)
+        bool confirmInvites = seat is { Stage: SeatStage.Open or SeatStage.Invited } || focus.Kind == LobbyFocusKind.InvitePlace;
+        if (confirmInvites)
         {
             prompts.Add(new LobbyPrompt(LobbyButton.Confirm, LobbyWords.Invite.Key, LobbyAction.OpenInvitePanel));
         }
@@ -817,7 +818,8 @@ public static partial class LobbyRules
             prompts.Add(new LobbyPrompt(LobbyButton.Special, LobbyTerms.NewRun, LobbyAction.NewRun));
         }
 
-        if (roomToInvite)
+        // Y is the list's shortcut from anywhere else: where A already says Invite, the bar shows the one entry (the game's bars: one action, one glyph).
+        if (roomToInvite && !confirmInvites)
         {
             prompts.Add(new LobbyPrompt(LobbyButton.Special2, LobbyWords.Invite.Key, LobbyAction.OpenInvitePanel));
         }

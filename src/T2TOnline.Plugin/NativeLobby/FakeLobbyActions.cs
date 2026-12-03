@@ -121,13 +121,31 @@ internal sealed class FakeLobbyActions : ILobbyActions
         return true;
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// The three slots: a run of the game's first squad (so the panel's run shows a real team's logo; "Kraken" when the game's list isn't there), an empty slot, and a
+    /// run of a squad no game has (the panel's default team mark).
+    /// </summary>
     public IReadOnlyList<LobbySaveRow> Slots() => new[]
     {
-        new LobbySaveRow(1, true, "Kraken", 2, 5, DateTimeOffset.UtcNow.AddHours(-3).ToUnixTimeSeconds()),
+        new LobbySaveRow(1, true, FirstSquadId() ?? "Kraken", 2, 5, DateTimeOffset.UtcNow.AddHours(-3).ToUnixTimeSeconds()),
         new LobbySaveRow(2, false, string.Empty, 0, 0, 0),
         new LobbySaveRow(3, true, "Golfers", 1, 2, DateTimeOffset.UtcNow.AddDays(-2).ToUnixTimeSeconds()),
     };
+
+    /// <summary>The id of the game's first campaign squad, or null when the list isn't loaded. Never throws.</summary>
+    private static string? FirstSquadId()
+    {
+        try
+        {
+            Il2CppSystem.Collections.Generic.List<Il2CppState.RunSquadScriptableObject>? squads = Campaign.CampaignGame.State()?.squads;
+            return squads != null && squads.Count > 0 && squads[0] != null && !string.IsNullOrEmpty(squads[0].id) ? squads[0].id : null;
+        }
+        catch (Exception ex)
+        {
+            ModLog.Trace($"Lobby (fake): the game's squads couldn't be read ({ModLog.SafeErrorText(ex)}).");
+            return null;
+        }
+    }
 
     /// <inheritdoc/>
     public void Start(bool newRun, bool anyway)

@@ -267,11 +267,14 @@ public class LobbyRulesTests
     [Fact]
     public void A_host_on_the_invite_place_or_an_empty_seat_invites()
     {
+        // A's Invite alone: Y's would name the same action beside it (the game's bars: one action, one glyph). Y stays everywhere else.
         LobbyState state = Host();
         (B, string, LobbyAction) start = (B.Start, LobbyTerms.NewRun, LobbyAction.Start);
-        (B, string, LobbyAction)[] invites = { (B.Confirm, LobbyWords.Invite.Key, LobbyAction.OpenInvitePanel), InviteAnywhere, ModeLeft, ModeRight, start, Settings, CloseIt };
+        (B, string, LobbyAction)[] invites = { (B.Confirm, LobbyWords.Invite.Key, LobbyAction.OpenInvitePanel), ModeLeft, ModeRight, start, Settings, CloseIt };
         Assert.Equal(invites, Bar(S.Lobby, new LobbyFocus(K.InvitePlace), Of(state)));
         Assert.Equal(invites, Bar(S.Lobby, new LobbyFocus(K.Seat, 1), Of(Host(capacity: 10)))); // a grid's empty seat
+        Assert.Contains(InviteAnywhere, Bar(S.Lobby, new LobbyFocus(K.Seat, 0), Of(state)));
+        Assert.Contains(InviteAnywhere, Bar(S.Lobby, new LobbyFocus(K.ModeRow), Of(state)));
     }
 
     [Fact]

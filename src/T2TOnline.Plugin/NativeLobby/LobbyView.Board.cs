@@ -6,6 +6,7 @@ using Il2CppBishopGames.Catalogs;
 using Il2CppBishopGames.UI;
 using Il2CppTape2Tape.Customization.UI;
 using Il2CppTMPro;
+using T2TOnline.Core.Diagnostics;
 using T2TOnline.Core.Lobby;
 using T2TOnline.Plugin.NativeLobby.Widgets;
 using UnityEngine;
@@ -16,9 +17,9 @@ namespace T2TOnline.Plugin.NativeLobby;
 /// <summary>
 /// The lobby's frame and its game panel (D152, layout A). The board is laid on the Glossary's content in canvas units (it comes in with the
 /// frame's own animation): the game panel at the left in the Glossary's own well, one bolt of the controller screen's lightning in the lane, the cards to the right. The
-/// panel reads as two clusters: Game Mode and Co-op Save at the top, each the game's label over its selector; at the foot the label START, the box that says what Start will do
-/// and the controller screen's own Start frame with its own blue arrow button (grey while Start isn't allowed). A friend's panel shows the same rows locked and, in Start's
-/// place, the lock and "Waiting for the host". The title plate is fixed at the Settings menu's 784 x 125; the band carries the game's players' count and, beside the
+/// panel reads top to bottom: Game Mode and Co-op Save, each the game's label over its selector; the run shown big (the team's logo, its name, act and floor, when it was
+/// saved; or what a new run or Quick Game is); at the foot the label START over the controller screen's own Start frame with its own blue arrow button (grey while Start
+/// isn't allowed). A friend's panel shows the same rows locked, the same run, and in Start's place the lock and "Waiting for the host". The title plate is fixed at the Settings menu's 784 x 125; the band carries the game's players' count and, beside the
 /// game's ready icon, the ready count.
 /// </summary>
 internal sealed partial class LobbyView
@@ -70,9 +71,15 @@ internal sealed partial class LobbyView
     private Image _modeLock = null!;
     private Image _saveLock = null!;
     private TextMeshProUGUI _startLabel = null!;
-    private RectTransform _box = null!;
-    private TextMeshProUGUI _boxTitle = null!;
-    private TextMeshProUGUI _boxDetail = null!;
+    private RectTransform _run = null!;
+    private Image _runLogo = null!;
+    private TextMeshProUGUI _runTitle = null!;
+    private TextMeshProUGUI _runLine = null!;
+    private TextMeshProUGUI _runSaved = null!;
+    private TextMeshProUGUI _runAbout = null!;
+    private LobbyRunBlockLayout? _runPlaced;
+    private string _runShown = string.Empty;
+    private string _runSaid = string.Empty;
     private RectTransform _startFrame = null!;
     private GameObject _startOn = null!;
     private GameObject _startOff = null!;
@@ -168,14 +175,18 @@ internal sealed partial class LobbyView
         _saveLock = Lock(_save.List.transform);
 
         _startLabel = LobbyUi.Label(LobbyFont.Section, _panel, "StartLabel", 26, minSize: 20, align: TextAlignmentOptions.BottomLeft);
-        _box = LobbyUi.New(_panel, "Box");
-        Image boxWell = LobbyUi.Picture(_box, "Well", NativeArt.Get(NativeArt.Panel), Box, sliced: true);
-        LobbyUi.Fill(boxWell.rectTransform);
-        _boxTitle = LobbyUi.Label(LobbyFont.Body, _box, "Title", 28, minSize: 20, align: TextAlignmentOptions.MidlineLeft, color: LobbyUi.BodyText);
-        LobbyUi.TopBand(_boxTitle.rectTransform, 8, 36, 16);
-        _boxDetail = LobbyUi.Label(LobbyFont.Body, _box, "Detail", 22, minSize: 17, align: TextAlignmentOptions.TopLeft, color: Detail);
-        LobbyUi.TopBand(_boxDetail.rectTransform, 44, 48, 16);
-        _boxDetail.textWrappingMode = TextWrappingModes.Normal;
+
+        // The run, shown big between the selectors and START: the team's logo, then each line a label of its own (a line only gets smaller to fit, never cut).
+        _run = LobbyUi.New(_panel, "Run");
+        LobbyUi.Fill(_run);
+        _runLogo = LobbyUi.Picture(_run, "Logo", null, LobbyUi.White);
+        _runLogo.preserveAspect = true;
+        LobbyUi.Show(_runLogo, false);
+        _runTitle = LobbyUi.Label(LobbyFont.Button, _run, "Title", LobbyRunBlockLayout.TitleSize, minSize: LobbyRunBlockLayout.TitleMinSize, align: TextAlignmentOptions.Center);
+        _runLine = LobbyUi.Label(LobbyFont.Body, _run, "Line", LobbyRunBlockLayout.LineSize, minSize: LobbyRunBlockLayout.LineMinSize, align: TextAlignmentOptions.Center, color: LobbyUi.BodyText);
+        _runSaved = LobbyUi.Label(LobbyFont.Body, _run, "Saved", LobbyRunBlockLayout.SavedSize, minSize: LobbyRunBlockLayout.SavedMinSize, align: TextAlignmentOptions.Center, color: Detail);
+        _runAbout = LobbyUi.Label(LobbyFont.Body, _run, "About", LobbyRunBlockLayout.AboutSize, minSize: LobbyRunBlockLayout.AboutMinSize, align: TextAlignmentOptions.Center, color: LobbyUi.BodyText);
+        _runAbout.textWrappingMode = TextWrappingModes.Normal; // two lines in the narrowest panel for the longest languages (the words check)
 
         // The controller screen's own Start: its steel frame with the sticks and the puck, and its own blue arrow button (grey while not allowed), each with its label and glyph.
         _startFrame = LobbyUi.RectOf(LobbyUi.Part(LobbyUi.Controllers, "ScaledContainer/Content/BottomInputsPlayNow/StartContainer", _panel, ButtonKeep, "StartContainer"));
@@ -364,8 +375,7 @@ internal sealed partial class LobbyView
 
         LobbyUi.TopBand(_mode.Root, LobbyPanelLayout.FirstRowTop, LobbyPanelLayout.RowHeight, LobbyPanelLayout.Side);
         LobbyUi.TopBand(_save.Root, LobbyPanelLayout.SecondRowTop, LobbyPanelLayout.RowHeight, LobbyPanelLayout.Side);
-        LobbyUi.TopBand(_startLabel.rectTransform, _panelLayout.LabelTop, LobbyPanelLayout.LabelHeight, LobbyPanelLayout.Side);
-        LobbyUi.TopBand(_box, _panelLayout.BoxTop, LobbyPanelLayout.BoxHeight, LobbyPanelLayout.Side);
+        _runPlaced = null; // the run's block and START are placed for this panel at the next draw (they follow the role and what the block shows)
         LobbyUi.At(_startFrame, 0.5f, 0, 0, LobbyPanelLayout.StartFoot, LobbyPanelLayout.StartFrameWidth, LobbyPanelLayout.StartFrameHeight, 0.5f, 0);
         _startFrame.localScale = new Vector3(_panelLayout.StartScale, _panelLayout.StartScale, 1);
         LobbyUi.TopBand(_wait, _panelLayout.WaitTop, _panelLayout.WaitHeight, LobbyPanelLayout.Side);
@@ -406,9 +416,7 @@ internal sealed partial class LobbyView
         }
 
         LobbyUi.Say(_startLabel, LobbyTerms.Start);
-        (string title, string detail) = SaveBox(_state.Mode, _state.Save);
-        LobbyUi.Set(_boxTitle, title);
-        LobbyUi.Set(_boxDetail, detail);
+        DrawRun(host);
         LobbyUi.Show(_startFrame, host);
         _start.IsNavigable = host;
         LobbyUi.Show(_wait, !host);
@@ -443,30 +451,92 @@ internal sealed partial class LobbyView
     }
 
     /// <summary>
-    /// What Start will do, in two lines, as the squad screen pairs a choice with its text: a run's squad over its act, floor and when it was saved; New Run over its slot;
-    /// Quick Game alone. Each PC says it in its own language and time.
+    /// The run, shown big (D152): a run's team logo, its name, its act and floor, when it was saved; a new run's default team mark, New Run and what it
+    /// starts; Quick Game's name and what it is. The same on a friend's panel, from the board's save row. Each PC says it in its own language and time; the logo is
+    /// looked up and the log told only when what the block shows changes, never per redraw.
     /// </summary>
-    private static (string Title, string Detail) SaveBox(LobbyMode mode, in LobbySaveRow save)
+    private void DrawRun(bool host)
     {
-        if (mode == LobbyMode.QuickGame)
+        LobbySaveRow save = _state.Save;
+        LobbyRunKind kind = LobbyRunBlockLayout.KindOf(_state.Mode, save);
+        LobbyRunBlockLayout run = LobbyRunBlockLayout.For(_panelLayout, kind, host);
+        if (_runPlaced != run)
         {
-            return (LobbyLocalization.Say(LobbyTerms.QuickGame), string.Empty);
+            _runPlaced = run;
+            LobbyUi.TopBand(_startLabel.rectTransform, _panelLayout.LabelTopFor(host), LobbyPanelLayout.LabelHeight, LobbyPanelLayout.Side);
+            LobbyUi.At(_runLogo.rectTransform, 0.5f, 1, 0, -run.LogoTop, run.LogoSize, run.LogoSize, 0.5f, 1);
+            LobbyUi.TopBand(_runTitle.rectTransform, run.TitleTop, LobbyRunBlockLayout.TitleHeight, LobbyPanelLayout.Side);
+            LobbyUi.TopBand(_runLine.rectTransform, run.SecondTop, run.SecondHeight, LobbyPanelLayout.Side);
+            LobbyUi.TopBand(_runAbout.rectTransform, run.SecondTop, run.SecondHeight, LobbyPanelLayout.Side);
+            LobbyUi.TopBand(_runSaved.rectTransform, run.ThirdTop, LobbyRunBlockLayout.SavedHeight, LobbyPanelLayout.Side);
         }
 
-        if (!save.HasRun)
+        string shown = string.Create(CultureInfo.InvariantCulture, $"{kind}|{save.SquadId}|{save.Act}|{save.Floor}|{run.LogoSize > 0}");
+        if (!string.Equals(shown, _runShown, StringComparison.Ordinal))
         {
-            return (LobbyLocalization.Say(LobbyTerms.NewRun), save.Slot > 0 ? LobbyLocalization.Say(new LobbyLine(LobbyWords.Slot, LobbyWords.Number(save.Slot))) : string.Empty);
+            _runShown = shown;
+            string how = string.Empty;
+            Sprite? logo = kind == LobbyRunKind.QuickGame ? null : RunLogos.For(kind == LobbyRunKind.Run ? save.SquadId : null, out how);
+            _runLogo.sprite = logo;
+            LobbyUi.Show(_runLogo, logo != null && run.LogoSize > 0);
+            SayRun(kind, save, run.LogoSize > 0 || kind == LobbyRunKind.QuickGame ? how : $"no logo (no room for one here; it would be {how})");
         }
 
-        string detail = LobbyLocalization.Say(LobbyLine.Game(LobbyTerms.ActN, LobbyWords.Number(save.Act))) + LobbyWords.Separator + LobbyLocalization.Say(new LobbyLine(LobbyWords.FloorN, LobbyWords.Number(save.Floor)));
-        if (save.SavedAtUnixSeconds > 0)
+        bool isRun = kind == LobbyRunKind.Run;
+        LobbyUi.Set(_runTitle, kind switch
         {
-            string when = DateTimeOffset.FromUnixTimeSeconds(save.SavedAtUnixSeconds).ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-            detail += "\n" + LobbyLocalization.Say(new LobbyLine(LobbyWords.SavedAt, when));
+            LobbyRunKind.Run => BrowserScreen.SquadName(save.SquadId),
+            LobbyRunKind.NewRun => LobbyLocalization.Say(LobbyTerms.NewRun),
+            _ => LobbyLocalization.Say(LobbyTerms.QuickGame),
+        });
+        LobbyUi.Show(_runLine, isRun);
+        LobbyUi.Show(_runSaved, isRun && save.SavedAtUnixSeconds > 0);
+        LobbyUi.Show(_runAbout, !isRun);
+        if (isRun)
+        {
+            LobbyUi.Set(_runLine, LobbyLocalization.Say(LobbyLine.Game(LobbyTerms.ActN, LobbyWords.Number(save.Act))) + LobbyWords.Separator + LobbyLocalization.Say(new LobbyLine(LobbyWords.FloorN, LobbyWords.Number(save.Floor))));
+            if (save.SavedAtUnixSeconds > 0)
+            {
+                string when = DateTimeOffset.FromUnixTimeSeconds(save.SavedAtUnixSeconds).ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                LobbyUi.Say(_runSaved, new LobbyLine(LobbyWords.SavedAt, when));
+            }
         }
-
-        return (BrowserScreen.SquadName(save.SquadId), detail);
+        else
+        {
+            LobbyUi.Say(_runAbout, new LobbyLine(kind == LobbyRunKind.NewRun ? LobbyWords.RunNewAbout : LobbyWords.QuickGameAbout));
+        }
     }
+
+    /// <summary>What the block shows, once for each change (the squad's id as a key, never a name typed by a player).</summary>
+    private void SayRun(LobbyRunKind kind, in LobbySaveRow save, string logo)
+    {
+        string line = kind switch
+        {
+            LobbyRunKind.Run => string.Create(CultureInfo.InvariantCulture, $"Lobby: the game panel shows a run of squad {HostText.KeyForLog(save.SquadId)}, act {save.Act}, floor {save.Floor}, with {logo}."),
+            LobbyRunKind.NewRun => $"Lobby: the game panel shows a new run, with {logo}.",
+            _ => "Lobby: the game panel shows Quick Game.",
+        };
+        if (!string.Equals(line, _runSaid, StringComparison.Ordinal))
+        {
+            _runSaid = line;
+            Diagnostics.ModLog.Info(line);
+        }
+    }
+
+    /// <summary>The tour: the run block's lines (each must be whole) and its logo.</summary>
+    public IEnumerable<TMP_Text> RunWordsForCheck
+    {
+        get
+        {
+            yield return _runTitle;
+            yield return _runLine;
+            yield return _runSaved;
+            yield return _runAbout;
+        }
+    }
+
+    /// <summary>The tour: the run block's logo (shown only with a sprite).</summary>
+    public Image RunLogoForCheck => _runLogo;
 
     /// <summary>The band: the players' count, then (with a friend) a divider, the game's ready icon and the ready count; the status line centred clear of them; the tag at the right.</summary>
     private void DrawBand()
@@ -491,7 +561,11 @@ internal sealed partial class LobbyView
         _readyIcon.rectTransform.anchoredPosition = new Vector2(x, 0);
         x += tick != null ? 42 : 0;
         _readyCount.rectTransform.anchoredPosition = new Vector2(x, 0);
-        float groupRight = showReady ? x + Mathf.Min(_readyCount.preferredWidth, 120) : BandLeft + countWidth;
+
+        // Its rect is its text's width, as the count's is: the status line starts past it and never shares its room.
+        float readyWidth = showReady ? Mathf.Min(_readyCount.preferredWidth, 120) : 0;
+        _readyCount.rectTransform.sizeDelta = new Vector2(readyWidth, _readyCount.rectTransform.sizeDelta.y);
+        float groupRight = showReady ? x + readyWidth : BandLeft + countWidth;
         float side = Math.Max(BandSide, groupRight + 24);
         LobbyUi.Fill(_band.rectTransform, side, 0, side, 0);
         LobbyUi.Show(_tag, _state.Experimental);

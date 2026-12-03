@@ -22,6 +22,30 @@ public sealed record LobbyCardLayout
     /// <summary>The dark line under the colour band.</summary>
     public const int HeaderLine = 3;
 
+    /// <summary>"You" on one's own card: its left, 4 past the number tag.</summary>
+    public const int YouLeft = TagLeft + TagWidth + 4;
+
+    /// <summary>"You"'s margin from the card's right (the colour band ends 3 in).</summary>
+    public const int YouRight = 8;
+
+    /// <summary>"You"'s text size: the longest word (Japanese, 78 wide) fits the narrowest card's 82 at it.</summary>
+    public const int YouSize = 26;
+
+    /// <summary>The signal bars' own width (three of 9, two gaps of 4).</summary>
+    public const int SignalBarsWidth = 35;
+
+    /// <summary>The gap between the signal bars and the round trip.</summary>
+    public const int SignalGap = 8;
+
+    /// <summary>The link's line's margin from the tray's sides.</summary>
+    public const int SignalPad = 4;
+
+    /// <summary>The round trip's largest text size.</summary>
+    public const int SignalTextSize = 26;
+
+    /// <summary>The round trip's smallest text size: "9999 ms" fits the narrowest card's room at it.</summary>
+    public const int SignalTextMinSize = 18;
+
     /// <summary>The device icon's widest (the game's pad and keyboard icons are 128 x 108).</summary>
     public const int MaxDeviceWidth = 132;
 
@@ -142,6 +166,12 @@ public sealed record LobbyCardLayout
     /// <summary>The ready banner's width (<see cref="BannerInset"/> from each side).</summary>
     public int BannerWidth => Width - (2 * BannerInset);
 
+    /// <summary>"You"'s width: from <see cref="YouLeft"/> to <see cref="YouRight"/> from the card's right.</summary>
+    public int YouWidth => Math.Max(Width - YouLeft - YouRight, 0);
+
+    /// <summary>The room the round trip's text has beside the bars, inside the tray: its rect is never wider, so it never reaches past the card.</summary>
+    public int SignalTextRoom => Math.Max(TrayWidth - (2 * SignalPad) - SignalBarsWidth - SignalGap, 0);
+
     /// <summary>The inside of a card of <paramref name="layout"/>.</summary>
     public static LobbyCardLayout For(LobbyLayout layout)
     {
@@ -244,9 +274,10 @@ public sealed record LobbyCardLayout
 }
 
 /// <summary>
-/// The game panel's inside (the host's column, layout A): its rows as label over selector at the top, and at its foot the label
-/// START, the box that says what Start will do and the controller screen's own Start frame, scaled to the panel. Panel units, its
-/// top-left corner the origin, y down; the panel runs from <see cref="LobbyLayout.Top"/> to <see cref="LobbyLayout.Bottom"/>.
+/// The game panel's inside (the host's column, layout A): its rows as label over selector at the top, the run shown big in the
+/// middle (<see cref="LobbyRunBlockLayout"/>), and at its foot the label START over the controller screen's own Start frame, scaled
+/// to the panel (a friend: over "Waiting for the host"). Panel units, its top-left corner the origin, y down; the panel runs from
+/// <see cref="LobbyLayout.Top"/> to <see cref="LobbyLayout.Bottom"/>.
 /// </summary>
 public sealed record LobbyPanelLayout
 {
@@ -271,11 +302,11 @@ public sealed record LobbyPanelLayout
     /// <summary>The first row's top.</summary>
     public const int FirstRowTop = 30;
 
-    /// <summary>The box saying what Start will do.</summary>
-    public const int BoxHeight = 96;
-
-    /// <summary>The label START above the box.</summary>
+    /// <summary>The label START over the Start frame (or a friend's wait).</summary>
     public const int LabelHeight = 36;
+
+    /// <summary>The label's foot above what it names.</summary>
+    public const int LabelGap = 10;
 
     // The frame's own Start button (StartButton: 400 x 55 at (-6, 35) from the frame's centre): its top above the frame's foot, in frame units.
     private const float ButtonTopInFrame = 56 + 35 + 27.5f;
@@ -290,7 +321,7 @@ public sealed record LobbyPanelLayout
     /// <summary>The panel's height.</summary>
     public int Height { get; private init; }
 
-    /// <summary>The inside's width: a row's, the box's.</summary>
+    /// <summary>The inside's width: a row's, the run's lines'.</summary>
     public int InnerWidth => Width - (2 * Side);
 
     /// <summary>The Start frame's scale: the panel's width less 28, over the frame's own.</summary>
@@ -299,13 +330,13 @@ public sealed record LobbyPanelLayout
     /// <summary>The second row's top (Co-op Save, in the campaign).</summary>
     public const int SecondRowTop = FirstRowTop + RowPitch;
 
-    /// <summary>The box's top.</summary>
-    public int BoxTop { get; private init; }
-
-    /// <summary>The label's top.</summary>
+    /// <summary>The label START's top on the host's panel: over the Start frame's button.</summary>
     public int LabelTop { get; private init; }
 
-    /// <summary>The top of the Start button the frame carries (the highest thing of the foot below the box).</summary>
+    /// <summary>The label START's top on a friend's panel: over the wait.</summary>
+    public int FriendLabelTop { get; private init; }
+
+    /// <summary>The top of the Start button the frame carries (the highest thing of the foot).</summary>
     public int StartTop { get; private init; }
 
     /// <summary>A friend's box in Start's place ("Waiting for the host" with the lock): its top.</summary>
@@ -314,6 +345,9 @@ public sealed record LobbyPanelLayout
     /// <summary>A friend's box's height.</summary>
     public int WaitHeight { get; private init; }
 
+    /// <summary>The label START's top for the host's panel or a friend's.</summary>
+    public int LabelTopFor(bool host) => host ? LabelTop : FriendLabelTop;
+
     /// <summary>The panel for a panel <paramref name="width"/> wide (<see cref="LobbyLayout.PanelWidth"/>).</summary>
     public static LobbyPanelLayout For(int width)
     {
@@ -321,17 +355,18 @@ public sealed record LobbyPanelLayout
         int height = LobbyLayout.Bottom - LobbyLayout.Top;
         float scale = Math.Max(panel - 28, 1) / (float)StartFrameWidth;
         int startTop = height - StartFoot - (int)Math.Ceiling(ButtonTopInFrame * scale);
-        int boxTop = startTop - 18 - BoxHeight;
+        const int waitHeight = 64;
+        int waitTop = height - StartFoot - waitHeight;
         return new LobbyPanelLayout
         {
             Width = panel,
             Height = height,
             StartScale = scale,
             StartTop = startTop,
-            BoxTop = boxTop,
-            LabelTop = boxTop - 6 - LabelHeight,
-            WaitTop = height - StartFoot - 64,
-            WaitHeight = 64,
+            LabelTop = startTop - LabelGap - LabelHeight,
+            FriendLabelTop = waitTop - LabelGap - LabelHeight,
+            WaitTop = waitTop,
+            WaitHeight = waitHeight,
         };
     }
 }

@@ -86,11 +86,16 @@ public enum LobbyPopStep
     Keys,
 }
 
+/// <summary>When a change of the row moves (<see cref="LobbyRow.Motion"/>), on the screen's clock.</summary>
+/// <param name="SlideAt">When every card that moves sets off, together.</param>
+/// <param name="ShowAt">When a card that arrived shows and pops: once the row has made room for it.</param>
+public readonly record struct LobbyRowMotion(double SlideAt, double ShowAt);
+
 /// <summary>
 /// The lobby's row of cards (D152, layout A): what each card says, how it moves as places come and go, and the log's lines for it.
 /// The motion is the game's own: an arrival pops with the controller screen's keys (scale 1, 1.17 at 0.033 s, 1.05 at 0.083 s,
-/// 1 at 0.2 s) while the others slide to the re-centred row in 0.1 s, OutQuad (its <c>MoveToSide</c>); a leave fades and closes
-/// with the same slide.
+/// 1 at 0.2 s) once the others have slid to the re-centred row in 0.1 s, OutQuad (its <c>MoveToSide</c>); a leave fades, then the
+/// row closes with the same slide. So no card is ever drawn over another: only the pop's own overhang reaches past a card.
 /// </summary>
 public static class LobbyRow
 {
@@ -102,6 +107,9 @@ public static class LobbyRow
 
     /// <summary>A leaving card's fade.</summary>
     public const double FadeSeconds = 0.1;
+
+    /// <summary>The longest a change of the row moves: a leave's fade, then the slide, then an arrival's pop.</summary>
+    public const double LongestMotionSeconds = FadeSeconds + SlideSeconds + PopSeconds;
 
     /// <summary>
     /// The frames an arrival's pop waits for the game's animator to come up before it takes the game's keys instead: a card is made or
@@ -154,6 +162,41 @@ public static class LobbyRow
         : animatorUp ? LobbyPopStep.Native
         : framesWaited is >= 0 and < PopWaitFrames ? LobbyPopStep.Wait
         : LobbyPopStep.Keys;
+
+    /// <summary>
+    /// When a change of the row drawn at <paramref name="now"/> moves: the cards that move set off together once every leaving card's fade
+    /// is over (<paramref name="fadesEnd"/>, the latest; any value at or before now for none), so none slides over a card still fading; a
+    /// card that arrived shows once the slides are over (<paramref name="slides"/>), or when the fades are, so it never shows where a
+    /// neighbour still is. A change with nothing leaving and nothing sliding shows its arrival at once.
+    /// </summary>
+    public static LobbyRowMotion Motion(double now, double fadesEnd, bool slides)
+    {
+        double slideAt = double.IsFinite(fadesEnd) ? Math.Max(now, fadesEnd) : now;
+        return new LobbyRowMotion(slideAt, slides ? slideAt + SlideSeconds : slideAt);
+    }
+
+    /// <summary>
+    /// True when an arrival's sound plays at the change itself (<paramref name="now"/>): its card shows at once (nothing to fade, nothing to slide). Otherwise
+    /// the one sound plays as the card shows and its pop begins, so the two come together; a card that goes, or a lobby that closes, before it shows plays none.
+    /// </summary>
+    public static bool SoundsAtChange(in LobbyRowMotion motion, double now) => !(motion.ShowAt > now);
+
+    /// <summary>The most any two of <paramref name="cards"/> (each its left and width on the canvas) share across: 0 when none overlaps.</summary>
+    public static float MostOverlap(IReadOnlyList<(float Left, float Width)> cards)
+    {
+        ArgumentNullException.ThrowIfNull(cards);
+        float most = 0;
+        for (int a = 0; a < cards.Count; a++)
+        {
+            for (int b = a + 1; b < cards.Count; b++)
+            {
+                float shared = Math.Min(cards[a].Left + cards[a].Width, cards[b].Left + cards[b].Width) - Math.Max(cards[a].Left, cards[b].Left);
+                most = Math.Max(most, shared);
+            }
+        }
+
+        return most;
+    }
 
     /// <summary>A leaving card's opacity <paramref name="elapsed"/> seconds into its fade.</summary>
     public static float Fade(double elapsed) => !double.IsFinite(elapsed) || elapsed >= FadeSeconds ? 0f : 1f - (float)(Math.Max(elapsed, 0) / FadeSeconds);

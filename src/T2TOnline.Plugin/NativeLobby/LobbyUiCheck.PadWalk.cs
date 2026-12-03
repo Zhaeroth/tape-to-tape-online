@@ -450,17 +450,18 @@ internal static partial class LobbyUiCheck
             yield return wait;
         }
 
+        // Y is the list's shortcut from anywhere A doesn't already open it (on the Invite place the bar shows A's Invite alone): from the host's own card.
+        foreach (Wait wait in MoveTo(Seat(0)))
+        {
+            yield return wait;
+        }
+
         foreach (Wait wait in Press("Y", PadButtons.Y, () => lobby.PanelOpen && CursorInShell(), "the friends list by its shortcut"))
         {
             yield return wait;
         }
 
-        foreach (Wait wait in Press("B on the list", PadButtons.B, () => !lobby.PanelOpen && FocusIs(Invite()) && CursorInShell(), "back on the Invite place"))
-        {
-            yield return wait;
-        }
-
-        foreach (Wait wait in MoveTo(Seat(0)))
+        foreach (Wait wait in Press("B on the list", PadButtons.B, () => !lobby.PanelOpen && FocusIs(Seat(0)) && CursorInShell(), "back on the host's own card"))
         {
             yield return wait;
         }

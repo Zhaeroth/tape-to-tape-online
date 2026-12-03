@@ -119,8 +119,18 @@ public class UiCheckRulesTests
     public void A_navigable_with_no_neighbour_is_a_hole_with_one_it_isnt()
     {
         var alone = new UiElement { Path = "b", Parent = 0, Rect = new UiRect(0, 0, 10, 10), Navigable = true };
-        Assert.Equal(UiCheckIssue.NavHole, Assert.Single(Hits(Root(), alone)).Flag);
-        Assert.Empty(Hits(Root(), alone with { Neighbors = 1 }));
+        var other = new UiElement { Path = "c", Parent = 0, Rect = new UiRect(0, 20, 10, 10), Navigable = true, Neighbors = 1 };
+        Assert.Equal(UiCheckIssue.NavHole, Assert.Single(Hits(Root(), alone, other)).Flag);
+        Assert.Empty(Hits(Root(), alone with { Neighbors = 1 }, other));
+    }
+
+    [Fact]
+    public void A_screens_only_navigable_has_no_neighbour_to_have()
+    {
+        // A list of one row (the invite list's Back with nobody to invite): up and down stay on it, as the game's own lists do.
+        var lone = new UiElement { Path = "back", Parent = 0, Rect = new UiRect(0, 0, 10, 10), Navigable = true };
+        Assert.Empty(Hits(Root(), lone));
+        Assert.Contains(UiCheckIssue.NavHole, Kinds(Root(), lone, lone with { Path = "other" }));
     }
 
     [Fact]

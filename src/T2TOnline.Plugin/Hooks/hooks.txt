@@ -3761,3 +3761,15 @@ UnityEngine.CanvasGroup::blocksRaycasts
 TMPro.TMP_Text::fontSharedMaterial
 TMPro.TMP_Text::preferredHeight
 UnityEngine.Color::black
+# The lobby's game panel: the run shown big (NativeLobby/RunLogos.cs, LobbyView.Board.cs; D152). No patch: read only, when what the panel
+# shows changes. A squad's team logo as the game's team screen draws it (LineupMenu.LoadCurrentTeam reads TeamData.logo), the game's
+# default team logo for anything else (what TeamAssetsRepositoryScriptableObject.GetLogo returns on a miss), from the game's injector.
+State.CampaignState::squads  # read only
+State.RunSquadScriptableObject::id  # read only
+State.RunSquadScriptableObject::startingTeam  # read only
+Data.TeamData::logo  # read only
+Tape2Tape.Customization.TeamAssetsRepositoryScriptableObject::defaultLogo  # read only
+Injection.ProjectContext::Instance  # read only
+Injection.ProjectContext::Injector  # folded (x652): called only
+Injection.Injector::Get  # called only
+UnityEngine.UI.Image::sprite

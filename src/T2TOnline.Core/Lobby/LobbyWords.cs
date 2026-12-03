@@ -628,6 +628,14 @@ public static class LobbyWords
     /// <summary>The save row's time, in this PC's own time (<c>yyyy-MM-dd HH:mm</c> everywhere).</summary>
     public static readonly LobbyWord SavedAt = W("t2t/saved_at", WordFit.Seat, "Saved {0}", "Sauvegarde : {0}", "Guardado: {0}", "Gespeichert: {0}", "Salvato: {0}", "Salvo: {0}", "Tallennettu: {0}", "Сохранено: {0}", "Sparad: {0}", "保存于 {0}", "Uloženo: {0}", "Збережено: {0}", "Zapisano: {0}", "Salvat: {0}", "保存: {0}");
 
+    // The game panel's run, shown big (D152): what an empty slot's Start begins, and what Quick Game is.
+
+    /// <summary>The game panel on an empty slot: what a new run is. The game's own words (its glossary's Campaign entry, second half), where it has them.</summary>
+    public static readonly LobbyWord RunNewAbout = W("t2t/run_new_about", WordFit.Sentence, "Pick a squad and try to clear all three acts.", "Choisissez une escouade et tentez de terminer les trois actes.", "Elige una plantilla e intenta completar los tres actos.", "Wähle einen Kader und versuche, alle drei Akte abzuschließen.", "Scegli una squadra e prova a superare tutti e tre gli atti.", "Escolha um elenco e tente concluir todos os três atos.", "Valitse ryhmä ja yritä selvittää kaikki kolme aluetta.", "Выбери состав и попробуй пройти все три акта.", "Välj en trupp och försök klara alla tre akter.", "挑选球队，通关全部三个章节。", "Vyber si sestavu a pokus se dokončit všechny tři akty.", "Вибери склад і спробуй пройти всі три акти.", "Wybierz skład i spróbuj ukończyć wszystkie trzy akty.", "Alege un lot și încearcă să treci de toate cele trei acte.", "スクワッドを選んで全3幕に挑む");
+
+    /// <summary>The game panel on Quick Game: what it is (the game has no description of the mode).</summary>
+    public static readonly LobbyWord QuickGameAbout = W("t2t/quick_game_about", WordFit.Sentence, "One match: pick your sides and play.", "Un seul match : choisissez vos camps et jouez.", "Un solo partido: elige los lados y juega.", "Ein einzelnes Spiel: Seiten wählen und los.", "Una sola partita: scegli i lati e gioca.", "Uma só partida: escolha os lados e jogue.", "Yksi ottelu: valitse puolet ja pelaa.", "Один матч: выбери стороны и играй.", "En enda match: välj sidor och spela.", "单场比赛：选好阵营即可开打。", "Jeden zápas: vyber strany a hraj.", "Один матч: обери сторони й грай.", "Jeden mecz: wybierz strony i graj.", "Un singur meci: alege taberele și joacă.", "1試合だけ：チームを選んでプレイ");
+
     // Notices: what the mod says outside the lobby's screens (NoticeId), when the player must read it.
 
     /// <summary>A co-op run starts from the title screen: hosting began elsewhere, or a menu is open there.</summary>

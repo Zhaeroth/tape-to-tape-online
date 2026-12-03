@@ -159,6 +159,10 @@ public class InstallLayoutTests
         Assert.StartsWith("Install check: mixed: T2TOnline.Core is ", line, StringComparison.Ordinal);
         Assert.Contains("is off this session: no patches, nothing online.", line, StringComparison.Ordinal);
         Assert.Contains(@"Files of another build: Mods\T2TOnline\UserLibs\T2TOnline.Core.dll, Mods\T2TOnline\UserLibs\T2TOnline.Core.pdb.", line, StringComparison.Ordinal);
+
+        // The zip holds both: unzipping it again replaces them, so nothing is to be deleted.
+        Assert.EndsWith(" To fix: close the game and unzip the whole T2T Online zip into the game folder again, replacing every file.", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("delete", line, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -172,7 +176,7 @@ public class InstallLayoutTests
         Assert.StartsWith($"T2TOnline.Core {Old} is older than the 0.11.0.0 the plugin needs", Assert.Single(verdict.Problems), StringComparison.Ordinal);
         IReadOnlyList<string> notice = InstallLayout.MixedNotice(verdict);
         Assert.Equal("T2T Online is off: part of it is from another version, so the game runs without it.", notice[0]);
-        Assert.Contains(@"Mods\T2TOnline\UserLibs\T2TOnline.Core.dll", notice[1], StringComparison.Ordinal);
+        Assert.Equal("   Close the game, then unzip the whole T2T Online zip into the game folder again, replacing every file.", notice[1]);
         Assert.Contains("T2T Online - READ ME FIRST.txt", notice[2], StringComparison.Ordinal);
     }
 
@@ -204,6 +208,19 @@ public class InstallLayoutTests
         Assert.Contains(verdict.Entries, e => e.Path == @"UserLibs\T2TOnline.Core.dll");
         Assert.Contains(verdict.Entries, e => e.Path == @"Mods\T2TOnline\UserLibs\T2TOnline.Core.dll");
         Assert.DoesNotContain(verdict.Entries, e => e.Path == @"Mods\T2TOnline\Plugins\T2TOnline.dll");
+
+        // The flat files aren't the zip's: they're named to delete; the zip's own Core is replaced by unzipping it again, so it isn't.
+        string line = InstallLayout.LogLine(verdict, "0.11.0-beta");
+        string fix = line[line.IndexOf(" To fix: ", StringComparison.Ordinal)..];
+        Assert.StartsWith(" To fix: close the game, delete ", fix, StringComparison.Ordinal);
+        Assert.Contains(@"UserLibs\T2TOnline.Core.dll", fix, StringComparison.Ordinal);
+        Assert.DoesNotContain(@"Mods\T2TOnline\UserLibs\T2TOnline.Core.dll", fix, StringComparison.Ordinal);
+        Assert.Contains("(the zip doesn't hold them), then unzip the whole T2T Online zip into the game folder again, replacing every file.", fix, StringComparison.Ordinal);
+        string notice = InstallLayout.MixedNotice(verdict)[1];
+        Assert.StartsWith("   Close the game, delete ", notice, StringComparison.Ordinal);
+        Assert.Contains(@"Plugins\T2TOnline.dll", notice, StringComparison.Ordinal);
+        Assert.DoesNotContain(@"Mods\T2TOnline\UserLibs\T2TOnline.Core.dll", notice, StringComparison.Ordinal);
+        Assert.EndsWith(", then unzip the whole T2T Online zip into the game folder again, replacing every file.", notice, StringComparison.Ordinal);
     }
 
     [Fact]

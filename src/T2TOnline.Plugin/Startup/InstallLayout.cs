@@ -255,7 +255,11 @@ internal static class InstallLayout
                     line.Append(CultureInfo.InvariantCulture, $" Files of another build: {files}.");
                 }
 
-                line.Append(" To fix: close the game, delete those files, then unzip the T2T Online zip into the game folder again.");
+                // The zip's own files are replaced by unzipping it again; only a file it doesn't hold (a second copy, the old flat layout's) needs deleting.
+                string others = string.Join(", ", verdict.Entries.Where(e => !ZipHolds(e.Path)).Select(e => e.ForLog));
+                line.Append(others.Length > 0
+                    ? $" To fix: close the game, delete {others} (the zip doesn't hold them), then unzip the whole T2T Online zip into the game folder again, replacing every file."
+                    : " To fix: close the game and unzip the whole T2T Online zip into the game folder again, replacing every file.");
                 break;
             case InstallOutcome.Leftovers:
                 line.Append(CultureInfo.InvariantCulture, $"old files, online is off this session: {verdict.Entries.Count} to delete: {files}. ");
@@ -322,11 +326,27 @@ internal static class InstallLayout
     {
         ArgumentNullException.ThrowIfNull(verdict);
         var lines = new List<string> { "T2T Online is off: part of it is from another version, so the game runs without it." };
-        lines.Add(verdict.Entries.Count > 0
-            ? $"   Close the game, delete {ForNotice(verdict.Entries)}, then unzip the T2T Online zip into the game folder again."
-            : "   Close the game, then unzip the T2T Online zip into the game folder again and choose Replace.");
+        var others = verdict.Entries.Where(e => !ZipHolds(e.Path)).ToList();
+        lines.Add(others.Count > 0
+            ? $"   Close the game, delete {ForNotice(others)}, then unzip the whole T2T Online zip into the game folder again, replacing every file."
+            : "   Close the game, then unzip the whole T2T Online zip into the game folder again, replacing every file.");
         lines.Add("   \"T2T Online - READ ME FIRST.txt\" in the game folder says how.");
         return lines;
+    }
+
+    // True for a file the release's zip puts in the game folder (Mods\T2TOnline\Plugins\ and \UserLibs\, by exact name, as the
+    // release script lays them out): unzipping the zip again replaces it, so it never needs deleting.
+    private static bool ZipHolds(string path)
+    {
+        // An entry's path is relative to the game folder with '\' (Entries): read as text, the same on every system.
+        string relative = path.Replace('/', '\\');
+        int cut = relative.LastIndexOf('\\');
+        string folder = cut < 0 ? string.Empty : relative[..cut];
+        string name = relative[(cut + 1)..];
+        bool plugin = string.Equals(name, PluginName + ".dll", StringComparison.OrdinalIgnoreCase) || string.Equals(name, PluginName + ".pdb", StringComparison.OrdinalIgnoreCase);
+        bool ours = DllNames.Contains(name, StringComparer.OrdinalIgnoreCase) || PdbNames.Contains(name, StringComparer.OrdinalIgnoreCase);
+        return string.Equals(folder, @"Mods\" + PluginName + @"\Plugins", StringComparison.OrdinalIgnoreCase) ? plugin
+            : string.Equals(folder, @"Mods\" + PluginName + @"\UserLibs", StringComparison.OrdinalIgnoreCase) && ours && !plugin;
     }
 
     // ScanForFolders: the three root folders first (each its phase's first folder), then the Melon folders below them.

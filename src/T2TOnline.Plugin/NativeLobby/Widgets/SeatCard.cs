@@ -27,8 +27,8 @@ namespace T2TOnline.Plugin.NativeLobby.Widgets;
 /// contour instead. The animator keeps the rest: the card's small nudge and its sounds.
 /// </para>
 /// <para>
-/// Motion: an arrival pops (<see cref="ArrivalPop"/>), a card slides to its place in the re-centred row in 0.1 s OutQuad, and a leaving card
-/// fades in 0.1 s; a card that can't animate takes its end state at once. Nothing here takes input, and the cursor isn't touched: the screen keeps focus on the person.
+/// Motion (sequenced by <see cref="LobbyRow.Motion"/>): a leaving card fades in 0.1 s where it stands, then the cards slide to their places in the
+/// re-centred row in 0.1 s OutQuad, then a new card shows and pops (<see cref="ArrivalPop"/>); a card that can't animate takes its end state at once. Nothing here takes input, and the cursor isn't touched: the screen keeps focus on the person.
 /// </para>
 /// </summary>
 internal sealed class SeatCard
@@ -88,10 +88,12 @@ internal sealed class SeatCard
     private readonly IntPtr _buttonPointer;
     private LobbyCardLayout? _arranged;
     private float _signalTop;
-    private float _signalSpan;
+    private bool _signalMs;
     private double _bannerAt = -1;
     private double _slideAt = -1;
     private double _leaveAt = -1;
+    private double _showAt = -1;
+    private bool _soundDue; // true once, in the frame it showed with its sound owed: the screen plays it then (TakeSound)
     private float _slideFrom;
     private float _x;
     private bool _wasReady;
@@ -157,6 +159,9 @@ internal sealed class SeatCard
 
     /// <summary>True while it fades out: it takes no focus and no click, and goes when <see cref="Gone"/>.</summary>
     public bool Leaving => _leaveAt >= 0;
+
+    /// <summary>When it began to leave (the screen's clock), or -1: its fade is over <see cref="LobbyRow.FadeSeconds"/> later.</summary>
+    public double LeftAt => _leaveAt;
 
     /// <summary>True once a leaving card's fade is over.</summary>
     public bool Gone { get; private set; }
@@ -263,8 +268,8 @@ internal sealed class SeatCard
         parts.Number.enableAutoSizing = false;
         parts.Number.fontSize = 26;
 
-        // "You" on one's own card, at the band's right end.
-        parts.You = LobbyUi.Label(LobbyFont.Button, body, "You", 26, minSize: layout.SlotTextMinSize, align: TextAlignmentOptions.MidlineRight);
+        // "You" on one's own card, at the band's right end: every language's word fits the narrowest card at its own size (the words check).
+        parts.You = LobbyUi.Label(LobbyFont.Button, body, "You", LobbyCardLayout.YouSize, minSize: layout.SlotTextMinSize, align: TextAlignmentOptions.MidlineRight);
 
         parts.Avatar = AvatarView.Make(body, "Avatar", layout.AvatarSize, AvatarSize.Large);
         parts.Name = LobbyUi.Label(LobbyFont.Button, body, "Name", layout.NameSize, minSize: layout.NameMinSize, align: TextAlignmentOptions.Center);
@@ -372,8 +377,7 @@ internal sealed class SeatCard
         TopLeft(_band.rectTransform, 3, 3, w - 6, layout.HeaderHeight - 3);
         TopLeft(_bandLine.rectTransform, 3, layout.HeaderHeight, w - 6, LobbyCardLayout.HeaderLine);
         TopLeft(_numberRoot, LobbyCardLayout.TagLeft, layout.TagTop, LobbyCardLayout.TagWidth, LobbyCardLayout.TagHeight);
-        float youLeft = LobbyCardLayout.TagLeft + LobbyCardLayout.TagWidth + 8;
-        TopLeft(_you.rectTransform, youLeft, 0, w - youLeft - LobbyCardLayout.TagLeft, layout.HeaderHeight);
+        TopLeft(_you.rectTransform, LobbyCardLayout.YouLeft, 0, layout.YouWidth, layout.HeaderHeight);
         Centred(_avatar.Root, w, layout.AvatarTop, layout.AvatarSize, layout.AvatarSize);
         TopLeft(_name.rectTransform, 10, layout.NameTop, w - 20, layout.NameHeight);
         foreach (RectTransform? device in new[] { _gamepad, _keyboard })
@@ -399,7 +403,7 @@ internal sealed class SeatCard
         float middle = layout.Height / 2f;
         Centred(_plus.rectTransform, w, middle - plus + 8, plus, plus);
         TopLeft(_plusWord.rectTransform, 18, middle + 16, w - 36, 48);
-        PlaceSignal();
+        FitSignal();
     }
 
     /// <summary>Draws a person's place. A friend's place always says Ready or Not ready (D153); the host's says who they are; a person not here yet or for now is dimmed.</summary>
@@ -462,39 +466,110 @@ internal sealed class SeatCard
     /// <summary>An arrival: the game's pop. Nothing waits for it. A pop still running isn't begun again (a joiner here a moment after their place came).</summary>
     public void Pop()
     {
-        if (!_pop.Running)
+        if (!_pop.Running && _showAt < 0) // a card still waiting pops as it shows
         {
+            PopBegunAt = FrameClock.Seconds;
             _pop.Play(_invite ? _inviteBody : _body);
         }
     }
 
-    /// <summary>To its place on the canvas: at once (a new card, a new layout) or by the game's slide.</summary>
-    public void MoveTo(float x, float y, bool slide)
+    /// <summary>
+    /// To its place on the canvas: at once (a new card, a new layout), or by the game's slide from where it is, setting off at
+    /// <paramref name="startAt"/> (the row's one moment, <see cref="LobbyRow.Motion"/>; now when not given). A redraw that moves no card
+    /// (a ping, a ready mark) doesn't cut a slide short; one that moves any (<paramref name="regroup"/>) sets every sliding card off again
+    /// from where it is, together, so two cards never close on each other mid-slide.
+    /// </summary>
+    public void MoveTo(float x, float y, bool slide, double startAt = -1, bool regroup = false)
     {
-        if (slide && _slideAt >= 0 && Mathf.Approximately(x, _x))
-        {
-            return; // already sliding there: a redraw mid-slide (a ping, a ready mark) doesn't cut it short
-        }
-
-        if (slide && !Mathf.Approximately(x, _x) && _leaveAt < 0)
-        {
-            _slideFrom = _root.anchoredPosition.x;
-            _slideAt = FrameClock.Seconds;
-        }
-        else
+        if (!slide || _leaveAt >= 0)
         {
             _slideAt = -1;
+            _x = x;
             _root.anchoredPosition = new Vector2(x, -y);
+            return;
         }
 
-        _x = x;
-        if (_slideAt >= 0)
+        bool sliding = _slideAt >= 0;
+        if (Mathf.Approximately(x, _x) && (!sliding || !regroup))
         {
-            _root.anchoredPosition = new Vector2(_slideFrom, -y);
+            return;
+        }
+
+        _slideFrom = _root.anchoredPosition.x;
+        _slideAt = startAt >= 0 ? startAt : FrameClock.Seconds;
+        _x = x;
+        _root.anchoredPosition = new Vector2(_slideFrom, -y);
+    }
+
+    /// <summary>
+    /// A new card that waits for the row to make room: hidden (no picture, no click) until <paramref name="showAt"/>, then shown with the
+    /// game's pop; at once when that's now. Until its pop is over a held press doesn't land on it (<see cref="Fresh"/>).
+    /// </summary>
+    public void Arrive(double showAt)
+    {
+        ArrivedAt = Math.Max(showAt, FrameClock.Seconds);
+        if (showAt <= FrameClock.Seconds || _fade == null)
+        {
+            Pop();
+            return;
+        }
+
+        _showAt = showAt;
+        SetShown(false);
+    }
+
+    /// <summary>A card still hidden waits for slides set off after it came (<see cref="Arrive"/>): it shows at <paramref name="showAt"/> if that's later.</summary>
+    public void ShowNoEarlierThan(double showAt)
+    {
+        if (_showAt >= 0 && showAt > _showAt)
+        {
+            _showAt = showAt;
+            ArrivedAt = showAt;
         }
     }
 
-    /// <summary>The card goes: it fades while the row closes; until it's gone it takes no focus and no click.</summary>
+    /// <summary>True while a new card waits, hidden, for the row to make room.</summary>
+    public bool Hidden => _showAt >= 0;
+
+    /// <summary>
+    /// The screen's: its arrival's one sound is owed for when it shows (<see cref="LobbyRow.SoundsAtChange"/>), with its pop. Dropped if it goes or is
+    /// pooled before it shows: no sound for a card nobody saw.
+    /// </summary>
+    public bool SoundOnShow { get; set; }
+
+    /// <summary>The screen, after <see cref="Tick"/>: true once when its owed arrival sound is due now.</summary>
+    public bool TakeSound()
+    {
+        bool due = _soundDue;
+        _soundDue = false;
+        return due;
+    }
+
+    /// <summary>True when it's drawn now (not hidden, not faded out): what the tour's overlap measure counts.</summary>
+    public bool Drawn => !Gone && _showAt < 0 && Root.activeSelf && (_fade == null || _fade.alpha > 0.01f);
+
+    /// <summary>Its left on the canvas this frame (mid-slide too).</summary>
+    public float DrawnX => _root.anchoredPosition.x;
+
+    /// <summary>Its width on the canvas.</summary>
+    public float Width => _root.sizeDelta.x;
+
+    /// <summary>When its last pop began (the screen's clock), or -1.</summary>
+    public double PopBegunAt { get; private set; } = -1;
+
+    /// <summary>The tour: the round trip's rect against the tray's, in the card's units; null when no round trip shows.</summary>
+    public (float Left, float Right, float TrayLeft, float TrayRight)? SignalForCheck()
+    {
+        if (!_signalMs || !_signal.Root.gameObject.activeInHierarchy || _arranged == null)
+        {
+            return null;
+        }
+
+        float left = _signal.Root.anchoredPosition.x + _signal.MsRect.anchoredPosition.x;
+        return (left, left + _signal.MsRect.sizeDelta.x, _arranged.TrayInset, _arranged.TrayInset + _arranged.TrayWidth);
+    }
+
+    /// <summary>The card goes: it fades where it stands (the row closes after); until it's gone it takes no focus and no click. A card never shown goes at once.</summary>
     public void Leave()
     {
         if (_leaveAt >= 0)
@@ -502,7 +577,12 @@ internal sealed class SeatCard
             return;
         }
 
-        _leaveAt = FrameClock.Seconds;
+        bool seen = _showAt < 0;
+        _showAt = -1;
+        SoundOnShow = false;
+        _soundDue = false;
+        _slideAt = -1; // it fades where it is drawn now: a slide of an earlier change doesn't carry it over a neighbour
+        _leaveAt = seen ? FrameClock.Seconds : FrameClock.Seconds - LobbyRow.FadeSeconds;
         Button.IsNavigable = false;
         Button.ClearNeighbors();
         if (_fade != null)
@@ -516,21 +596,41 @@ internal sealed class SeatCard
     public void Revive()
     {
         _leaveAt = -1;
+        _showAt = -1;
+        SoundOnShow = false;
+        _soundDue = false;
+        _slideAt = -1;
+        PopBegunAt = -1;
         Gone = false;
         _pop.Stop();
-        if (_fade != null)
-        {
-            _fade.alpha = 1;
-            _fade.blocksRaycasts = true;
-            _fade.interactable = true;
-        }
-
+        SetShown(true);
         LobbyUi.Show(_root, true);
     }
 
-    /// <summary>Every frame: nothing but a few compares unless a slide, a pop, a fade, a banner or the dots are running.</summary>
+    /// <summary>Drawn and taking clicks, or neither (a new card waiting for the row to make room).</summary>
+    private void SetShown(bool shown)
+    {
+        if (_fade != null)
+        {
+            _fade.alpha = shown ? 1 : 0;
+            _fade.blocksRaycasts = shown;
+            _fade.interactable = shown;
+        }
+    }
+
+    /// <summary>Every frame: nothing but a few compares unless a wait, a slide, a pop, a fade, a banner or the dots are running.</summary>
     public void Tick(double now)
     {
+        if (_showAt >= 0 && now >= _showAt)
+        {
+            // The row has made room: the card shows and pops in its gap.
+            _showAt = -1;
+            SetShown(true);
+            Pop();
+            _soundDue = SoundOnShow;
+            SoundOnShow = false;
+        }
+
         _pop.Tick(now);
         if (_slideAt >= 0)
         {
@@ -631,10 +731,10 @@ internal sealed class SeatCard
         bool host = slot.Kind == LobbySlotKind.Host;
         bool signal = LobbyRow.ShowsSignal(seat);
         _signal.Show(signal ? seat.Bars : 0, seat.PingMs, true);
+        _signalMs = signal && seat.PingMs >= 0;
         if (signal)
         {
-            _signalSpan = SignalBarsView.Width + (seat.PingMs >= 0 ? 8 + _signal.MsWidth : 0);
-            PlaceSignal();
+            FitSignal();
         }
 
         // Set at each draw: the crown's prefab is optional and loads by itself, and an image with no sprite is a white square.
@@ -662,12 +762,21 @@ internal sealed class SeatCard
         }
     }
 
-    /// <summary>The bars and the round trip centred on the tray's first line.</summary>
-    private void PlaceSignal()
+    /// <summary>The round trip fitted to the tray's room beside the bars, then the bars and it centred on the tray's first line (at a redraw or a new layout, never per frame).</summary>
+    private void FitSignal()
     {
-        float width = _arranged?.Width ?? 0;
-        float span = _signalSpan > 0 ? _signalSpan : SignalBarsView.Width;
-        _signal.Root.anchoredPosition = new Vector2((width - span) / 2, -_signalTop);
+        if (_arranged == null)
+        {
+            return;
+        }
+
+        if (_signalMs)
+        {
+            _signal.FitMs(_arranged.SignalTextRoom);
+        }
+
+        float span = SignalBarsView.Width + (_signalMs ? LobbyCardLayout.SignalGap + _signal.MsWidth : 0);
+        _signal.Root.anchoredPosition = new Vector2((_arranged.Width - span) / 2, -_signalTop);
     }
 
     /// <summary>A rect at a place in the card, its top-left corner at (<paramref name="x"/>, <paramref name="y"/>), y down.</summary>

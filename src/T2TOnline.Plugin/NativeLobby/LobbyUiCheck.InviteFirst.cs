@@ -19,9 +19,6 @@ internal static partial class LobbyUiCheck
 
     private static void AddInviteFirstSteps() => Steps[UiCheckPlan.InviteFirstStep] = StepInviteFirst;
 
-    /// <summary>The cards the lobby's view has now (leaving ones too), 0 with no lobby.</summary>
-    private static int LiveCardCount() => LobbyScreens.Instance.Lobby?.CardsForCheck.Count ?? 0;
-
     /// <summary>Which way the arrivals popped, by the session log since <paramref name="from"/>.</summary>
     private static string PopWay(long from)
     {
@@ -64,10 +61,10 @@ internal static partial class LobbyUiCheck
             yield return wait;
         }
 
-        // A friend arrives with the board shown: the pop near its peak.
-        int cards = LiveCardCount();
+        // A friend arrives with the board shown: the row opens, then the card pops in the gap; the picture near the pop's peak.
+        double changed = Streaming.FrameClock.Seconds;
         Fake.SetState(FakeLobbyActions.Arrive(Fake.Snapshot(), 9000000002, FakeLobbyActions.NameFriend));
-        yield return Soft(() => LiveCardCount() > cards, 0.5, "the arrival's card");
+        yield return Soft(() => PopBegunSince(changed) >= 0, 1.0, "the arrival's card shown and popping");
         yield return Seconds(PopPeakSeconds);
         UnityEngine.ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(_folder, "invite_first_arrival_pop.png")); // no dump: its time would pass the pop
         yield return Seconds(0.5);
