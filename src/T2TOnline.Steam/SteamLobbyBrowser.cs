@@ -330,6 +330,7 @@ public sealed class SteamLobbyBrowser
             Protocol = Cap(_source.GetLobbyData(lobby, LobbyDataKeys.Protocol), ProtocolCap),
             Build = Cap(_source.GetLobbyData(lobby, LobbyDataKeys.Build), BuildCap),
             Players = ListedLobby.ParsePlayers(_source.GetLobbyData(lobby, LobbyDataKeys.Players)),
+            Seats = ListedLobby.ParseSeats(_source.GetLobbyData(lobby, LobbyDataKeys.Seats)),
             Mode = ListedLobby.ParseMode(_source.GetLobbyData(lobby, LobbyDataKeys.Mode)),
             State = ListedLobby.ParseState(_source.GetLobbyData(lobby, LobbyDataKeys.State)),
             Save = ListedSave.TryParse(_source.GetLobbyData(lobby, LobbyDataKeys.Save), out ListedSave? save) ? save : null,
@@ -339,7 +340,7 @@ public sealed class SteamLobbyBrowser
         {
             tracked.AnsweredLogged = true;
             _info($"Online (browser): lobby {SteamLogTags.Lobby(lobby)} answered: host {(host == 0 ? "not named" : SteamLogTags.Player(host))}, T2T Online {ShowRemote(listing.ModVersion)}, " +
-                $"protocol {ShowRemote(listing.Protocol)}, build {ShowRemote(listing.Build)}, {listing.Mode}, {listing.State}, {listing.Players} player(s)" +
+                $"protocol {ShowRemote(listing.Protocol)}, build {ShowRemote(listing.Build)}, {listing.Mode}, {listing.State}, {listing.Players} player(s), {listing.Seats} seat(s)" +
                 $"{(listing.Save is { } s ? $", save {ShowRemote(s.Squad)} act {s.Act} floor {s.Floor}" : string.Empty)}" +
                 $"{(listing.PingMs >= 0 ? $", ping about {listing.PingMs} ms (an estimate)" : ", no ping estimate")}.");
         }

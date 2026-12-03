@@ -28,6 +28,18 @@ public static class LobbyDataKeys
     /// <summary>How many play in the session (the host and the friends with a seat, kept seats included).</summary>
     public const string Players = "t2t.players";
 
+    /// <summary>
+    /// How many seats the host's lobby holds, 1 to <see cref="MaxListedSeats"/> (<see cref="FormatSeats"/>): a friend's Join list
+    /// shows <see cref="Players"/> against it. Absent for a host before 0.13.0, which holds <see cref="DefaultSeats"/>.
+    /// </summary>
+    public const string Seats = "t2t.seats";
+
+    /// <summary>The seat count of a lobby with no <see cref="Seats"/> key: what every host before 0.13.0 holds.</summary>
+    public const int DefaultSeats = 4;
+
+    /// <summary>The highest seat count <see cref="Seats"/> carries.</summary>
+    public const int MaxListedSeats = 10;
+
     /// <summary><see cref="StateLobby"/> or <see cref="StatePlay"/>: whether the session is in its lobby or playing.</summary>
     public const string State = "t2t.state";
 
@@ -45,6 +57,13 @@ public static class LobbyDataKeys
 
     /// <summary>The host's Steam ping location string (<see cref="SteamPing.TryGetLocalLocation"/>): friends estimate their ping from it.</summary>
     public const string PingLocation = "t2t.pingloc";
+
+    /// <summary>
+    /// The text a host publishes under <see cref="Seats"/> for <paramref name="seats"/> seats: the count clamped to 1 to
+    /// <see cref="MaxListedSeats"/>, in plain digits whatever the PC's culture.
+    /// </summary>
+    public static string FormatSeats(int seats) =>
+        Math.Clamp(seats, 1, MaxListedSeats).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>A <see cref="State"/> value: in the lobby, before a game starts.</summary>
     public const string StateLobby = "lobby";
@@ -283,6 +302,18 @@ public static class ListedLobby
             ? count
             : 0;
 
+    /// <summary>
+    /// The seat count in a <see cref="LobbyDataKeys.Seats"/> value: 1 to <see cref="LobbyDataKeys.MaxListedSeats"/> written as
+    /// <see cref="LobbyDataKeys.FormatSeats"/> writes it (plain digits, no leading zero, nothing else). Anything else, from a
+    /// host that does not publish it or another PC's lobby data, is <see cref="LobbyDataKeys.DefaultSeats"/>. Never throws.
+    /// </summary>
+    public static int ParseSeats(string? value) => value switch
+    {
+        { Length: 1 } when value[0] is >= '1' and <= '9' => value[0] - '0',
+        "10" => LobbyDataKeys.MaxListedSeats,
+        _ => LobbyDataKeys.DefaultSeats,
+    };
+
     /// <summary>A Steam ID in a <see cref="LobbyDataKeys.Host"/> value, or 0 when it is absent or not a number.</summary>
     public static ulong ParseHost(string? value) =>
         value is { Length: >= 1 and <= 20 } && ulong.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out ulong id) ? id : 0;
@@ -349,6 +380,12 @@ public sealed class SteamLobbyListing
     /// <summary>How many play (the host's count), or 0 when it isn't given.</summary>
     public int Players { get; init; }
 
+    /// <summary>
+    /// How many seats the host's lobby holds, 1 to <see cref="LobbyDataKeys.MaxListedSeats"/>: <see cref="LobbyDataKeys.DefaultSeats"/>
+    /// when the lobby has no valid <see cref="LobbyDataKeys.Seats"/> (a host before 0.13.0) and until Steam has answered.
+    /// </summary>
+    public int Seats { get; init; } = LobbyDataKeys.DefaultSeats;
+
     /// <summary>The mode the lobby is set for.</summary>
     public ListedMode Mode { get; init; }
 
@@ -367,7 +404,7 @@ public sealed class SteamLobbyListing
     internal bool SameAs(SteamLobbyListing other) =>
         LobbyId == other.LobbyId && HostId == other.HostId && HostName == other.HostName && FriendsSeen == other.FriendsSeen
         && Answer == other.Answer && ModVersion == other.ModVersion && Protocol == other.Protocol && Build == other.Build
-        && Players == other.Players && Mode == other.Mode && State == other.State && Equals(Save, other.Save) && PingMs == other.PingMs
+        && Players == other.Players && Seats == other.Seats && Mode == other.Mode && State == other.State && Equals(Save, other.Save) && PingMs == other.PingMs
         && FriendNames.Count == other.FriendNames.Count && FriendNamesEqual(other);
 
     private bool FriendNamesEqual(SteamLobbyListing other)

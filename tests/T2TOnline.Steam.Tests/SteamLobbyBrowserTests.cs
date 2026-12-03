@@ -15,6 +15,7 @@ public class SteamLobbyBrowserTests
     private const ulong Casey = 76561199000000003UL;
     private const ulong LobbyA = 109775240917663232UL;
     private const ulong LobbyB = 109775240917663233UL;
+    private const ulong LobbyC = 109775240917663234UL;
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(100);
 
     private sealed class FakeSteam : ILobbyBrowserSource
@@ -165,18 +166,29 @@ public class SteamLobbyBrowserTests
         }
     }
 
-    private static (string, string)[] Hosted(ulong host = Alex, string players = "2", string state = "lobby", string mode = "campaign", string save = "Tchelios,2,14", string pingloc = "ord=70") => new[]
+    private static (string, string)[] Hosted(ulong host = Alex, string players = "2", string state = "lobby", string mode = "campaign", string save = "Tchelios,2,14", string pingloc = "ord=70", string? seats = null)
     {
-        (LobbyDataKeys.Mod, "0.9.0-rc"),
-        (LobbyDataKeys.Protocol, "7"),
-        (LobbyDataKeys.Build, "abc123"),
-        (LobbyDataKeys.Host, host.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-        (LobbyDataKeys.Players, players),
-        (LobbyDataKeys.State, state),
-        (LobbyDataKeys.Mode, mode),
-        (LobbyDataKeys.Save, save),
-        (LobbyDataKeys.PingLocation, pingloc),
-    };
+        var data = new List<(string, string)>
+        {
+            (LobbyDataKeys.Mod, "0.9.0-rc"),
+            (LobbyDataKeys.Protocol, "7"),
+            (LobbyDataKeys.Build, "abc123"),
+            (LobbyDataKeys.Host, host.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            (LobbyDataKeys.Players, players),
+            (LobbyDataKeys.State, state),
+            (LobbyDataKeys.Mode, mode),
+            (LobbyDataKeys.Save, save),
+            (LobbyDataKeys.PingLocation, pingloc),
+        };
+
+        // A host before the seat count was published has no such key.
+        if (seats is not null)
+        {
+            data.Add((LobbyDataKeys.Seats, seats));
+        }
+
+        return data.ToArray();
+    }
 
     [Fact]
     public void A_browser_nobody_opened_asks_steam_nothing()
@@ -401,6 +413,40 @@ public class SteamLobbyBrowserTests
         Assert.Null(listing.Save);
         Assert.Equal(-1, listing.PingMs); // a location this long is not one: no estimate is asked for
         Assert.Equal(0, h.Steam.PingCalls);
+    }
+
+    [Fact]
+    public void A_hosts_seat_count_is_listed_and_a_host_without_one_holds_four()
+    {
+        var h = new Harness();
+        h.Steam.PlayingIn(Alex, "Alex", LobbyA).Lobby(LobbyA, Hosted(host: Alex, players: "4", seats: "5"));
+        h.Steam.PlayingIn(Sam, "Sam", LobbyB).Lobby(LobbyB, Hosted(host: Sam, players: "4"));
+        h.Steam.PlayingIn(Casey, "Casey", LobbyC).Lobby(LobbyC, Hosted(host: Casey, players: "4", seats: "lots"));
+
+        h.Run(TimeSpan.FromSeconds(3));
+
+        Assert.Equal(5, h.Browser.Listings.Single(l => l.LobbyId == LobbyA).Seats);
+        Assert.Equal(LobbyDataKeys.DefaultSeats, h.Browser.Listings.Single(l => l.LobbyId == LobbyB).Seats);
+        Assert.Equal(LobbyDataKeys.DefaultSeats, h.Browser.Listings.Single(l => l.LobbyId == LobbyC).Seats);
+        Assert.Single(h.Info, line => line.Contains(" answered: ", StringComparison.Ordinal) && line.Contains("4 player(s), 5 seat(s)", StringComparison.Ordinal));
+        Assert.Equal(2, h.Info.Count(line => line.Contains(" answered: ", StringComparison.Ordinal) && line.Contains("4 player(s), 4 seat(s)", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void A_host_that_grows_its_lobby_gives_the_list_a_new_row_with_the_new_count()
+    {
+        var h = new Harness();
+        h.Steam.PlayingIn(Alex, "Alex", LobbyA).Lobby(LobbyA, Hosted(players: "4", seats: "4"));
+        h.Run(TimeSpan.FromSeconds(3));
+        SteamLobbyListing before = Assert.Single(h.Browser.Listings);
+        Assert.Equal(4, before.Seats);
+
+        h.Steam.Lobby(LobbyA, Hosted(players: "4", seats: "5"));
+        h.Run(TimeSpan.FromSeconds(6)); // the next request's answer brings it
+
+        SteamLobbyListing after = Assert.Single(h.Browser.Listings);
+        Assert.NotSame(before, after);
+        Assert.Equal(5, after.Seats);
     }
 
     [Fact]

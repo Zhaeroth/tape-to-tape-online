@@ -126,6 +126,50 @@ public class SteamLobbyListingTests
     }
 
     [Theory]
+    [InlineData("1", 1)]
+    [InlineData("4", 4)]
+    [InlineData("5", 5)]
+    [InlineData("9", 9)]
+    [InlineData("10", 10)]
+    [InlineData(null, 4)]
+    [InlineData("", 4)]
+    [InlineData("0", 4)]
+    [InlineData("-1", 4)]
+    [InlineData("11", 4)]
+    [InlineData("99", 4)]
+    [InlineData("100", 4)]
+    [InlineData("05", 4)]
+    [InlineData("010", 4)]
+    [InlineData("+5", 4)]
+    [InlineData("5 ", 4)]
+    [InlineData(" 5", 4)]
+    [InlineData("5\n", 4)]
+    [InlineData("5.0", 4)]
+    [InlineData("1,0", 4)]
+    [InlineData("five", 4)]
+    [InlineData("٥", 4)] // an Arabic-Indic digit is not a digit here
+    [InlineData("99999999999999999999999999", 4)]
+    public void The_seat_count_is_one_to_ten_in_plain_digits_or_the_default_of_four(string? text, int seats)
+    {
+        Assert.Equal(seats, ListedLobby.ParseSeats(text));
+    }
+
+    [Fact]
+    public void Every_count_a_host_publishes_is_read_back_as_the_count_clamped_to_one_to_ten()
+    {
+        for (int seats = -2; seats <= 14; seats++)
+        {
+            Assert.Equal(System.Math.Clamp(seats, 1, 10), ListedLobby.ParseSeats(LobbyDataKeys.FormatSeats(seats)));
+        }
+    }
+
+    [Fact]
+    public void A_listing_holds_four_seats_until_a_lobbys_data_says_otherwise()
+    {
+        Assert.Equal(LobbyDataKeys.DefaultSeats, new SteamLobbyListing(1, 0).Seats);
+    }
+
+    [Theory]
     [InlineData("76561199000000001", 76561199000000001UL)]
     [InlineData("0", 0UL)]
     [InlineData("", 0UL)]
@@ -159,7 +203,7 @@ public class SteamLobbyListingTests
     [Fact]
     public void A_listing_is_the_same_as_one_with_every_value_equal()
     {
-        SteamLobbyListing Make(int players, string friend = "Sam") => new(1, 0)
+        SteamLobbyListing Make(int players, string friend = "Sam", int seats = 4) => new(1, 0)
         {
             HostId = 5,
             HostName = "Alex",
@@ -167,12 +211,14 @@ public class SteamLobbyListingTests
             FriendsSeen = 1,
             Answer = ListingAnswer.Answered,
             Players = players,
+            Seats = seats,
             Save = new ListedSave("a", 1, 2),
         };
 
         Assert.True(Make(2).SameAs(Make(2)));
         Assert.False(Make(2).SameAs(Make(3)));
         Assert.False(Make(2).SameAs(Make(2, "Casey")));
+        Assert.False(Make(2).SameAs(Make(2, seats: 5)));
         Assert.Empty(new SteamLobbyListing(1, 0).FriendNames);
         Assert.Equal(-1, new SteamLobbyListing(1, 0).PingMs);
     }
