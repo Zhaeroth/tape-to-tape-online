@@ -58,7 +58,7 @@ public enum LobbyFocusKind
     /// <summary>The friend list's Back, with nobody to invite and no overlay: never a dead end.</summary>
     PanelBack,
 
-    /// <summary>The seat the friend list was opened from: where it goes back to.</summary>
+    /// <summary>The place (or a grid's seat) the friend list was opened from: where it goes back to.</summary>
     PreviousSeat,
 
     /// <summary>The lobby's Game Mode selector.</summary>
@@ -67,13 +67,19 @@ public enum LobbyFocusKind
     /// <summary>The lobby's Co-op Save selector (Campaign only).</summary>
     SaveRow,
 
-    /// <summary>The lobby's Invite button.</summary>
-    InviteRow,
+    /// <summary>
+    /// A host's Invite place, after the last player while a seat is open (D152): a place like any other for moving, and A on it opens the
+    /// friend list. The panel has no Invite row.
+    /// </summary>
+    InvitePlace,
 
     /// <summary>The lobby's Start.</summary>
     StartRow,
 
-    /// <summary>A seat's card (<see cref="LobbyFocus.Index"/>).</summary>
+    /// <summary>
+    /// A person's place, or on a board of six to ten a seat's card: <see cref="LobbyFocus.Index"/> is the seat's number
+    /// (<see cref="LobbySeat.Index"/>, the player number less one), which stays with a seated person as places come and go.
+    /// </summary>
     Seat,
 
     /// <summary>A prompt's safe answer: it keeps things as they are.</summary>
@@ -273,17 +279,6 @@ public sealed record LobbyBackRule(LobbyBackAction Action, LobbyLine? Question, 
     public bool Asks => Question != null;
 }
 
-/// <summary>A lobby's seats on screen: four vertical splits, or for more seats a grid of 5 x 2.</summary>
-/// <param name="Columns">Columns.</param>
-/// <param name="Rows">Rows.</param>
-/// <param name="CardWidth">A card's width on the 1080-high canvas.</param>
-/// <param name="CardHeight">A card's height.</param>
-/// <param name="AvatarSize">The avatar's side.</param>
-/// <param name="NameSize">The name's largest text size (it auto-sizes down to 18).</param>
-/// <param name="BannerHeight">The ready banner's height.</param>
-/// <param name="ShowsDevice">True when there's room for the device icon on the card.</param>
-public readonly record struct SeatLayout(int Columns, int Rows, int CardWidth, int CardHeight, int AvatarSize, int NameSize, int BannerHeight, bool ShowsDevice);
-
 /// <summary>Which of the game's own start paths a Start runs. The session's flow (the plugin's <c>OnlineSession.Lobby.cs</c>) calls it, and the
 /// tutorial's path if the game would take that.</summary>
 public enum LobbyStartKind
@@ -300,14 +295,11 @@ public enum LobbyStartKind
 
 /// <summary>
 /// The rules the tables set, as code: where focus starts, where B goes and whether it asks, which prompts show for each role
-/// and focus, the seats' layout, and how focus moves. Each is a pure function of plain state, so the screens hold no rule of
+/// and focus, and how focus moves over the places (their geometry is <see cref="LobbyLayout"/>). Each is a pure function of plain state, so the screens hold no rule of
 /// their own, and each row of the tables has a test.
 /// </summary>
 public static partial class LobbyRules
 {
-    /// <summary>The cards of today's layout: four vertical splits, until the layout of D152 replaces it.</summary>
-    private const int FourSplits = 4;
-
     /// <summary>The floor for anything that must be read, in text size on the 1080-high canvas (XAG 101's console floor, Deck's readability).</summary>
     public const int TextFloor = 26;
 
@@ -420,12 +412,7 @@ public static partial class LobbyRules
         return Wraps(screen) ? (int)(((next % count) + count) % count) : (int)Math.Clamp(next, 0L, count - 1L);
     }
 
-    /// <summary>A lobby's layout: four vertical splits, or for more seats the 5 x 2 grid, with no device icon on the smaller cards.</summary>
-    public static SeatLayout LayoutFor(int capacity) => capacity <= FourSplits
-        ? new SeatLayout(FourSplits, 1, 277, 700, 184, 32, 57, ShowsDevice: true)
-        : new SeatLayout(5, 2, 222, 391, 96, 24, 46, ShowsDevice: false);
-
-    /// <summary>True when focus can land on a seat: a host's on every one (an empty one invites), a friend's only on someone's card.</summary>
+    /// <summary>True when focus can land on seat <paramref name="index"/>'s card, on a board of six to ten (the grid draws every seat): a host's on every one (an empty one invites), a friend's only on someone's card.</summary>
     public static bool CanFocusSeat(LobbyState state, int index)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -439,42 +426,74 @@ public static partial class LobbyRules
     }
 
     /// <summary>
-    /// Where focus goes from <paramref name="from"/> in a direction, on the lobby's screen: seats by the layout, the host's column of rows
-    /// to their left, no wrapping, and what isn't there skipped. Stays put at an edge.
+    /// Where focus goes from <paramref name="from"/> in a direction, on the lobby's screen, no wrapping, and what can't take focus skipped;
+    /// it stays put at an edge. On a board of up to five seats (<see cref="LobbyLayoutKind.Row"/>) Left and Right walk the places in order
+    /// (the Invite place one of them), Left from the first reaches a host's Start, and Up and Down on a card do nothing; on a board of six
+    /// to ten the grid's seats as before. The host's panel to their left runs Game Mode, Co-op Save (Campaign) and Start, and Right from it
+    /// goes to the first place (the grid: an empty seat first).
     /// </summary>
     public static LobbyFocus Move(in LobbyFocus from, LobbyDirection direction, LobbyState state)
     {
         ArgumentNullException.ThrowIfNull(state);
 
+        bool row = LobbyLayout.KindFor(state.Seats.Count) == LobbyLayoutKind.Row;
         return from.Kind switch
         {
+            LobbyFocusKind.Seat or LobbyFocusKind.InvitePlace when row => MoveInRow(from, direction, state),
             LobbyFocusKind.Seat => MoveFromSeat(from, direction, state),
-            LobbyFocusKind.ModeRow or LobbyFocusKind.SaveRow or LobbyFocusKind.InviteRow or LobbyFocusKind.StartRow when state.Role == LobbyRole.Host => MoveInColumn(from, direction, state),
+            LobbyFocusKind.ModeRow or LobbyFocusKind.SaveRow or LobbyFocusKind.StartRow when state.Role == LobbyRole.Host => MoveInColumn(from, direction, state),
             _ => from,
         };
     }
 
     /// <summary>
-    /// Focus put right after the lobby changed: a row that went (Save, in Quick Game; Invite, with no empty seat), or a friend's card
-    /// that emptied. A focus still good stays: this is what keeps arrivals from moving the cursor.
+    /// Focus put right after the lobby changed: a row that went (Save, in Quick Game), a place that went, or a friend's card that emptied.
+    /// A focus still good stays: this is what keeps arrivals from moving the cursor. On a row, a place that went gives the first focus
+    /// (<see cref="DefaultFocus"/>), except the Invite place, which goes when the fifth player takes its spot: focus goes to the last place,
+    /// as <see cref="FocusAfter(IReadOnlyList{LobbyPlace}, IReadOnlyList{LobbyPlace}, int, LobbyRole)"/> says. With the state before the
+    /// change, <see cref="Repair(in LobbyFocus, LobbyState, LobbyState?)"/> keeps it on the same person.
     /// </summary>
     public static LobbyFocus Repair(in LobbyFocus focus, LobbyState state)
     {
         ArgumentNullException.ThrowIfNull(state);
 
+        bool row = LobbyLayout.KindFor(state.Seats.Count) == LobbyLayoutKind.Row;
         switch (focus.Kind)
         {
-            case LobbyFocusKind.Seat when CanFocusSeat(state, focus.Index):
+            case LobbyFocusKind.Seat when row ? CanFocusPlace(PlaceOf(state, focus), state.Role) : CanFocusSeat(state, focus.Index):
                 return focus;
+            case LobbyFocusKind.InvitePlace when row && state.Role == LobbyRole.Host:
+                return PlaceIndexOf(state, focus) >= 0 ? focus : LastPlace(state) ?? LobbyFocusOf(state);
             case LobbyFocusKind.ModeRow or LobbyFocusKind.StartRow when state.Role == LobbyRole.Host:
                 return focus;
             case LobbyFocusKind.SaveRow when state.Role == LobbyRole.Host:
                 return state.Mode == LobbyMode.Campaign ? focus : new LobbyFocus(LobbyFocusKind.ModeRow);
-            case LobbyFocusKind.InviteRow when state.Role == LobbyRole.Host:
-                return HasRoomToInvite(state) ? focus : new LobbyFocus(LobbyFocusKind.StartRow);
             default:
                 return LobbyFocusOf(state);
         }
+    }
+
+    /// <summary>
+    /// Focus put right after the lobby changed from <paramref name="before"/>: on a row, a focus on a place follows the same person, or
+    /// goes to the place now where theirs was (<see cref="FocusAfter(IReadOnlyList{LobbyPlace}, IReadOnlyList{LobbyPlace}, int, LobbyRole)"/>);
+    /// anything else, or without <paramref name="before"/>, as <see cref="Repair(in LobbyFocus, LobbyState)"/>.
+    /// </summary>
+    public static LobbyFocus Repair(in LobbyFocus focus, LobbyState state, LobbyState? before)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        if (before != null && focus.Kind is LobbyFocusKind.Seat or LobbyFocusKind.InvitePlace
+            && LobbyLayout.KindFor(state.Seats.Count) == LobbyLayoutKind.Row && LobbyLayout.KindFor(before.Seats.Count) == LobbyLayoutKind.Row
+            && PlaceIndexOf(before, focus) is >= 0 and var was)
+        {
+            int now = FocusAfter(before.Places, state.Places, was, state.Role);
+            if (now >= 0)
+            {
+                return FocusOfPlace(state, now);
+            }
+        }
+
+        return Repair(focus, state);
     }
 
     /// <summary>What Start runs: Quick Game, or on a campaign save Continue where it holds a run and New Run where it doesn't. <paramref name="newRun"/>: the host's second prompt on a used slot.</summary>
@@ -595,10 +614,11 @@ public static partial class LobbyRules
 
     private static LobbyFocus LobbyFocusOf(LobbyState state)
     {
+        bool row = LobbyLayout.KindFor(state.Seats.Count) == LobbyLayoutKind.Row;
         if (state.Role == LobbyRole.Friend)
         {
             LobbySeat? own = state.SelfSeat;
-            return own != null ? new LobbyFocus(LobbyFocusKind.Seat, own.Index) : FirstCard(state);
+            return own != null ? new LobbyFocus(LobbyFocusKind.Seat, own.Index) : FirstCard(state, row);
         }
 
         if (state.BackFromGame)
@@ -607,11 +627,37 @@ public static partial class LobbyRules
         }
 
         // Alone: the likeliest next step, and a double-tap from Host Lobby opens a list rather than starting a game.
-        return state.Players <= 1 && FirstEmptySeat(state) is >= 0 and var empty ? new LobbyFocus(LobbyFocusKind.Seat, empty) : new LobbyFocus(LobbyFocusKind.StartRow);
+        if (state.Players <= 1)
+        {
+            if (row && state.Role == LobbyRole.Host && PlaceIndexOf(state, new LobbyFocus(LobbyFocusKind.InvitePlace)) >= 0)
+            {
+                return new LobbyFocus(LobbyFocusKind.InvitePlace);
+            }
+
+            if (!row && FirstEmptySeat(state) is >= 0 and var empty)
+            {
+                return new LobbyFocus(LobbyFocusKind.Seat, empty);
+            }
+        }
+
+        return new LobbyFocus(LobbyFocusKind.StartRow);
     }
 
-    private static LobbyFocus FirstCard(LobbyState state)
+    private static LobbyFocus FirstCard(LobbyState state, bool row)
     {
+        if (row)
+        {
+            for (int i = 0; i < state.Places.Count; i++)
+            {
+                if (CanFocusPlace(state.Places[i], state.Role))
+                {
+                    return FocusOfPlace(state, i);
+                }
+            }
+
+            return new LobbyFocus(LobbyFocusKind.Unchanged);
+        }
+
         for (int i = 0; i < state.Seats.Count; i++)
         {
             if (CanFocusSeat(state, i))
@@ -751,7 +797,7 @@ public static partial class LobbyRules
     {
         LobbySeat? seat = focus.Kind == LobbyFocusKind.Seat && (uint)focus.Index < (uint)state.Seats.Count ? state.Seats[focus.Index] : null;
         bool roomToInvite = HasRoomToInvite(state);
-        if (seat is { Stage: SeatStage.Open or SeatStage.Invited } || focus.Kind == LobbyFocusKind.InviteRow)
+        if (seat is { Stage: SeatStage.Open or SeatStage.Invited } || focus.Kind == LobbyFocusKind.InvitePlace)
         {
             prompts.Add(new LobbyPrompt(LobbyButton.Confirm, LobbyWords.Invite.Key, LobbyAction.OpenInvitePanel));
         }
@@ -810,10 +856,10 @@ public static partial class LobbyRules
         prompts.Add(new LobbyPrompt(LobbyButton.Back, LobbyWords.LeaveLobby.Key, LobbyAction.Back));
     }
 
+    /// <summary>The grid's moves (a board of six to ten), as before the row: by its columns and rows, empty seats included for a host.</summary>
     private static LobbyFocus MoveFromSeat(in LobbyFocus from, LobbyDirection direction, LobbyState state)
     {
-        SeatLayout layout = LayoutFor(state.Seats.Count);
-        int columns = Math.Max(layout.Columns, 1);
+        const int columns = LobbyLayout.GridColumns;
         int row = from.Index / columns;
         int column = from.Index % columns;
         (int dRow, int dColumn) = direction switch
@@ -845,22 +891,23 @@ public static partial class LobbyRules
 
         if (direction == LobbyDirection.Right)
         {
-            // Into the seats: an empty seat if there is one, as that's what a host goes there for.
+            if (LobbyLayout.KindFor(state.Seats.Count) == LobbyLayoutKind.Row)
+            {
+                // Into the row: its first place (the host's own).
+                return FirstCard(state, row: true) is { Kind: not LobbyFocusKind.Unchanged } first ? first : from;
+            }
+
+            // Into the grid: an empty seat if there is one, as that's what a host goes there for.
             int empty = FirstEmptySeat(state);
             return new LobbyFocus(LobbyFocusKind.Seat, empty >= 0 ? empty : 0);
         }
 
-        Span<LobbyFocusKind> column = stackalloc LobbyFocusKind[4];
+        Span<LobbyFocusKind> column = stackalloc LobbyFocusKind[3];
         int count = 0;
         column[count++] = LobbyFocusKind.ModeRow;
         if (state.Mode == LobbyMode.Campaign)
         {
             column[count++] = LobbyFocusKind.SaveRow;
-        }
-
-        if (HasRoomToInvite(state))
-        {
-            column[count++] = LobbyFocusKind.InviteRow;
         }
 
         column[count++] = LobbyFocusKind.StartRow;

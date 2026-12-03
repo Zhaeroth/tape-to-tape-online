@@ -157,6 +157,103 @@ public static partial class LobbyRules
         return new LobbyLine(LobbyWords.HoldingMany, LobbyWords.Number(notHere + notReady));
     }
 
+    /// <summary>
+    /// The index in <see cref="LobbyState.Places"/> of what <paramref name="focus"/> is on: a <see cref="LobbyFocusKind.Seat"/> focus by
+    /// its seat's number, <see cref="LobbyFocusKind.InvitePlace"/> the Invite place. -1 when it's on no place (a panel row, an open seat,
+    /// a place that went).
+    /// </summary>
+    public static int PlaceIndexOf(LobbyState state, in LobbyFocus focus)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        IReadOnlyList<LobbyPlace> places = state.Places;
+        for (int i = 0; i < places.Count; i++)
+        {
+            LobbyPlace place = places[i];
+            bool hit = focus.Kind switch
+            {
+                LobbyFocusKind.Seat => place is { Kind: LobbyPlaceKind.Player, Seat: { } seat } && seat.Index == focus.Index,
+                LobbyFocusKind.InvitePlace => place is { Kind: LobbyPlaceKind.Invite },
+                _ => false,
+            };
+            if (hit)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>The focus on place <paramref name="index"/> of <see cref="LobbyState.Places"/>: a person's by their seat's number, or the Invite place. <see cref="LobbyFocusKind.Unchanged"/> past the list.</summary>
+    public static LobbyFocus FocusOfPlace(LobbyState state, int index)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        if ((uint)index >= (uint)state.Places.Count)
+        {
+            return new LobbyFocus(LobbyFocusKind.Unchanged);
+        }
+
+        LobbyPlace place = state.Places[index];
+        return place.Kind == LobbyPlaceKind.Invite ? new LobbyFocus(LobbyFocusKind.InvitePlace) : new LobbyFocus(LobbyFocusKind.Seat, place.Seat?.Index ?? 0);
+    }
+
+    private static LobbyPlace? PlaceOf(LobbyState state, in LobbyFocus focus) => PlaceIndexOf(state, focus) is >= 0 and var at ? state.Places[at] : null;
+
+    private static LobbyFocus? LastPlace(LobbyState state)
+    {
+        for (int i = state.Places.Count - 1; i >= 0; i--)
+        {
+            if (CanFocusPlace(state.Places[i], state.Role))
+            {
+                return FocusOfPlace(state, i);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The row's moves: Left and Right along the places, skipping what can't take focus, no wrap; Left off the first is a host's Start; Up and Down nothing.</summary>
+    private static LobbyFocus MoveInRow(in LobbyFocus from, LobbyDirection direction, LobbyState state)
+    {
+        if (direction is LobbyDirection.Up or LobbyDirection.Down)
+        {
+            return from;
+        }
+
+        IReadOnlyList<LobbyPlace> places = state.Places;
+        int step = direction == LobbyDirection.Left ? -1 : 1;
+        int at = PlaceIndexOf(state, from);
+        if (at < 0)
+        {
+            // On no place (a seat card a screen still draws, or a place that just went): where it would be, by its seat's number.
+            at = 0;
+            while (at < places.Count && from.Kind == LobbyFocusKind.Seat && places[at] is { Kind: LobbyPlaceKind.Player, Seat: { } seat } && seat.Index < from.Index)
+            {
+                at++;
+            }
+
+            if (from.Kind == LobbyFocusKind.InvitePlace)
+            {
+                at = places.Count;
+            }
+
+            at -= step > 0 ? 1 : 0; // the next to the right is the one at its spot
+        }
+
+        for (int i = at + step; i >= 0 && i < places.Count; i += step)
+        {
+            if (CanFocusPlace(places[i], state.Role))
+            {
+                return FocusOfPlace(state, i);
+            }
+        }
+
+        // Off the row's left end: a host's panel is there, and Start is the likeliest next press.
+        return direction == LobbyDirection.Left && state.Role == LobbyRole.Host ? new LobbyFocus(LobbyFocusKind.StartRow) : from;
+    }
+
     private static int IndexOfSame(IReadOnlyList<LobbyPlace> places, LobbyPlace? place)
     {
         if (place == null)

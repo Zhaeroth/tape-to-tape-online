@@ -470,7 +470,8 @@ internal sealed class LobbyView
         _dividers.Clear();
         _lastSeats = new LobbySeat?[capacity];
         _capacity = capacity;
-        SeatLayout layout = LobbyRules.LayoutFor(capacity);
+        // The canvas's width is the new screen's to read; these cards are laid out by anchors, and take only the card's parts from here.
+        LobbyLayout layout = LobbyLayout.For(capacity, LobbyLayout.ReferenceWidth);
         int columns = Math.Max(layout.Columns, 1);
         int rows = Math.Max(layout.Rows, 1);
         for (int i = 0; i < capacity; i++)
@@ -540,7 +541,7 @@ internal sealed class LobbyView
 
         _focusOf[_mode.List.Pointer] = new LobbyFocus(LobbyFocusKind.ModeRow);
         _focusOf[_save.List.Pointer] = new LobbyFocus(LobbyFocusKind.SaveRow);
-        _focusOf[_invite.Pointer] = new LobbyFocus(LobbyFocusKind.InviteRow);
+        _focusOf[_invite.Pointer] = new LobbyFocus(LobbyFocusKind.InvitePlace); // the Invite place's stand-in until the row of places is drawn
         _focusOf[_start.Pointer] = new LobbyFocus(LobbyFocusKind.StartRow);
         LobbyClicks.Bind(_invite, () => Perform(new LobbyPrompt(LobbyButton.Special2, LobbyWords.Invite.Key, LobbyAction.OpenInvitePanel)));
         LobbyClicks.Bind(_start, () => Perform(new LobbyPrompt(LobbyButton.Start, LobbyTerms.Start, LobbyAction.Start)));
@@ -893,7 +894,7 @@ internal sealed class LobbyView
 
         Link(_mode.List, new LobbyFocus(LobbyFocusKind.ModeRow), false);
         Link(_save.List, new LobbyFocus(LobbyFocusKind.SaveRow), false);
-        Link(_invite, new LobbyFocus(LobbyFocusKind.InviteRow), true);
+        Link(_invite, new LobbyFocus(LobbyFocusKind.InvitePlace), true);
         Link(_start, new LobbyFocus(LobbyFocusKind.StartRow), true);
     }
 
@@ -931,7 +932,7 @@ internal sealed class LobbyView
         LobbyFocusKind.Seat when focus.Index < _seats.Count => _seats[focus.Index].Button,
         LobbyFocusKind.ModeRow => _mode.List,
         LobbyFocusKind.SaveRow => _save.List,
-        LobbyFocusKind.InviteRow => _invite,
+        LobbyFocusKind.InvitePlace => _invite,
         LobbyFocusKind.StartRow => _start,
         _ => null,
     };

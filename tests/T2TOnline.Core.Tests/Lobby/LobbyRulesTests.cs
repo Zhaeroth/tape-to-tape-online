@@ -91,9 +91,11 @@ public class LobbyRulesTests
     }
 
     [Fact]
-    public void A_host_alone_starts_on_the_first_empty_seat()
+    public void A_host_alone_starts_on_the_invite_place_and_on_a_grid_on_the_first_empty_seat()
     {
-        Assert.Equal(new LobbyFocus(K.Seat, 1), Default(S.Lobby, Of(Host())));
+        Assert.Equal(new LobbyFocus(K.InvitePlace), Default(S.Lobby, Of(Host())));
+        Assert.Equal(new LobbyFocus(K.Seat, 1), Default(S.Lobby, Of(Host(capacity: 10))));
+        Assert.Equal(new LobbyFocus(K.StartRow), Default(S.Lobby, Of(Host(friends: 2, capacity: 3)))); // nobody to invite and friends here
     }
 
     [Fact]
@@ -125,9 +127,15 @@ public class LobbyRulesTests
     [Fact]
     public void A_friend_arriving_never_moves_focus()
     {
-        var focus = new LobbyFocus(K.Seat, 2);
-        Assert.Equal(focus, LobbyRules.Repair(focus, Host()));
-        Assert.Equal(focus, LobbyRules.Repair(focus, Host(alone: false)));
+        foreach (LobbyFocus focus in new[] { new LobbyFocus(K.Seat, 0), new LobbyFocus(K.InvitePlace), new LobbyFocus(K.StartRow) })
+        {
+            Assert.Equal(focus, LobbyRules.Repair(focus, Host()));
+            Assert.Equal(focus, LobbyRules.Repair(focus, Host(alone: false)));
+            Assert.Equal(focus, LobbyRules.Repair(focus, Host(alone: false), Host()));
+        }
+
+        // On a grid every seat is a card.
+        Assert.Equal(new LobbyFocus(K.Seat, 2), LobbyRules.Repair(new LobbyFocus(K.Seat, 2), Host(capacity: 10)));
     }
 
     // Back, row by row.
@@ -257,11 +265,13 @@ public class LobbyRulesTests
     private static readonly (B, string, LobbyAction) LeaveIt = (B.Back, LobbyWords.LeaveLobby.Key, LobbyAction.Back);
 
     [Fact]
-    public void A_host_on_an_empty_seat_invites()
+    public void A_host_on_the_invite_place_or_an_empty_seat_invites()
     {
         LobbyState state = Host();
         (B, string, LobbyAction) start = (B.Start, LobbyTerms.NewRun, LobbyAction.Start);
-        Assert.Equal(new[] { (B.Confirm, LobbyWords.Invite.Key, LobbyAction.OpenInvitePanel), InviteAnywhere, ModeLeft, ModeRight, start, Settings, CloseIt }, Bar(S.Lobby, new LobbyFocus(K.Seat, 1), Of(state)));
+        (B, string, LobbyAction)[] invites = { (B.Confirm, LobbyWords.Invite.Key, LobbyAction.OpenInvitePanel), InviteAnywhere, ModeLeft, ModeRight, start, Settings, CloseIt };
+        Assert.Equal(invites, Bar(S.Lobby, new LobbyFocus(K.InvitePlace), Of(state)));
+        Assert.Equal(invites, Bar(S.Lobby, new LobbyFocus(K.Seat, 1), Of(Host(capacity: 10)))); // a grid's empty seat
     }
 
     [Fact]
@@ -393,22 +403,16 @@ public class LobbyRulesTests
     }
 
     [Fact]
-    public void Four_seats_are_vertical_splits_and_more_are_five_by_two()
+    public void Focus_moves_along_the_row_of_places_without_wrapping()
     {
-        Assert.Equal(new SeatLayout(4, 1, 277, 700, 184, 32, 57, true), LobbyRules.LayoutFor(4));
-        Assert.Equal(new SeatLayout(4, 1, 277, 700, 184, 32, 57, true), LobbyRules.LayoutFor(2));
-        Assert.Equal(new SeatLayout(5, 2, 222, 391, 96, 24, 46, false), LobbyRules.LayoutFor(5));
-        Assert.Equal(new SeatLayout(5, 2, 222, 391, 96, 24, 46, false), LobbyRules.LayoutFor(10));
-    }
-
-    [Fact]
-    public void Focus_moves_across_four_seats_without_wrapping()
-    {
-        LobbyState state = Host();
+        LobbyState state = Host(friends: 2);
         Assert.Equal(new LobbyFocus(K.Seat, 2), LobbyRules.Move(new LobbyFocus(K.Seat, 1), LobbyDirection.Right, state));
-        Assert.Equal(new LobbyFocus(K.Seat, 3), LobbyRules.Move(new LobbyFocus(K.Seat, 3), LobbyDirection.Right, state));
+        Assert.Equal(new LobbyFocus(K.InvitePlace), LobbyRules.Move(new LobbyFocus(K.Seat, 2), LobbyDirection.Right, state));
+        Assert.Equal(new LobbyFocus(K.InvitePlace), LobbyRules.Move(new LobbyFocus(K.InvitePlace), LobbyDirection.Right, state));
+        Assert.Equal(new LobbyFocus(K.Seat, 2), LobbyRules.Move(new LobbyFocus(K.InvitePlace), LobbyDirection.Left, state));
         Assert.Equal(new LobbyFocus(K.Seat, 2), LobbyRules.Move(new LobbyFocus(K.Seat, 2), LobbyDirection.Up, state));
         Assert.Equal(new LobbyFocus(K.Seat, 2), LobbyRules.Move(new LobbyFocus(K.Seat, 2), LobbyDirection.Down, state));
+        Assert.Equal(new LobbyFocus(K.InvitePlace), LobbyRules.Move(new LobbyFocus(K.InvitePlace), LobbyDirection.Up, state));
     }
 
     [Fact]
@@ -453,7 +457,7 @@ public class LobbyRulesTests
     }
 
     [Fact]
-    public void The_hosts_column_runs_mode_save_invite_start_and_stops_at_its_ends()
+    public void The_hosts_panel_runs_mode_save_start_with_no_invite_row_and_stops_at_its_ends()
     {
         LobbyState state = Host();
         LobbyFocus at = new(K.ModeRow);
@@ -461,30 +465,31 @@ public class LobbyRulesTests
         at = LobbyRules.Move(at, LobbyDirection.Down, state);
         Assert.Equal(new LobbyFocus(K.SaveRow), at);
         at = LobbyRules.Move(at, LobbyDirection.Down, state);
-        Assert.Equal(new LobbyFocus(K.InviteRow), at);
-        at = LobbyRules.Move(at, LobbyDirection.Down, state);
         Assert.Equal(new LobbyFocus(K.StartRow), at);
         Assert.Equal(at, LobbyRules.Move(at, LobbyDirection.Down, state));
         Assert.Equal(at, LobbyRules.Move(at, LobbyDirection.Left, state));
-        Assert.Equal(new LobbyFocus(K.InviteRow), LobbyRules.Move(at, LobbyDirection.Up, state));
+        Assert.Equal(new LobbyFocus(K.SaveRow), LobbyRules.Move(at, LobbyDirection.Up, state));
+        Assert.Equal(new LobbyFocus(K.SaveRow), LobbyRules.Move(at, LobbyDirection.Up, Host(capacity: 10))); // the grid's panel too
     }
 
     [Fact]
-    public void Quick_game_has_no_save_row_and_a_full_lobby_no_invite_row()
+    public void Quick_game_has_no_save_row()
     {
         LobbyState quick = Host(mode: LobbyMode.QuickGame);
-        Assert.Equal(new LobbyFocus(K.InviteRow), LobbyRules.Move(new LobbyFocus(K.ModeRow), LobbyDirection.Down, quick));
+        Assert.Equal(new LobbyFocus(K.StartRow), LobbyRules.Move(new LobbyFocus(K.ModeRow), LobbyDirection.Down, quick));
+        Assert.Equal(new LobbyFocus(K.ModeRow), LobbyRules.Move(new LobbyFocus(K.StartRow), LobbyDirection.Up, quick));
 
         LobbyState full = Host(friends: 2, capacity: 3);
         Assert.Equal(new LobbyFocus(K.StartRow), LobbyRules.Move(new LobbyFocus(K.SaveRow), LobbyDirection.Down, full));
     }
 
     [Fact]
-    public void Right_from_the_rows_goes_to_an_empty_seat_first()
+    public void Right_from_the_panel_goes_to_the_first_place_and_on_a_grid_to_an_empty_seat_first()
     {
-        Assert.Equal(new LobbyFocus(K.Seat, 1), LobbyRules.Move(new LobbyFocus(K.StartRow), LobbyDirection.Right, Host()));
-        Assert.Equal(new LobbyFocus(K.Seat, 2), LobbyRules.Move(new LobbyFocus(K.StartRow), LobbyDirection.Right, Host(alone: false)));
+        Assert.Equal(new LobbyFocus(K.Seat, 0), LobbyRules.Move(new LobbyFocus(K.StartRow), LobbyDirection.Right, Host()));
+        Assert.Equal(new LobbyFocus(K.Seat, 0), LobbyRules.Move(new LobbyFocus(K.StartRow), LobbyDirection.Right, Host(alone: false)));
         Assert.Equal(new LobbyFocus(K.Seat, 0), LobbyRules.Move(new LobbyFocus(K.StartRow), LobbyDirection.Right, Host(friends: 2, capacity: 3)));
+        Assert.Equal(new LobbyFocus(K.Seat, 2), LobbyRules.Move(new LobbyFocus(K.StartRow), LobbyDirection.Right, Host(alone: false, capacity: 10)));
     }
 
     [Fact]
@@ -492,9 +497,13 @@ public class LobbyRulesTests
     {
         Assert.Equal(new LobbyFocus(K.ModeRow), LobbyRules.Repair(new LobbyFocus(K.SaveRow), Host(mode: LobbyMode.QuickGame)));
         Assert.Equal(new LobbyFocus(K.SaveRow), LobbyRules.Repair(new LobbyFocus(K.SaveRow), Host()));
-        Assert.Equal(new LobbyFocus(K.StartRow), LobbyRules.Repair(new LobbyFocus(K.InviteRow), Host(friends: 2, capacity: 3)));
-        Assert.Equal(new LobbyFocus(K.InviteRow), LobbyRules.Repair(new LobbyFocus(K.InviteRow), Host()));
-        Assert.Equal(new LobbyFocus(K.Seat, 1), LobbyRules.Repair(new LobbyFocus(K.Seat, 99), Host()));
+
+        // The Invite place gone (the last seat taken): the last place, where who took it is.
+        Assert.Equal(new LobbyFocus(K.Seat, 2), LobbyRules.Repair(new LobbyFocus(K.InvitePlace), Host(friends: 2, capacity: 3)));
+        Assert.Equal(new LobbyFocus(K.InvitePlace), LobbyRules.Repair(new LobbyFocus(K.InvitePlace), Host()));
+        Assert.Equal(new LobbyFocus(K.InvitePlace), LobbyRules.Repair(new LobbyFocus(K.Seat, 99), Host())); // nowhere: the first focus
+        Assert.Equal(new LobbyFocus(K.InvitePlace), LobbyRules.Repair(new LobbyFocus(K.Seat, 2), Host())); // an open seat is no place
+        Assert.Equal(new LobbyFocus(K.StartRow), LobbyRules.Repair(new LobbyFocus(K.InvitePlace), Host(capacity: 10, alone: false))); // a grid has no Invite place
 
         // A friend's focus on a card that emptied: their own card.
         Assert.Equal(new LobbyFocus(K.Seat, 1), LobbyRules.Repair(new LobbyFocus(K.Seat, 3), Friend()));
@@ -653,11 +662,12 @@ public class LobbyRulesTests
         LobbyState state = AllInvited();
         Assert.True(LobbyRules.HasRoomToInvite(state));
 
-        // Y, and A on a seat held only by an invite, open the list; the Invite row stays in the column.
+        // Y, and A on a seat held only by an invite, open the list; with every seat held there's no Invite place, and the ghosts take focus.
         Assert.Contains(InviteAnywhere, Bar(S.Lobby, new LobbyFocus(K.StartRow), Of(state)));
         Assert.Contains((B.Confirm, LobbyWords.Invite.Key, LobbyAction.OpenInvitePanel), Bar(S.Lobby, new LobbyFocus(K.Seat, 1), Of(state)));
-        Assert.Equal(new LobbyFocus(K.InviteRow), LobbyRules.Move(new LobbyFocus(K.StartRow), LobbyDirection.Up, state));
-        Assert.Equal(new LobbyFocus(K.InviteRow), LobbyRules.Repair(new LobbyFocus(K.InviteRow), state));
+        Assert.DoesNotContain(state.Places, p => p.Kind == LobbyPlaceKind.Invite);
+        Assert.Equal(new LobbyFocus(K.Seat, 2), LobbyRules.Move(new LobbyFocus(K.Seat, 1), LobbyDirection.Right, state));
+        Assert.Equal(new LobbyFocus(K.Seat, 2), LobbyRules.Repair(new LobbyFocus(K.InvitePlace), state));
     }
 
     [Fact]

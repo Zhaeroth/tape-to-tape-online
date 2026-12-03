@@ -130,7 +130,7 @@ internal sealed class SeatCard
     }
 
     /// <summary>Makes the card for seat <paramref name="index"/>, laid out for <paramref name="layout"/>. Its parts' places come from its width at <see cref="Show"/>.</summary>
-    public static SeatCard Make(Transform parent, int index, in SeatLayout layout)
+    public static SeatCard Make(Transform parent, int index, LobbyLayout layout)
     {
         // Made asleep and placed only once its panel is renamed: an animator binds its curves as it wakes, and a seat made for a lobby that grew wakes at once.
         string seatName = $"Seat{index}";

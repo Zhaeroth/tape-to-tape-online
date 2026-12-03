@@ -244,30 +244,26 @@ internal static partial class LobbyUiCheck
 
     private static IEnumerable<Wait> StepWalkMoves()
     {
+        // A host alone: the row is their own place and the Invite place, where the cursor starts (LobbyRules.Move, D152).
         (PadButtons, string, LobbyFocus)[] walk =
         {
-            (PadButtons.DPadRight, "right", Seat(2)),
-            (PadButtons.DPadRight, "right", Seat(3)),
-            (PadButtons.DPadRight, "right, the seats' end", Seat(3)),
-            (PadButtons.DPadUp, "up, on a seat", Seat(3)),
-            (PadButtons.DPadDown, "down, on a seat", Seat(3)),
-            (PadButtons.DPadLeft, "left", Seat(2)),
-            (PadButtons.DPadLeft, "left", Seat(1)),
-            (PadButtons.DPadLeft, "left", Seat(0)),
-            (PadButtons.DPadLeft, "left, off the seats", Row(LobbyFocusKind.StartRow)),
+            (PadButtons.DPadRight, "right, the row's end", Invite()),
+            (PadButtons.DPadUp, "up, on a place", Invite()),
+            (PadButtons.DPadDown, "down, on a place", Invite()),
+            (PadButtons.DPadLeft, "left, the host's own place", Seat(0)),
+            (PadButtons.DPadLeft, "left, off the row", Row(LobbyFocusKind.StartRow)),
             (PadButtons.DPadLeft, "left, the column's edge", Row(LobbyFocusKind.StartRow)),
             (PadButtons.DPadDown, "down, the column's end", Row(LobbyFocusKind.StartRow)),
-            (PadButtons.DPadUp, "up", Row(LobbyFocusKind.InviteRow)),
             (PadButtons.DPadUp, "up", Row(LobbyFocusKind.SaveRow)),
             (PadButtons.DPadUp, "up", Row(LobbyFocusKind.ModeRow)),
             (PadButtons.DPadUp, "up, the column's top", Row(LobbyFocusKind.ModeRow)),
             (PadButtons.DPadDown, "down", Row(LobbyFocusKind.SaveRow)),
-            (PadButtons.DPadDown, "down", Row(LobbyFocusKind.InviteRow)),
-            (PadButtons.DPadLeft, "left on Invite, the column's edge", Row(LobbyFocusKind.InviteRow)),
-            (PadButtons.DPadRight, "right, off Invite", Seat(1)),
+            (PadButtons.DPadDown, "down", Row(LobbyFocusKind.StartRow)),
+            (PadButtons.DPadRight, "right, off Start", Seat(0)),
+            (PadButtons.DPadRight, "right", Invite()),
             (PadButtons.DPadLeft, "left", Seat(0)),
             (PadButtons.DPadLeft, "left", Row(LobbyFocusKind.StartRow)),
-            (PadButtons.DPadRight, "right, off Start", Seat(1)),
+            (PadButtons.DPadRight, "right, off Start", Seat(0)),
         };
         foreach ((PadButtons button, string what, LobbyFocus focus) in walk)
         {
@@ -384,12 +380,12 @@ internal static partial class LobbyUiCheck
     private static IEnumerable<Wait> StepWalkInvite()
     {
         LobbyView lobby = Lobby();
-        foreach (Wait wait in MoveTo(Seat(1)))
+        foreach (Wait wait in MoveTo(Invite()))
         {
             yield return wait;
         }
 
-        foreach (Wait wait in Press("A on the empty seat", PadButtons.A, () => lobby.PanelOpen && CursorInShell(), "the friends list, its cursor in it"))
+        foreach (Wait wait in Press("A on the Invite place", PadButtons.A, () => lobby.PanelOpen && CursorInShell(), "the friends list, its cursor in it"))
         {
             yield return wait;
         }
@@ -449,7 +445,7 @@ internal static partial class LobbyUiCheck
         }
 
         Expect("RB, Y and Start on the list", () => lobby.PanelOpen && Sd().TourModeChanges == modes && CursorPointer() == on && Flow().Host == LobbyHostState.Open, "nothing: the list has the bar");
-        foreach (Wait wait in Press("B on the list", PadButtons.B, () => !lobby.PanelOpen && FocusIs(Seat(1)) && CursorInShell(), "back on that seat", snap: "panel_back_on_seat"))
+        foreach (Wait wait in Press("B on the list", PadButtons.B, () => !lobby.PanelOpen && FocusIs(Invite()) && CursorInShell(), "back on the Invite place", snap: "panel_back_on_invite"))
         {
             yield return wait;
         }
@@ -459,28 +455,12 @@ internal static partial class LobbyUiCheck
             yield return wait;
         }
 
-        foreach (Wait wait in Press("B on the list", PadButtons.B, () => !lobby.PanelOpen && FocusIs(Seat(1)) && CursorInShell(), "back on that seat"))
+        foreach (Wait wait in Press("B on the list", PadButtons.B, () => !lobby.PanelOpen && FocusIs(Invite()) && CursorInShell(), "back on the Invite place"))
         {
             yield return wait;
         }
 
-        foreach (Wait wait in MoveTo(Row(LobbyFocusKind.InviteRow)))
-        {
-            yield return wait;
-        }
-
-        foreach (Wait wait in Press("A on Invite", PadButtons.A, () => lobby.PanelOpen && CursorInShell(), "the friends list"))
-        {
-            yield return wait;
-        }
-
-        // A press on a friend, straight away: the one that opened it may still be going. No invite either way, while a tour runs; the screen's own half second is what's asked here.
-        foreach (Wait wait in Press("B on the list", PadButtons.B, () => !lobby.PanelOpen && FocusIs(Row(LobbyFocusKind.InviteRow)) && CursorInShell(), "back on Invite"))
-        {
-            yield return wait;
-        }
-
-        foreach (Wait wait in MoveTo(Seat(1)))
+        foreach (Wait wait in MoveTo(Seat(0)))
         {
             yield return wait;
         }
@@ -495,25 +475,25 @@ internal static partial class LobbyUiCheck
             yield return wait;
         }
 
-        CheckHold("right held", seen, Seat(2), Seat(3));
+        CheckHold("right held", seen, Invite());
         foreach (Wait wait in HoldWatching("D-pad left", p => p.Hold(PadButtons.DPadLeft), p => p.Let(PadButtons.DPadLeft), 2.2, seen))
         {
             yield return wait;
         }
 
-        CheckHold("left held", seen, Seat(2), Seat(1), Seat(0), Row(LobbyFocusKind.StartRow));
+        CheckHold("left held", seen, Seat(0), Row(LobbyFocusKind.StartRow));
         foreach (Wait wait in HoldWatching("the stick up", p => p.Stick(0, 1), p => p.Stick(0, 0), 2.2, seen))
         {
             yield return wait;
         }
 
-        CheckHold("the stick held up", seen, Row(LobbyFocusKind.InviteRow), Row(LobbyFocusKind.SaveRow), Row(LobbyFocusKind.ModeRow));
+        CheckHold("the stick held up", seen, Row(LobbyFocusKind.SaveRow), Row(LobbyFocusKind.ModeRow));
         foreach (Wait wait in HoldWatching("the stick down", p => p.Stick(0, -1), p => p.Stick(0, 0), 2.2, seen))
         {
             yield return wait;
         }
 
-        CheckHold("the stick held down", seen, Row(LobbyFocusKind.SaveRow), Row(LobbyFocusKind.InviteRow), Row(LobbyFocusKind.StartRow));
+        CheckHold("the stick held down", seen, Row(LobbyFocusKind.SaveRow), Row(LobbyFocusKind.StartRow));
 
         // What a hold does on a selector, whose left and right are a change of value: said, for the eye.
         foreach (Wait wait in MoveTo(Row(LobbyFocusKind.ModeRow)))
@@ -600,7 +580,7 @@ internal static partial class LobbyUiCheck
 
         Expect("the lobby after the back-out", () => Flow().Host == LobbyHostState.Open && LobbyShell.IsShown && !LobbyShell.HandingOver && !Title().m_IsExiting && !Title().m_IsStartingRun, "the flow Open, the shell live, the title not leaving");
         Expect("the cursor after the back-out", () => FocusIs(Row(LobbyFocusKind.StartRow)) && CursorInShell(), "on Start");
-        foreach (Wait wait in Press("up", PadButtons.DPadUp, () => FocusIs(Row(LobbyFocusKind.InviteRow)), "the cursor on Invite: the lobby answers", snap: "alive_after_backout"))
+        foreach (Wait wait in Press("up", PadButtons.DPadUp, () => FocusIs(AboveStart()), $"the cursor on {Named(AboveStart())}: the lobby answers", snap: "alive_after_backout"))
         {
             yield return wait;
         }
@@ -993,7 +973,7 @@ internal static partial class LobbyUiCheck
 
     private static IEnumerable<Wait> OpenLobby(string what)
     {
-        foreach (Wait wait in Press(what, PadButtons.A, () => Flow().Host == LobbyHostState.Open && LobbyShell.IsIdle && LobbyShell.Kind == ShellKind.Lobby && FocusIs(Seat(1)) && CursorInShell(), "a real session, the lobby, the cursor on the first empty seat", within: 20 + ShellSeconds))
+        foreach (Wait wait in Press(what, PadButtons.A, () => Flow().Host == LobbyHostState.Open && LobbyShell.IsIdle && LobbyShell.Kind == ShellKind.Lobby && FocusIs(Invite()) && CursorInShell(), "a real session, the lobby, the cursor on the Invite place", within: 20 + ShellSeconds))
         {
             yield return wait;
         }
@@ -1207,7 +1187,7 @@ internal static partial class LobbyUiCheck
             yield return wait;
         }
 
-        foreach (Wait wait in Press("up, after the lock", PadButtons.DPadUp, () => FocusIs(Row(LobbyFocusKind.InviteRow)), "the lobby answers"))
+        foreach (Wait wait in Press("up, after the lock", PadButtons.DPadUp, () => FocusIs(AboveStart()), "the lobby answers"))
         {
             yield return wait;
         }
@@ -1295,20 +1275,20 @@ internal static partial class LobbyUiCheck
 
     private static PadButtons StepTowards(in LobbyFocus at, in LobbyFocus to, LobbyState state)
     {
-        bool toColumn = to.Kind != LobbyFocusKind.Seat;
-        if (at.Kind == LobbyFocusKind.Seat)
+        bool toColumn = to.Kind is not (LobbyFocusKind.Seat or LobbyFocusKind.InvitePlace);
+        if (at.Kind is LobbyFocusKind.Seat or LobbyFocusKind.InvitePlace)
         {
             if (toColumn)
             {
                 return PadButtons.DPadLeft;
             }
 
-            return at.Index < to.Index ? PadButtons.DPadRight : PadButtons.DPadLeft;
+            return PlaceOrder(at, state) < PlaceOrder(to, state) ? PadButtons.DPadRight : PadButtons.DPadLeft;
         }
 
         if (!toColumn)
         {
-            // A selector's right is a change of value: the way into the seats is from Invite or Start.
+            // A selector's right is a change of value: the way into the places is from Start.
             return at.Kind is LobbyFocusKind.ModeRow or LobbyFocusKind.SaveRow ? PadButtons.DPadDown : PadButtons.DPadRight;
         }
 
@@ -1319,9 +1299,12 @@ internal static partial class LobbyUiCheck
     {
         LobbyFocusKind.ModeRow => 0,
         LobbyFocusKind.SaveRow => 1,
-        LobbyFocusKind.InviteRow => 2,
-        _ => 3,
+        _ => 2,
     };
+
+    /// <summary>Where a focus is along the row: its place's index (the Invite place last), or by its seat's number on a board that draws seats.</summary>
+    private static int PlaceOrder(in LobbyFocus focus, LobbyState state) =>
+        LobbyRules.PlaceIndexOf(state, focus) is >= 0 and var at ? at : focus.Kind == LobbyFocusKind.InvitePlace ? int.MaxValue : focus.Index;
 
     /// <summary>
     /// A press and its assertion, the state said either way; a screenshot at the stop. Not made once an expectation of the
@@ -1712,11 +1695,16 @@ internal static partial class LobbyUiCheck
 
     private static LobbyFocus Row(LobbyFocusKind kind) => new(kind);
 
+    private static LobbyFocus Invite() => new(LobbyFocusKind.InvitePlace);
+
+    /// <summary>The panel's row above Start: Co-op Save in Campaign, Game Mode in Quick Game.</summary>
+    private static LobbyFocus AboveStart() => Row(Sd().Actions.Snapshot().Mode == LobbyMode.Campaign ? LobbyFocusKind.SaveRow : LobbyFocusKind.ModeRow);
+
     private static string Named(in LobbyFocus focus) => focus.Kind == LobbyFocusKind.Seat ? $"seat {focus.Index + 1}" : focus.Kind switch
     {
         LobbyFocusKind.ModeRow => "the mode",
         LobbyFocusKind.SaveRow => "the save",
-        LobbyFocusKind.InviteRow => "Invite",
+        LobbyFocusKind.InvitePlace => "the Invite place",
         LobbyFocusKind.StartRow => "Start",
         _ => focus.Kind.ToString(),
     };

@@ -658,13 +658,14 @@ internal static partial class LobbyUiCheck
 
         string glyph = Glyph();
         var visited = new List<(KeyRow Row, AbstractNavigable? At)>();
+        // A host alone: the cursor starts on the Invite place, after the host's own (LobbyRules.Move, D152), as the pad walk's.
         foreach ((PadButtons button, string what, LobbyFocus focus) in new[]
         {
-            (PadButtons.DPadRight, "right", Seat(2)),
-            (PadButtons.DPadLeft, "left", Seat(1)),
-            (PadButtons.DPadLeft, "left, the host's own seat", Seat(0)), // a host's cursor reaches every seat, its own too (LobbyRules.Move), as the pad walk's
-            (PadButtons.DPadLeft, "left, off the seats", Row(LobbyFocusKind.StartRow)),
-            (PadButtons.DPadUp, "up", Row(LobbyFocusKind.InviteRow)),
+            (PadButtons.DPadLeft, "left, the host's own place", Seat(0)),
+            (PadButtons.DPadRight, "right, the Invite place", Invite()),
+            (PadButtons.DPadLeft, "left", Seat(0)),
+            (PadButtons.DPadLeft, "left, off the row", Row(LobbyFocusKind.StartRow)),
+            (PadButtons.DPadUp, "up", AboveStart()),
             (PadButtons.DPadDown, "down", Row(LobbyFocusKind.StartRow)),
         })
         {
