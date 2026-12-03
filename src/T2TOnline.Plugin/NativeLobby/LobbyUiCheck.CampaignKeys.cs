@@ -369,7 +369,7 @@ internal static partial class LobbyUiCheck
             yield return Soft(() => SeatOf(open, friend, out _, out bool ready) && ready, ControllerAnswerSeconds, "the friend ready");
         }
 
-        // friends=4 (three virtual friends): all five on the campaign's side, its count label read.
+        // friends=4 (three virtual friends): all five on the campaign's side, its count label read ("5/6").
         StepNote($"campaign: {CampaignTour.SidesKey}=on: the count labels: {CountLabels(open)}");
         if (moved && wanted == CampaignTour.SideRight && VirtualCount() == 3)
         {

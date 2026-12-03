@@ -17,7 +17,9 @@ public static class TourEnd
 {
     /// <summary>
     /// The game's settings files: what a tour changes in them (the window, the language) it puts back itself before it ends
-    /// (and says so when it can't), so a refused write of one leaves nothing of the tour's in memory.
+    /// (and says so when it can't), so a refused write of one leaves nothing of the tour's in memory. A step that changes what
+    /// it can't put back (the Quick Game rules page's lists, kept in Easy Save's cache of <c>GameplaySettings.es3</c>) counts
+    /// it with the player's data held instead.
     /// </summary>
     public static IReadOnlyList<string> SettingsFiles { get; } = new[] { "config.es3", "GameplaySettings.es3" };
 

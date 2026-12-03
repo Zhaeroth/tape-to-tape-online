@@ -16,7 +16,7 @@ using T2TOnline.Plugin.Streaming;
 
 namespace T2TOnline.Plugin.NativeLobby;
 
-// onepc's five=on (Core's OnePcTour.FiveStep and FourStep): a Quick Game with
+// onepc's five=on (Core's OnePcTour.FiveStep and FourStep; D151: who skates with five on a side of 5 skaters, and of 4): a Quick Game with
 // all five people on one side. The game's own screens decide it, as on a couch: on the controller screen each friend presses left and
 // A on their own pad (the one-PC friend's over Steam, each virtual friend's over its link), the host's pad the same; the host's Start
 // opens the rules page, whose skater list the game fills by the sides (RefreshItems keeps an option when it + 1 covers the bigger
@@ -138,6 +138,12 @@ internal static partial class LobbyUiCheck
                 yield break;
             }
 
+            // Its Finish saves the lists into Easy Save's cache of GameplaySettings.es3 (BaseGameSettings.SaveSettings, location
+            // Cache, then the file): the save guard refuses the file's write, not the cache, and the game's next save of that file
+            // (any gameplay setting, Settings.GameplaySettings.SaveSettings, which reads nothing back first) would write this
+            // page's count and period, which no step puts back. So the tour never stays open after this page: it quits with its
+            // holds on, as after a refused save of the player's data (Core's TourEnd).
+            TourHolds.GameKeeps("the Quick Game rules page's skater count and period (GameplaySettings.es3, in Easy Save's cache)");
             foreach (Wait wait in Tap(PadButtons.Start))
             {
                 yield return wait;

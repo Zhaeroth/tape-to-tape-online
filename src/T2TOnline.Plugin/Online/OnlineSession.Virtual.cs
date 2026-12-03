@@ -10,6 +10,7 @@ using T2TOnline.Core.Session;
 using T2TOnline.Plugin.Diagnostics;
 using T2TOnline.Plugin.NativeLobby;
 using T2TOnline.Plugin.Startup;
+using T2TOnline.Steam;
 
 namespace T2TOnline.Plugin.Online;
 
@@ -34,6 +35,7 @@ internal sealed partial class OnlineSession
     private bool _tourAdmitsTour;
     private ulong _tourAdmitsSelf;
     private VirtualFriends? _tourAdmitsHub;
+    private Func<ulong, string, string?>? _seatNameOf;
 
     /// <summary>This hosting's virtual friends, for a check tour (null outside a tour that asked for them).</summary>
     internal VirtualFriends? VirtualFriends => _virtual;
@@ -49,6 +51,12 @@ internal sealed partial class OnlineSession
 
     /// <summary>True when <paramref name="steamId"/> is a virtual friend in the lobby now.</summary>
     private bool IsVirtualMember(ulong steamId) => _virtual?.IsMember(steamId) == true;
+
+    /// <summary>
+    /// A seat's name for the lobby's screen: Steam's for a person, the board's (<paramref name="board"/>) for a virtual friend, whom
+    /// Steam is never asked about.
+    /// </summary>
+    private string SeatNameOf(ulong steamId, string board) => IsVirtualPeer(steamId) ? board : SteamFriends.GetFriendPersonaName(steamId);
 
     /// <summary>The check tour seats its virtual friends now: each says hello. Returns how many did.</summary>
     internal int TourSeatVirtualFriends() => _virtual is { Ended: false } hub && !_virtualFailed ? hub.JoinAll() : 0;

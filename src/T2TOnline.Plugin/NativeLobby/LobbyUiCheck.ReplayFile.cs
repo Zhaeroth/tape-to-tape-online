@@ -14,8 +14,8 @@ using T2TOnline.Plugin.Streaming;
 
 namespace T2TOnline.Plugin.NativeLobby;
 
-// The replay tour with file= (Core's ReplayFileTour): a chosen recording from an earlier launch (a
-// five-player Quick Game, recorded by the host's relay) loaded fresh by F2 and played as a friend's game draws it, outside any
+// The replay tour with file= (Core's ReplayFileTour): a chosen recording from an earlier launch (a five-player Quick Game that
+// onepc's five=on record=on had the host's relay record, say) loaded fresh by F2 and played as a friend's game draws it, outside any
 // session; a picture mid-playback; then the playback's own lines read back: the player markers it mirrored (one per person) and
 // the HUD messages it applied. Looked for in dev\streams, then in the tour folders, newest first. Missing, unreadable, made by
 // another protocol or a campaign's: refused with a plain line before F2 is pressed (a campaign match loads only for a friend

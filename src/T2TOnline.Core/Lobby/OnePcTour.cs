@@ -24,8 +24,9 @@ public enum OnePcExtras
 
 /// <summary>
 /// <c>onepc</c> with virtual friends (D154) and the keys that test five players on one PC: Ready that counts (D153), drops and
-/// returns of several at once, and a Quick Game with five on one side, recorded for the replay tour. Each key
-/// adds its steps to <see cref="UiCheckPlan.OnePcWithVirtualFriends"/>; each plan is one object for the same keys every time.
+/// returns of several at once, and a Quick Game with five on one side (D151: who skates with 5 skaters to a side, and with 4),
+/// recorded for the replay tour. Each key adds its steps to <see cref="UiCheckPlan.OnePcWithVirtualFriends"/>; each plan is one
+/// object for the same keys every time.
 /// </summary>
 public static class OnePcTour
 {
@@ -228,7 +229,7 @@ public static class OnePcTour
 
                 if (extras.HasFlag(OnePcExtras.Drops))
                 {
-                    list.Add(new UiCheckStep(DropsStep, "Two virtual friends dropped at once: both Reconnecting with their kept seconds, the count; both returned to the same seats; one dropped and never returned: its seat let go at its time, its place gone; back as a new arrival while the pad's left is held from the Invite place: the held press never lands on the card still popping", Needs: UiCheckNeeds.PlayersSettings));
+                    list.Add(new UiCheckStep(DropsStep, "Two virtual friends dropped at once: both Reconnecting with their kept seconds, the count; both returned to the same seats; one dropped and never returned: its kept seat let go at its time, its place gone when its own window ends; back as a new arrival while the pad's left is held from the Invite place: the held press never lands on the card still popping (judged with room left after the arrival: friends=3)", Needs: UiCheckNeeds.PlayersSettings));
                 }
             }
 

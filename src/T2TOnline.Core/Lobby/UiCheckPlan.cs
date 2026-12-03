@@ -243,7 +243,7 @@ public static class UiCheckPlan
         new UiCheckStep("finish", "Everything back; the files compared", UiCheckStepKind.Finish),
     };
 
-    /// <summary>The tour of a friend's own screens: <c>screens friend</c>.</summary>
+    /// <summary>The tour of a friend's own screens, drawn on this PC from made-up state: <c>screens friend</c>.</summary>
     public const string ScreensFriendName = "screens friend";
 
     /// <summary><c>screens friend</c>'s step: a friend's own screens from made-up state.</summary>

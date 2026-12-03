@@ -5,7 +5,7 @@ using T2TOnline.Core.Session;
 
 namespace T2TOnline.Core.Tests.Lobby;
 
-/// <summary>The check tours' read of the host's seat line (D151) and its judges against the rules for five players.</summary>
+/// <summary>The check tours' read of the host's seat line and its judges against the five-player rules (D151).</summary>
 public class TourSeatLineTests
 {
     private static readonly MatchSeat Keyboard = new(0, "the host, keyboard", SeatTeam.None, SeatControl.Nothing);

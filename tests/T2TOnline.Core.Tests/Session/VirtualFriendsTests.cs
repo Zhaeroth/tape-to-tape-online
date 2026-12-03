@@ -214,6 +214,35 @@ public class VirtualFriendsTests
     }
 
     [Fact]
+    public void A_friend_dropped_in_the_lobby_stays_in_it_past_the_hosts_kept_seat_until_its_own_window_ends()
+    {
+        var h = new Harness(1);
+        h.Host.PublishBoard(Board(LobbyPhase.Open, 1), h.Now);
+        h.Hub.JoinAll();
+        h.Run(1 * Second);
+        Assert.Equal(LobbyFriendState.InLobby, h.Hub.FlowOf(0));
+        ulong id = h.Hub.IdOf(0);
+
+        h.Hub.Drop(0);
+        long cut = h.Now;
+        h.Run(SessionTiming.GoneAfterMicros + Second);
+        Assert.Null(h.Host.Find(id));
+        Assert.Equal(LobbyFriendState.Lost, h.Hub.FlowOf(0));
+
+        // The host's kept seat (the session's, from its time-out) is over by now; the friend still says hello into the cut link,
+        // a lobby member with no seat (a Joining card on the host's screen), as a friend's game does for its own window.
+        h.Run(cut + SessionTiming.GoneAfterMicros + LobbyTiming.KeepSeatInLobbyMicros + (2 * Second) - h.Now);
+        Assert.True(h.Hub.IsMember(id));
+        Assert.Equal(VirtualFriendStage.Joining, h.Hub.StageOf(0));
+
+        // Its own window, from its loss of the host, over: out of the lobby.
+        h.Run(cut + SessionTiming.GoneAfterMicros + LobbyTiming.RejoinInLobbyMicros + (2 * Second) - h.Now);
+        Assert.False(h.Hub.IsMember(id));
+        Assert.Equal(VirtualFriendStage.Gone, h.Hub.StageOf(0));
+        Assert.Contains(h.Lines, l => l == $"Virtual friends: {h.Hub.Tag(0)} gave up getting back.");
+    }
+
+    [Fact]
     public void A_friend_who_leaves_says_goodbye_and_is_out_of_the_lobby()
     {
         var h = new Harness(2);

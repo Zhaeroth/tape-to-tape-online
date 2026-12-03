@@ -98,6 +98,26 @@ internal static partial class TourHolds
         return true;
     }
 
+    /// <summary>
+    /// The game's memory now holds something a step changed and never puts back (<paramref name="what"/>, a name, never a path):
+    /// its next save of it, once the holds let go, would write it. Counted with the player's data held in memory
+    /// (<see cref="PlayerDataHeld"/>), so a tour that was to stay open quits with every hold on instead (Core's
+    /// <see cref="TourEnd.QuitReason"/>); said once per tour and <paramref name="what"/>. Nothing when no tour holds.
+    /// </summary>
+    public static void GameKeeps(string what)
+    {
+        if (!_on)
+        {
+            return;
+        }
+
+        Tally.WriteRefused();
+        if (Tally.First("game " + what))
+        {
+            ModLog.Info($"Lobby check: {what} stays in the game's memory and isn't put back: the tour quits with its holds on rather than stay open.");
+        }
+    }
+
     /// <summary>A setting changed in memory only (counted; said once per tour).</summary>
     public static void SettingHeld()
     {

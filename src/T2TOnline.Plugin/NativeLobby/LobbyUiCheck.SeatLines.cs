@@ -10,7 +10,7 @@ namespace T2TOnline.Plugin.NativeLobby;
 
 // What the tours that host read of each match's seat line (D151; the session's OnlineSession.SeatLine.cs writes it): the newest
 // "Lobby: seats in match N" line written since the match began, read back from this launch's session log, judged by Core's
-// TourSeatLine against the rules for five players. Also the shared stretches the tours with several friends need before a
+// TourSeatLine against the five-player rules (D151). Also the shared stretches the tours with several friends need before a
 // Start: every friend seated, and every friend here and ready (D153), so a Start that must count down never meets the question.
 internal static partial class LobbyUiCheck
 {

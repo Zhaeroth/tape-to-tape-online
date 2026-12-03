@@ -45,7 +45,7 @@ public sealed record TourSeatReading(int Match, string About, int HomeSkaters, i
 }
 
 /// <summary>
-/// The check tours' read of the host's seat line (D151) against the rules for five players: in a campaign
+/// The check tours' read of the host's seat line against the five-player rules (D151): in a campaign
 /// match every human is on the home team with a skater and nobody waits; in a Quick Game nobody on a side waits while that side
 /// has a skater free; with five on one side, 5 skaters seat all five, and 4 is the game's own question (said, not judged).
 /// Game-independent; never throws on what a line holds.
@@ -189,7 +189,7 @@ public static class TourSeatLine
     }
 
     /// <summary>
-    /// What's wrong with five on one side and 5 skaters, or null: five people on one team, that team
+    /// What's wrong with five on one side and 5 skaters (D151), or null: five people on one team, that team
     /// on 5 skaters, each of the five on a skater, nobody waiting.
     /// </summary>
     public static string? FiveOnOneSideProblem(TourSeatReading reading)

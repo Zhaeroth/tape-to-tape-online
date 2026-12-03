@@ -1593,7 +1593,7 @@ internal sealed partial class OnlineSession
             TitleReady = _titleReady,
             WaitingForEveryone = _flow.IsWaitingForEveryone,
             Language = LanguageIndex(),
-            NameOf = static (id, board) => SteamFriends.GetFriendPersonaName(id),
+            NameOf = _seatNameOf ??= SeatNameOf, // a check tour's virtual friend by the board's name, never Steam's (OnlineSession.Virtual.cs)
             CanDraw = NativeLobby.LobbyScreens.CanDraw,
         });
         return _snapshot;

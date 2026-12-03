@@ -12,8 +12,10 @@ namespace T2TOnline.Plugin.NativeLobby;
 
 // onepc's drops=on (Core's OnePcTour.DropsStep): drops and returns of virtual friends in the real lobby, on the host's own paths (the
 // hub cuts a friend's link both ways; the host times them out and keeps their seat, LobbyTiming.KeepSeatInLobbyMicros). Two at once,
-// kept and returned to the same seats; one never returned, its seat let go at its time; then its new arrival while the tour's pad
-// holds left from the Invite place: the view must not land the held press on the card still popping in (LobbyRow.PopSeconds).
+// kept and returned to the same seats; one never returned, its seat let go at its time and its place gone when its own window ends;
+// then its new arrival while the tour's pad holds left from the Invite place: the view must not land the held press on the card
+// still popping in (LobbyRow.PopSeconds). An arrival that fills the lobby takes the Invite place with it, so that press is judged
+// only with room left (friends=3).
 internal static partial class LobbyUiCheck
 {
     // The most the host takes to time a cut friend out (10 s) and show it, with the link's own delay on top.
@@ -72,18 +74,26 @@ internal static partial class LobbyUiCheck
             yield return wait;
         }
 
-        // 2. One never returned: its seat let go at its time, its place gone.
+        // 2. One never returned: its kept seat let go at its time. Its own game says hello into the cut link until its own window
+        // ends (LobbyTiming.RejoinInLobbyMicros from its loss of the host, longer than the kept seat): meanwhile it is in the lobby
+        // with no seat, Joining as any member with none is; then its place goes.
         hub.Drop(0);
         yield return Soft(() => SeatOf(first)?.Stage == SeatStage.Reconnecting, VirtualWithin(DropSeenSeconds), "Reconnecting");
         double keptAt = FrameClock.Seconds;
         StepNote($"one dropped, not to return: {(SeatOf(first) is { } kept ? SeatLine(kept) : "no card")}");
         double keep = LobbyTiming.KeepSeatInLobbyMicros / 1_000_000.0;
-        yield return Soft(() => SeatOf(first) == null, keep + 8, "the seat let go at its time");
+        yield return Soft(() => SeatOf(first) is not { Stage: SeatStage.Reconnecting }, keep + 8, "the kept seat let go at its time");
         double after = FrameClock.Seconds - keptAt;
+        StepNote(string.Create(CultureInfo.InvariantCulture, $"the kept seat went {after:0.0} s after it showed Reconnecting (kept {keep:0} s); then {(SeatOf(first) is { } waiting ? SeatLine(waiting) : "no card")}"));
+        Check("the kept seat let go", () => SeatOf(first) is not { Stage: SeatStage.Reconnecting } && after >= keep - 2,
+            string.Create(CultureInfo.InvariantCulture, $"no Reconnecting card from about {keep:0} s after it showed"));
+        double window = LobbyTiming.RejoinInLobbyMicros / 1_000_000.0;
+        yield return Soft(() => SeatOf(first) == null, VirtualWithin(window - keep + 8), "its own window over, its place gone");
         LobbyState state = session.Actions.Snapshot();
-        StepNote(string.Create(CultureInfo.InvariantCulture, $"the kept seat went {after:0.0} s after it showed Reconnecting (kept {keep:0} s); {state.Players} players, {state.Places.Count} places"));
-        Check("the seat let go", () => SeatOf(first) == null && session.Actions.Snapshot().Players == players - 1 && after >= keep - 2,
-            string.Create(CultureInfo.InvariantCulture, $"its place gone about {keep:0} s after Reconnecting showed, {players - 1} players on the count"));
+        StepNote(string.Create(CultureInfo.InvariantCulture,
+            $"its place went {FrameClock.Seconds - keptAt:0.0} s after Reconnecting showed (its own window {window:0} s); {state.Players} players, {state.Places.Count} places; {session.TourVirtualLine()}"));
+        Check("the seat let go", () => SeatOf(first) == null && session.Actions.Snapshot().Players == players - 1,
+            string.Create(CultureInfo.InvariantCulture, $"its place gone, {players - 1} players on the count"));
         foreach (Wait wait in Snap("drops_let_go", SettleFrames))
         {
             yield return wait;
@@ -119,6 +129,11 @@ internal static partial class LobbyUiCheck
 
         LobbyView lobby = Lobby();
         LobbyFocus before = lobby.Focus;
+
+        // An arrival that fills the lobby takes the Invite place's spot, and focus goes there with it (the place now where the
+        // focused one was, LobbyRules.FocusAfter): the cursor is on the card as it pops by the lobby's own rule, so a held press
+        // can't be judged through it. Judged only with room left after the arrival (friends=3).
+        bool fills = Sd().Actions.Snapshot().Players + 1 >= LobbyState.LobbySize;
         hub.Return(0);
         yield return Soft(() => SeatOf(id) != null || hub.StageOf(0) is VirtualFriendStage.Gone or VirtualFriendStage.Away, VirtualWithin(8), "the friend's hello through, or its window over");
         if (SeatOf(id) == null && hub.StageOf(0) is VirtualFriendStage.Gone or VirtualFriendStage.Away)
@@ -131,6 +146,20 @@ internal static partial class LobbyUiCheck
         if (SeatOf(id) is not { } arrived)
         {
             Fail($"no arrival to hold the press through ({Sd().TourVirtualLine()})");
+            yield break;
+        }
+
+        if (fills)
+        {
+            yield return Soft(() => SeatOf(id)?.Stage == SeatStage.Here, VirtualWithin(12), "the friend Here");
+            StepNote($"the arrival of seat {arrived.Index + 1} fills the lobby: the Invite place went with it, the cursor on {Named(before)} before and on {Named(lobby.Focus)} now; " +
+                "a held press through an arrival is judged only with room left after it (friends=3), not here");
+            Check("the friend back as a new arrival", () => SeatOf(id)?.Stage == SeatStage.Here, "Here on a card of its own");
+            foreach (Wait wait in Snap("drops_arrival_full", SettleFrames))
+            {
+                yield return wait;
+            }
+
             yield break;
         }
 
