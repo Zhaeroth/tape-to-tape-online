@@ -42,6 +42,9 @@ internal sealed class SignalBarsView
     /// <summary>The bars' own width.</summary>
     public const float Width = (SignalBars.Most * BarWidth) + ((SignalBars.Most - 1) * BarGap);
 
+    /// <summary>The round trip's text width as it reads now (at a redraw, never per frame).</summary>
+    public float MsWidth => _ms.gameObject.activeSelf ? _ms.preferredWidth : 0;
+
     /// <summary>Its root: place it (a box of <see cref="Width"/> by 26).</summary>
     public RectTransform Root => _root;
 

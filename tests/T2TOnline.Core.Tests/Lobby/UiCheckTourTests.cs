@@ -24,8 +24,8 @@ public class UiCheckTourTests
 
     [Theory]
     [InlineData("all", 12)]
-    [InlineData("screens", 12)]
-    [InlineData("screens en", 8)]
+    [InlineData("screens", 15)]
+    [InlineData("screens en", 10)]
     [InlineData("screens quick", 8)]
     [InlineData("selfdrive", 8)]
     [InlineData("padwalk", 10)]

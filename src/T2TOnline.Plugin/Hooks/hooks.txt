@@ -2908,6 +2908,7 @@ Tape2Tape.Hockey.UI.BaseGameSettings::m_PowerUpsEnabled
 Tape2Tape.Hockey.UI.BaseGameSettings::m_Injuries
 Tape2Tape.Hockey.UI.BaseGameSettings::RefreshItems  # called only: the host's players' counts for its skater choices
 Tape2Tape.Hockey.UI.GameStartMenusHandler::PlayMatchStartingSound  # called only: the start sound on a friend, as the host's exit plays it
+Tape2Tape.Hockey.UI.ControllerAssignmentFeedbackElement::Play  # called only: a lobby card's arrival pop, on a clone of the controller screen's TeamLogo (audio skipped; Widgets/ArrivalPop.cs)
 Tape2Tape.Customization.UI.T2TUIModule::IsPreparingTitleMenus  # the title's warm-ups: none for friends; a friend's copy is asked for after its own
 
 # The brawl offer and its fight controls as a real view on a friend (Campaign/Menus/BrawlViews.cs,
@@ -3717,7 +3718,6 @@ UnityEngine.Transform::GetChild  # called only
 UnityEngine.Transform::SetPositionAndRotation  # called only
 UnityEngine.Transform::childCount
 UnityEngine.Transform::rotation
-UnityEngine.UI.LayoutElement::ignoreLayout
 UnityEngine.UI.LayoutElement::minWidth
 UnityEngine.Vector2::one
 UnityEngine.Vector2::op_Equality  # called only

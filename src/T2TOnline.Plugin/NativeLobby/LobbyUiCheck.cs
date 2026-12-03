@@ -74,6 +74,8 @@ internal static partial class LobbyUiCheck
         ["scr_lobby"] = StepScrLobby,
         ["scr_langs"] = StepScrLangs,
         ["scr_sizes"] = StepScrSizes,
+        ["scr_lobby_shapes"] = StepScrLobbyShapes,
+        ["scr_lobby_words"] = StepScrLobbyWords,
         ["finish"] = StepFinish,
     };
 

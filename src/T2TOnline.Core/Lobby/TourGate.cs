@@ -167,6 +167,7 @@ public static class TourStarts
         Add(TourPlace.Title, false, "title", "mainwalk", "group", "selection", "back", "shell", "tenopens", "widgets", "handover", "unload", "languages", "sizes",
             "scr_group", "scr_online_group", "scr_browser", "scr_lobby", "scr_settings_online", "scr_report", "scr_backups", "scr_langs", "scr_sizes");
         Add(TourPlace.Title, false, UiCheckPlan.RejoinStep); // screens: the rejoin question over the title (D156)
+        Add(TourPlace.Title, false, "scr_lobby_shapes", "scr_lobby_words"); // screens: the lobby at each shape and in every language (D152)
 
         // selfdrive: the session's flow through its actions.
         Add(TourPlace.Title, false, "sd_period", "sd_browser", "sd_fail");

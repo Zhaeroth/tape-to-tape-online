@@ -77,6 +77,27 @@ FITS = {
     # A corner notice's line (StatusOverlay): the font is Screen.height / 50 (12-48), the text at most 26% of the width less two pads, wrapping.
     # The narrowest window the game runs in, 1024x768, gives size 15 and 248 px of text; a line may wrap to eight lines there: 8 x 248.
     "CornerNotice": {"roles": ["corner"], "font": "corner", "size": 15, "max": 1984},
+    # The lobby's cards at their narrowest (D152, layout A: 160 wide at 4:3; LobbyCardLayout, SeatCard). Options: "upper" measures the text in capitals
+    # (the label's style is upper case), "arg_line" measures it without its argument (the argument has a line of its own), "lines" lets a label wrap to
+    # that many lines (every word must fit one line, the whole that many). The state slot: NotoSans-Black down to 15 (LobbyCardLayout.SlotFloor) in the
+    # tray's 140 less 2 a side; a kept seat's word over its seconds on a second line.
+    "CardSlot": {"roles": ["body black"], "font": "body black", "size": 15, "max": 136},
+    "CardSlotOverSeconds": {"roles": ["body black"], "font": "body black", "size": 15, "max": 136, "arg_line": True},
+    # "You" at the colour band's right: NotoSans-BlackItalic down to 15 in 160 - (14 + 52 + 8) - 14 = 72.
+    "CardHeader": {"roles": ["title button"], "font": "title button", "size": 15, "max": 72},
+    # The host's word in the tray (132 of text) and the Invite place's word (160 less 18 a side = 124): NotoSans-BlackItalic down to 15.
+    "CardWord": {"roles": ["title button"], "font": "title button", "size": 15, "max": 124},
+    # The game's ready banner on the narrowest card: 156 wide, its word in 156 - 12 - 36 = 108, upper case, down to 17.
+    "CardBanner": {"roles": ["title button"], "font": "title button", "size": 17, "max": 108, "upper": True},
+    # The game panel at its narrowest (380: an inner width of 336). A row's label (the Game Settings title: NotoSans-Black, upper case, down to 20).
+    "PanelLabel": {"roles": ["body black"], "font": "body black", "size": 20, "max": 336, "upper": True},
+    # A selector's value and the box's lines (NotoSans-Black, down to 20, in the box's 336 less 16 a side).
+    "PanelValue": {"roles": ["body black"], "font": "body black", "size": 20, "max": 304},
+    # A friend's wait in Start's place: NotoSans-BlackItalic down to 20, two lines, in 336 - 64 - 12 = 260.
+    "PanelWait": {"roles": ["title button"], "font": "title button", "size": 20, "max": 260, "lines": 2},
+    # The Start frame's own button's label (its prefab: NotoSans-BlackItalic 53, auto-size 24-80, upper case), made 260 wide with its floor at 20
+    # (LobbyView.Board): checked at 20 in 260, in the frame's own units (the frame's scale shrinks the text and its box alike).
+    "StartLabel": {"roles": ["title button"], "font": "title button", "size": 20, "max": 260, "upper": True},
 }
 
 # Words that appear in more than one place: the C# name, and the other fits it must also meet (a prompt's title is a header; a button's text also stands
@@ -87,6 +108,29 @@ ALSO = {
     "MakeReport": ["Prompt"],
     # The Online menu's Report a Problem row reads it while a report is made.
     "Making": ["TitleRow"],
+    # The lobby's cards and panel (D152, layout A).
+    "NotReady": ["CardSlot"],
+    "Joining": ["CardSlot"],
+    "Invited": ["CardSlot"],
+    "Reconnecting": ["CardSlotOverSeconds"],
+    "You": ["CardHeader"],
+    "Host": ["CardWord"],
+    "Invite": ["CardWord"],
+    "CoopSave": ["PanelLabel"],
+    "Slot": ["PanelValue"],
+    "WaitingHost": ["PanelWait"],
+}
+
+# The game's own terms the lobby draws in those places (LobbyTerms.cs; their texts are the game's, from its terms table): the fits each must meet.
+TERM_FITS = {
+    "ui/loading_screen/title": ["CardSlot"],
+    "v2ui/controller_assignment/player_ready": ["CardBanner"],
+    "v2ui/choose_meta/game_mode": ["PanelLabel"],
+    "v2ui/title_screen/campaign": ["PanelValue"],
+    "v2ui/title_screen/quick_match": ["PanelValue"],
+    "general/start": ["StartLabel"],
+    "v2ui/title_screen/new_run": ["StartLabel", "PanelValue"],
+    "v2ui/title_screen/continue_run": ["StartLabel"],
 }
 
 STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
@@ -216,8 +260,50 @@ def stand_in(text):
     return re.sub(r"\{\d\}", "0:27", text)
 
 
-def check(words, terms, fonts, game_terms, also=None):
+def measured(fit, text):
+    # The text as the fit's label draws it: its argument on a line of its own, or a stand-in; in capitals when the label's style is upper case.
+    shown = re.sub(r"\{\d\}", "", text).strip() if fit.get("arg_line") else stand_in(text)
+    return shown.upper() if fit.get("upper") else shown
+
+
+def too_wide(fonts, fit, lang, text):
+    # The width over the fit's limit, or None: on one line; or, for a label that wraps, every word on a line and the whole in that many lines.
+    shown = measured(fit, text)
+    spacing = fit.get("spacing", 0.0)
+    lines = fit.get("lines", 1)
+    wide = width(fonts, fit["font"], lang, shown, fit["size"], spacing)
+    if lines <= 1:
+        return wide if wide > fit["max"] else None
+    word = max((width(fonts, fit["font"], lang, w, fit["size"], spacing) for w in shown.split()), default=0.0)
+    return wide if wide > fit["max"] * lines else word if word > fit["max"] else None
+
+
+def check_terms(game_terms, fonts, term_fits):
+    # The game's own terms the lobby draws in a narrow place: each language's text against the fits it must meet (a term the table lacks is a problem).
+    problems = []
+    for term, fit_names in term_fits.items():
+        row = game_terms.get(term)
+        if row is None:
+            problems.append(f"TERM  {term}: not in the game's source")
+            continue
+        for lang, text in zip(LANGS, row):
+            if not text.strip():
+                continue
+            for fit_name in fit_names:
+                fit = FITS[fit_name]
+                for role in fit["roles"]:
+                    missing = sorted({ch for ch in measured(fit, text) if ch != " " and not any(str(ord(ch)) in f["chars"] for f in chain(fonts, role, lang))})
+                    if missing:
+                        problems.append(f"GLYPH {term} {lang} in {role}: {' '.join(missing)}: {text}")
+                wide = too_wide(fonts, fit, lang, text)
+                if wide is not None:
+                    problems.append(f"WIDE  {term} {lang} as {fit_name}: {wide:.0f} over {fit['max']} at size {fit['size']}: {text}")
+    return problems
+
+
+def check(words, terms, fonts, game_terms, also=None, term_fits=None):
     also = ALSO if also is None else also
+    term_fits = TERM_FITS if term_fits is None else term_fits
     problems = []
     arguments = re.compile(r"\{\d\}")
     seen = set()
@@ -254,10 +340,11 @@ def check(words, terms, fonts, game_terms, also=None):
                     if missing:
                         problems.append(f"GLYPH {where} {lang} in {role}: {' '.join(missing)} ({' '.join(f'U+{ord(c):04X}' for c in missing)}): {text}")
                 if fit["font"]:
-                    wide = width(fonts, fit["font"], lang, stand_in(text), fit["size"], fit.get("spacing", 0.0))
-                    if wide > fit["max"]:
+                    wide = too_wide(fonts, fit, lang, text)
+                    if wide is not None:
                         problems.append(f"WIDE  {where} {lang} as {fit_name}: {wide:.0f} over {fit['max']} at size {fit['size']}: {text}")
     if game_terms is not None:
+        problems += check_terms(game_terms, fonts, term_fits)
         for term in terms:
             row = game_terms.get(term)
             if row is None:
@@ -286,9 +373,9 @@ class SelfTest(unittest.TestCase):
     def word(name="Ok", fit="Sentence", text="Ok", texts=None, key=None):
         return {"name": name, "key": key or f"t2t/{name.lower()}", "fit": fit, "texts": texts or [text] * len(LANGS), "line": 1}
 
-    def problems(self, words, terms=("general/back",), fonts=None, game_terms=None, also=None):
+    def problems(self, words, terms=("general/back",), fonts=None, game_terms=None, also=None, term_fits=None):
         with contextlib.redirect_stdout(io.StringIO()):
-            return check(words, list(terms), fonts or self.fonts(), game_terms, also={} if also is None else also)
+            return check(words, list(terms), fonts or self.fonts(), game_terms, also={} if also is None else also, term_fits={} if term_fits is None else term_fits)
 
     def test_a_sound_table_passes(self):
         words = [self.word(), self.word("Title", "TitleRow", "Online Game"), self.word("Left", "Seat", "{0} left")]
@@ -319,6 +406,27 @@ class SelfTest(unittest.TestCase):
         self.assertTrue(any("the term twice" in p for p in self.problems([self.word("A", key="t2t/a"), self.word("B", key="t2t/a")])))
         self.assertTrue(any("has arguments" in p for p in self.problems([self.word(texts=["{0} left"] + ["left"] * (len(LANGS) - 1))])))
         self.assertTrue(any("blank in" in p for p in self.problems([self.word(texts=["Ok"] * (len(LANGS) - 1) + [" "])])))
+
+    def test_the_lobbys_card_options_measure_as_the_label_draws(self):
+        # CardWord: size 15, at most 124; half an em is 7.5 a character, so 16 characters are 120 and 17 are 127.5.
+        self.assertEqual(self.problems([self.word("Short", "Sentence", "x" * 16)], also={"Short": ["CardWord"]}), [])
+        self.assertTrue(any(p.startswith("WIDE") for p in self.problems([self.word("Long", "Sentence", "x" * 17)], also={"Long": ["CardWord"]})))
+        # The argument on its own line: "x" * 16 plus a clock fits CardSlotOverSeconds (136: 18 characters) though the whole wouldn't one line.
+        self.assertEqual(self.problems([self.word("Kept", "Sentence", "x" * 16 + " {0}")], also={"Kept": ["CardSlotOverSeconds"]}), [])
+        self.assertTrue(any(p.startswith("WIDE") for p in self.problems([self.word("Kept", "Sentence", "x" * 16 + " {0}")], also={"Kept": ["CardSlot"]})))
+        # Two lines: every word on a line (PanelWait: size 20, 10 a character, 260 a line: 26 characters), the whole in two.
+        self.assertEqual(self.problems([self.word("Wait", "Sentence", "x" * 20 + " " + "x" * 20)], also={"Wait": ["PanelWait"]}), [])
+        self.assertTrue(any(p.startswith("WIDE") for p in self.problems([self.word("Wait", "Sentence", "x" * 27)], also={"Wait": ["PanelWait"]})))
+
+    def test_upper_case_is_measured_in_capitals(self):
+        self.assertEqual(measured({"upper": True}, "Ready!"), "READY!")
+        self.assertEqual(measured({"arg_line": True}, "Reconnecting {0}"), "Reconnecting")
+
+    def test_the_games_terms_meet_their_fits(self):
+        terms = {"general/back": ["Back"] * len(LANGS), "general/start": ["x" * 10] * len(LANGS), "v2/long": ["x" * 40] * len(LANGS)}
+        self.assertEqual(self.problems([self.word()], game_terms=terms, term_fits={"general/start": ["StartLabel"]}), [])
+        self.assertTrue(any(p.startswith("WIDE") for p in self.problems([self.word()], game_terms=terms, term_fits={"v2/long": ["StartLabel"]})))
+        self.assertTrue(any(p.startswith("TERM") for p in self.problems([self.word()], game_terms=terms, term_fits={"v2/none": ["StartLabel"]})))
 
     def test_a_term_the_game_lacks_is_found(self):
         self.assertTrue(any(p.startswith("TERM") for p in self.problems([self.word()], game_terms={"general/start": ["Start"] * len(LANGS)})))

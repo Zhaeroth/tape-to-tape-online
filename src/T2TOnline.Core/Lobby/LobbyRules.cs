@@ -300,12 +300,6 @@ public enum LobbyStartKind
 /// </summary>
 public static partial class LobbyRules
 {
-    /// <summary>The floor for anything that must be read, in text size on the 1080-high canvas (XAG 101's console floor, Deck's readability).</summary>
-    public const int TextFloor = 26;
-
-    /// <summary>The floor for secondary labels in all caps.</summary>
-    public const int TextFloorCaps = 20;
-
     /// <summary>Where focus starts on <paramref name="screen"/>. A friend arriving never moves it (XAG 114): this is only for a screen's first show.</summary>
     public static LobbyFocus DefaultFocus(LobbyScreen screen, in LobbyScreenFacts facts) => screen switch
     {

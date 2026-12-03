@@ -2,11 +2,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Il2CppBishopGames.Catalogs;
 using Il2CppBishopGames.UI;
-using Il2CppInterop.Runtime;
 using Il2CppRewired;
-using Il2CppTape2Tape.Customization.UI;
 using Il2CppTMPro;
 using T2TOnline.Core.Lobby;
 using T2TOnline.Plugin.Campaign.Menus;
@@ -19,33 +16,22 @@ using UnityEngine.UI;
 namespace T2TOnline.Plugin.NativeLobby;
 
 /// <summary>
-/// The lobby, both roles, a pure function of <see cref="ILobbyActions.Snapshot"/>: seats in four vertical splits with lightning between them (or five by two), the host's column of rows, the status
-/// band, the prompts, the countdown over it all. Nothing here keeps a truth of its own; the one thing it holds is where the cursor is, and <see cref="LobbyRules"/> says where that may be. Focus
-/// doesn't move for an arrival (XAG 114); a row or seat that goes has its focus repaired, and the log says so. The invite panel is a state of this shell.
+/// The lobby, both roles, a pure function of <see cref="ILobbyActions.Snapshot"/> (D152, layout A): the game panel at the left (the mode, the save, Start), one bolt,
+/// and a row of cards, one per place, centred and growing as people come (a board of six to ten: the 5 x 2 grid of seats); the status band with the players' and
+/// the ready count; the prompts; the countdown over it all. Its geometry is Core's (<see cref="LobbyLayout"/>, <see cref="LobbyCardLayout"/>,
+/// <see cref="LobbyPanelLayout"/>, <see cref="LobbyFrameLayout"/>) for the canvas's real width. Nothing here keeps a truth of its own; the one thing it holds is where
+/// the cursor is, and <see cref="LobbyRules"/> says where that may be. Focus stays on the person as places come and go (<see cref="LobbyRules.Repair(in LobbyFocus, LobbyState, LobbyState?)"/>),
+/// and the log says when it can't. The invite panel is a state of this shell.
 /// </summary>
-internal sealed class LobbyView
+internal sealed partial class LobbyView
 {
     private const double RedrawSeconds = 1.0 / 15;
     private const double FriendsSeconds = 2;
     private const float ColumnMin = 430;
     private const float ColumnMax = 560;
-    private const float ColumnSide = 24;
-    private const float ModeTop = 16;
-    private const float RowGap = 12;
-    private const float SelectorHeight = 92;
-    private const float SaveBoxHeight = 164;
-    private const float ButtonHeight = 64;
-    private const float StartHeight = 96;
-    private const float ActionsGap = 28;
-
-    // Start's area above the column's bottom edge: as far as Game Mode is below its top.
-    private const float StartBottom = ModeTop;
-    private const float BandSide = 344;
-    private const float CardGap = 34;
-    private const float GridRowGap = 12;
     private const double PopSeconds = 0.25;
 
-    // How many friends' rows ask Steam for a picture: with the seats and the pane, under the avatar cache's 32.
+    // How many friends' rows ask Steam for a picture: with the cards and the pane, under the avatar cache's 32.
     private const int FriendPictures = 20;
 
     private static readonly HashSet<string> ButtonKeep = new(UiClone.Widgets, StringComparer.Ordinal);
@@ -59,36 +45,16 @@ internal sealed class LobbyView
     private int _friendRowsMade;
     private readonly List<AbstractNavigable> _friendOrder = new();
     private readonly Dictionary<IntPtr, LobbyFocus> _focusOf = new();
-    private readonly List<SeatCard> _seats = new();
-    private readonly List<RectTransform> _dividers = new();
     private readonly List<ulong> _seated = new();
     private ShellParts _parts = null!;
     private PromptBar _bar = null!;
     private DetailPane _pane = null!;
-    private TextMeshProUGUI _band = null!;
-    private TextMeshProUGUI _count = null!;
-    private TextMeshProUGUI _tag = null!;
-    private RectTransform _column = null!;
-    private RectTransform _seatArea = null!;
-    private Selector _mode = null!;
-    private Selector _save = null!;
-    private RectTransform _saveBox = null!;
-    private TextMeshProUGUI _saveWords = null!;
-    private AnimatedButton _invite = null!;
-    private AnimatedButton _start = null!;
-    private TextMeshProUGUI _inviteWord = null!;
-    private TextMeshProUGUI _startWord = null!;
-    private RectTransform _startFrame = null!;
-    private RectTransform _friendNote = null!;
-    private TextMeshProUGUI _friendNoteWord = null!;
-    private TextMeshProUGUI _waitWord = null!;
     private RectTransform _countdown = null!;
     private TextMeshProUGUI _countdownNumber = null!;
     private TextMeshProUGUI _countdownWord = null!;
     private NavigableParent? _rowsParent;
     private ListRow? _panelBack;
     private LobbyState _state = LobbyState.None;
-    private LobbySeat?[] _lastSeats = Array.Empty<LobbySeat?>();
     private string _language = string.Empty;
     private double _redrawAt;
     private double _languageAt;
@@ -104,11 +70,6 @@ internal sealed class LobbyView
     private IntPtr _cursor;
     private HostActivity _activity;
     private bool _allReadySaid;
-    private int _capacity;
-    private int _placedFor = -1;
-    private float _columnWidth = ColumnMax;
-    private Image _friendLock = null!;
-    private UIInputShortcutBase? _inviteKey;
     private LobbyPrompt? _heldPress;
     private KeyCode _heldKey;
     private int _heldFrame;
@@ -124,40 +85,24 @@ internal sealed class LobbyView
         _actions = actions;
     }
 
-    /// <summary>The shell's parts, asleep: what stays of the frame, the column, the seats, the band, the countdown.</summary>
+    /// <summary>The shell's parts, asleep: the frame, the panel, the cards, the band, the countdown.</summary>
     public void Build(ShellParts parts)
     {
         _parts = parts;
         _state = _actions.Snapshot();
         _bar = new PromptBar(parts, Perform);
         LobbyFrame.HideTabGlyphs(parts);
-        _band = LobbyFrame.BandLabel(parts);
 
-        // Centred, and clear of the count at its left and the tag at its right (each 56 in and 280 or 260 wide): the line never runs into them.
-        LobbyUi.Fill(_band.rectTransform, BandSide, 0, BandSide, 0);
-        _count = LobbyUi.Label(LobbyFont.Title, parts.Tabs, "Count", 32, minSize: 26, align: TextAlignmentOptions.MidlineLeft);
-        _count.rectTransform.anchorMin = new Vector2(0, 0);
-        _count.rectTransform.anchorMax = new Vector2(0, 1);
-        _count.rectTransform.pivot = new Vector2(0, 0.5f);
-        _count.rectTransform.sizeDelta = new Vector2(280, 0);
-        _count.rectTransform.anchoredPosition = new Vector2(56, 0);
-        _tag = LobbyUi.Label(LobbyFont.Section, parts.Tabs, "Tag", 20, align: TextAlignmentOptions.MidlineRight, color: LobbyUi.Gold);
-        _tag.rectTransform.anchorMin = new Vector2(1, 0);
-        _tag.rectTransform.anchorMax = new Vector2(1, 1);
-        _tag.rectTransform.pivot = new Vector2(1, 0.5f);
-        _tag.rectTransform.sizeDelta = new Vector2(260, 0);
-        _tag.rectTransform.anchoredPosition = new Vector2(-56, 0);
-        // The canvas keeps its height, so its width follows the window's shape: a narrow window gives the column less, and the seats keep their room.
-        float canvasWidth = 1080f * Screen.width / Math.Max(Screen.height, 1);
-        _columnWidth = Mathf.Clamp(canvasWidth * 0.29f, ColumnMin, ColumnMax);
-        LobbyFrame.FixedColumn(parts, _columnWidth);
+        // The invite panel's list keeps the frame's own column: the canvas keeps its height, so its width follows the window's shape.
+        LobbyFrame.FixedColumn(parts, Mathf.Clamp(CanvasWidth() * 0.29f, ColumnMin, ColumnMax));
         BuildBackdrop(parts);
-        BuildColumn(parts);
-        BuildSeatArea(parts);
+        BuildFrame(parts);
+        BuildPanel();
         _pane = new DetailPane(parts);
         LobbyFrame.RowsContent(parts);
         _rowsParent = parts.ScrollContent.GetComponent<NavigableParent>();
         BuildCountdown(parts);
+        Relayout();
         ShowPanelParts(false);
     }
 
@@ -168,7 +113,7 @@ internal sealed class LobbyView
         _bar.Wake();
         _mode.Wake();
         _save.Wake();
-        BindClicks();
+        BindPanel();
         _language = LobbyLocalization.Language().ToString(CultureInfo.InvariantCulture);
         _artVersion = NativeArt.Version;
         _state = _actions.Snapshot();
@@ -192,11 +137,7 @@ internal sealed class LobbyView
             return;
         }
 
-        foreach (SeatCard seat in _seats)
-        {
-            seat.Tick();
-        }
-
+        TickCards(now);
         TickPop(now);
         if (_heldPress != null)
         {
@@ -218,6 +159,13 @@ internal sealed class LobbyView
         }
 
         _redrawAt = now + RedrawSeconds;
+
+        // A window of another shape: everything is laid out again for the canvas's new width (the cards jump, they don't slide).
+        if (Screen.width != _screenWidth || Screen.height != _screenHeight)
+        {
+            Relayout();
+        }
+
         LobbyState next = _actions.Snapshot();
         bool languageChanged = false;
         if (now >= _languageAt)
@@ -248,11 +196,7 @@ internal sealed class LobbyView
             Redraw(first: false);
         }
 
-        foreach (SeatCard seat in _seats)
-        {
-            seat.Refresh();
-        }
-
+        RefreshCards();
         foreach (ListRow row in _friendRows.Values)
         {
             row.Refresh();
@@ -282,7 +226,7 @@ internal sealed class LobbyView
             case LobbyBackAction.CancelStart:
                 _actions.CancelStart();
 
-                // Drawn with the press, not at the screen's next look: the number goes and the empty seats' plus comes back at once.
+                // Drawn with the press, not at the screen's next look: the number goes and the Invite place's plus comes back at once.
                 _state = _actions.Snapshot();
                 Redraw(first: false);
                 SelectFocus(new LobbyFocus(LobbyFocusKind.StartRow));
@@ -309,19 +253,13 @@ internal sealed class LobbyView
         _awake = false;
         _heldPress = null;
         _bar?.Forget();
-        foreach (SeatCard seat in _seats)
-        {
-            LobbyClicks.Forget(seat.Button);
-            seat.Forget();
-        }
-
+        ForgetCards();
         foreach (ListRow row in _friendRows.Values)
         {
             LobbyClicks.Forget(row.Button);
         }
 
-        LobbyClicks.Forget(_invite);
-        LobbyClicks.Forget(_start);
+        ForgetPanel();
         if (_panelBack != null)
         {
             LobbyClicks.Forget(_panelBack.Button);
@@ -329,7 +267,6 @@ internal sealed class LobbyView
 
         _seated.Clear();
         AvatarCache.SetSeated(null);
-        _seats.Clear();
         _friendRows.Clear();
         _focusOf.Clear();
     }
@@ -361,156 +298,6 @@ internal sealed class LobbyView
     /// <summary>The tour: a press of the prompt that does this.</summary>
     public void PressForCheck(LobbyAction action) => Perform(new LobbyPrompt(LobbyButton.Special, string.Empty, action));
 
-    /// <summary>The room the controller screen is in, which comes next: the game's arena and its foreground, behind the frame.</summary>
-    private static void BuildBackdrop(ShellParts parts)
-    {
-        Transform back = parts.Background.parent;
-        GameObject arena = LobbyUi.Part(LobbyUi.Controllers, "BackgroundArena", back, ButtonKeep, "Arena");
-        LobbyUi.Fill(LobbyUi.RectOf(arena));
-        GameObject front = LobbyUi.Part(LobbyUi.Controllers, "Background", back, ButtonKeep, "Foreground");
-        LobbyUi.Fill(LobbyUi.RectOf(front));
-
-        // Dimmed, as the game's prompts dim what's behind them: the frame's words stay on something calm.
-        Image shade = LobbyUi.Picture(back, "Shade", null, new Color(0.02f, 0.05f, 0.08f, 0.68f));
-        LobbyUi.Fill(shade.rectTransform);
-    }
-
-    private void BuildColumn(ShellParts parts)
-    {
-        // The list's own place is the column's: its dark well stays, its scrolling content is for the invite panel.
-        _column = LobbyUi.New(parts.ScrollView, "Column");
-        LobbyUi.Fill(_column);
-        _mode = Selector.Make(_column, "GameMode", OnModeChosen);
-        _save = Selector.Make(_column, "CoopSave", OnSlotChosen);
-        LobbyUi.TopBand(_mode.Root, ModeTop, SelectorHeight, ColumnSide);
-        LobbyUi.TopBand(_save.Root, ModeTop + SelectorHeight + RowGap, SelectorHeight, ColumnSide);
-        _saveBox = LobbyUi.New(_column, "SaveBox");
-        LobbyUi.TopBand(_saveBox, ModeTop + (2 * SelectorHeight) + (2 * RowGap), SaveBoxHeight, ColumnSide);
-        Image box = LobbyUi.Picture(_saveBox, "Well", NativeArt.Get(NativeArt.Panel), LobbyUi.Hex(0x1B2D37, 0.88f), sliced: true);
-        LobbyUi.Fill(box.rectTransform);
-        _saveWords = LobbyUi.Label(LobbyFont.Body, _saveBox, "Words", 26, align: TextAlignmentOptions.TopLeft, color: LobbyUi.BodyText);
-        LobbyUi.Fill(_saveWords.rectTransform, 16, 8, 16, 10);
-        _saveWords.textWrappingMode = TextWrappingModes.Normal;
-        _saveWords.overflowMode = TextOverflowModes.Ellipsis;
-
-        // The Start frame, the game's own: sticks and puck behind the button. It closes the column at its bottom, in the same place in every mode and for every word
-        // Start shows, so the column reads as one panel from Game Mode down to Start; Invite and a friend's note come with the mode (PlaceActions), right under the rows.
-        _startFrame = LobbyUi.New(_column, "StartArea");
-        LobbyUi.BottomBand(_startFrame, StartBottom, StartHeight + 24, ColumnSide);
-        GameObject frame = LobbyUi.Part(LobbyUi.Controllers, "ScaledContainer/Content/BottomInputsPlayNow/StartContainer", _startFrame, ButtonKeep, "StartContainer");
-        UiClone.Destroy(frame.transform.Find("StartButton")?.gameObject);
-        UiClone.Destroy(frame.transform.Find("StartButtonOff")?.gameObject);
-        UiClone.Destroy(frame.GetComponent<LayoutElement>());
-        RectTransform frameRect = LobbyUi.RectOf(frame);
-        LobbyUi.At(frameRect, 0.5f, 0, 0, 0, 736, 112, 0.5f, 0);
-        float frameScale = (_columnWidth - 16) / 736f;
-        frameRect.localScale = new Vector3(frameScale, frameScale, 1);
-        _start = MakeButton(_startFrame, "Start", out _startWord, "UI_UIStart");
-        LobbyUi.At(LobbyUi.RectOf(_start.gameObject), 0.5f, 0, 0, 30, _columnWidth * 0.64f, ButtonHeight, 0.5f, 0);
-        _invite = MakeButton(_column, "Invite", out _inviteWord, "UI_UISpecial2");
-
-        // A friend's rows are the host's: a lock and the word, instead of the host's buttons.
-        _friendNote = LobbyUi.New(_column, "FriendNote");
-        _friendLock = LobbyUi.Picture(_friendNote, "Lock", NativeArt.Get(NativeArt.Lock), LobbyUi.White);
-        LobbyUi.At(_friendLock.rectTransform, 0, 1, 4, -4, 36, 36, 0, 1);
-        _friendNoteWord = LobbyUi.Label(LobbyFont.Body, _friendNote, "Word", 26, align: TextAlignmentOptions.MidlineLeft, color: LobbyUi.BodyText);
-        LobbyUi.TopBand(_friendNoteWord.rectTransform, 0, 44);
-        _friendNoteWord.margin = new Vector4(48, 0, 0, 0);
-        _waitWord = LobbyUi.Label(LobbyFont.Button, _friendNote, "Wait", 36, minSize: 26, align: TextAlignmentOptions.Center);
-        LobbyUi.BottomBand(_waitWord.rectTransform, 0, 92);
-        _waitWord.textWrappingMode = TextWrappingModes.Normal;
-    }
-
-    /// <summary>A column's button: the game's button with its glyph; the game's own shortcut presses it.</summary>
-    private static AnimatedButton MakeButton(Transform parent, string name, out TextMeshProUGUI word, string action)
-    {
-        GameObject root = LobbyUi.Part(LobbyUi.Settings, "ScaledContainer/Content/Items/ConfirmButton/Button_Confirm", parent, ButtonKeep, name);
-        AnimatedButton button = root.GetComponent<AnimatedButton>() ?? throw new InvalidOperationException("the button has no button");
-        button.ClearNeighbors();
-        Transform text = root.transform.Find("Container/Content/Text") ?? throw new InvalidOperationException("the button has no text");
-        Il2CppI2.Loc.Localize? localize = text.GetComponent<Il2CppI2.Loc.Localize>();
-        if (localize != null)
-        {
-            UiClone.Destroy(localize);
-        }
-
-        word = text.GetComponent<TextMeshProUGUI>() ?? throw new InvalidOperationException("the button's text isn't text");
-        word.fontSizeMin = 26;
-        ActionOf[button.Pointer] = action;
-        return button;
-    }
-
-    private static readonly Dictionary<IntPtr, string> ActionOf = new();
-
-    private void BuildSeatArea(ShellParts parts)
-    {
-        // The frame's panel and wells stay for the invite panel; the seats have the whole of it.
-        _seatArea = LobbyUi.New(parts.Details, "Seats");
-        LayoutElement layout = _seatArea.gameObject.AddComponent(Il2CppType.Of<LayoutElement>())?.TryCast<LayoutElement>() ?? throw new InvalidOperationException("the seats can't lay out");
-        layout.ignoreLayout = true;
-        LobbyUi.Fill(_seatArea, 0, 0, 0, 0);
-        BuildSeats(Math.Max(_state.Seats.Count, 1));
-    }
-
-    private void BuildSeats(int capacity)
-    {
-        foreach (SeatCard seat in _seats)
-        {
-            LobbyClicks.Forget(seat.Button);
-            seat.Forget();
-            UiClone.Destroy(seat.Root);
-        }
-
-        foreach (RectTransform divider in _dividers)
-        {
-            UiClone.Destroy(divider.gameObject);
-        }
-
-        _seats.Clear();
-        _dividers.Clear();
-        _lastSeats = new LobbySeat?[capacity];
-        _capacity = capacity;
-        // The canvas's width is the new screen's to read; these cards are laid out by anchors, and take only the card's parts from here.
-        LobbyLayout layout = LobbyLayout.For(capacity, LobbyLayout.ReferenceWidth);
-        int columns = Math.Max(layout.Columns, 1);
-        int rows = Math.Max(layout.Rows, 1);
-        for (int i = 0; i < capacity; i++)
-        {
-            SeatCard card = SeatCard.Make(_seatArea, i, layout);
-            int column = i % columns;
-            int row = i / columns;
-            RectTransform rect = LobbyUi.RectOf(card.Root);
-            rect.anchorMin = new Vector2((float)column / columns, 1f - ((row + 1f) / rows));
-            rect.anchorMax = new Vector2((column + 1f) / columns, 1f - ((float)row / rows));
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.offsetMin = new Vector2(CardGap / 2, GridRowGap / 2);
-            rect.offsetMax = new Vector2(-CardGap / 2, -GridRowGap / 2);
-            _seats.Add(card);
-        }
-
-        // Lightning between the splits: the controller screen's bolt, black over its two pink echoes.
-        for (int i = 1; i < columns; i++)
-        {
-            GameObject bolt = LobbyUi.Part(LobbyUi.Controllers, "ScaledContainer/Content/Lightning", _seatArea, ButtonKeep, $"Lightning{i}");
-            RectTransform rect = LobbyUi.RectOf(bolt);
-            rect.anchorMin = new Vector2((float)i / columns, 0);
-            rect.anchorMax = new Vector2((float)i / columns, 1);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = Vector2.zero;
-            rect.sizeDelta = new Vector2(rows > 1 ? 40 : 56, -6);
-            foreach (string part in new[] { "Lightning_Left", "Lightning_Right" })
-            {
-                RectTransform? echo = bolt.transform.Find(part)?.GetComponent<RectTransform>();
-                if (echo != null)
-                {
-                    echo.anchoredPosition = new Vector2(echo.anchoredPosition.x * 0.22f, echo.anchoredPosition.y * 0.1f);
-                }
-            }
-
-            _dividers.Add(rect);
-        }
-    }
-
     private void BuildCountdown(ShellParts parts)
     {
         // Over everything but the bar: its Cancel stays bright.
@@ -529,36 +316,6 @@ internal sealed class LobbyView
         LobbyUi.Show(_countdown, false);
     }
 
-    private void BindClicks()
-    {
-        _focusOf.Clear();
-        for (int i = 0; i < _seats.Count; i++)
-        {
-            int seat = i;
-            LobbyClicks.Bind(_seats[i].Button, () => OnSeatClick(seat));
-            _focusOf[_seats[i].Button.Pointer] = new LobbyFocus(LobbyFocusKind.Seat, i);
-        }
-
-        _focusOf[_mode.List.Pointer] = new LobbyFocus(LobbyFocusKind.ModeRow);
-        _focusOf[_save.List.Pointer] = new LobbyFocus(LobbyFocusKind.SaveRow);
-        _focusOf[_invite.Pointer] = new LobbyFocus(LobbyFocusKind.InvitePlace); // the Invite place's stand-in until the row of places is drawn
-        _focusOf[_start.Pointer] = new LobbyFocus(LobbyFocusKind.StartRow);
-        LobbyClicks.Bind(_invite, () => Perform(new LobbyPrompt(LobbyButton.Special2, LobbyWords.Invite.Key, LobbyAction.OpenInvitePanel)));
-        LobbyClicks.Bind(_start, () => Perform(new LobbyPrompt(LobbyButton.Start, LobbyTerms.Start, LobbyAction.Start)));
-        BindShortcut(_invite);
-        BindShortcut(_start);
-        _inviteKey = _invite.GetComponent<UIInputShortcutBase>();
-    }
-
-    private static void BindShortcut(AnimatedButton button)
-    {
-        if (ActionOf.TryGetValue(button.Pointer, out string? action))
-        {
-            button.GetComponent<UIInputShortcutBase>()?.RefreshInput(new InputActionsCatalogReference(action));
-            ActionOf.Remove(button.Pointer);
-        }
-    }
-
     /// <summary>The whole screen from the state.</summary>
     private void Redraw(bool first)
     {
@@ -569,78 +326,34 @@ internal sealed class LobbyView
             return;
         }
 
-        if (_state.Seats.Count != _capacity && _state.Seats.Count > 0)
+        LobbyState before = _drawn;
+        bool host = _state.Role == LobbyRole.Host;
+        if (LobbyLayout.KindFor(_state.Seats.Count) != _layout.Kind || Math.Max(_state.Seats.Count, 1) != _layout.Seats)
         {
-            BuildSeats(_state.Seats.Count);
-            if (_awake)
-            {
-                BindClicks();
-            }
+            Relayout();
         }
 
-        bool host = _state.Role == LobbyRole.Host;
-        DrawSeats(first);
+        DrawCards(first);
         if (_panelOpen)
         {
             DrawPanel();
         }
         else
         {
-            DrawColumn(host);
+            DrawGamePanel(host);
         }
 
         DrawBand();
         DrawCountdown();
+        MapFocus();
         Relink();
         if (!_panelOpen)
         {
-            RepairFocus(first);
+            RepairFocus(first, before);
         }
 
         DrawPrompts();
         NoteActivity();
-    }
-
-    private void DrawSeats(bool first)
-    {
-        bool host = _state.Role == LobbyRole.Host;
-        bool covered = CountdownShown;
-        int friends = 0;
-        int ready = 0;
-        for (int i = 0; i < _seats.Count && i < _state.Seats.Count; i++)
-        {
-            LobbySeat seat = _state.Seats[i];
-            LobbySeat? was = _lastSeats[i];
-
-            // Everyone who can mark themselves ready: the host has no ready mark to give (the table's prompts), and starts when they like.
-            if (!seat.IsHost && !seat.IsEmpty && seat.Stage != SeatStage.Invited)
-            {
-                friends++;
-                ready += seat.Ready ? 1 : 0;
-            }
-
-            bool focused = _focus.Kind == LobbyFocusKind.Seat && _focus.Index == i;
-            _seats[i].Show(seat, LobbyScreens.ColourOf(seat.PlayerColor), focused, host, covered);
-            _seats[i].Button.IsNavigable = LobbyRules.CanFocusSeat(_state, i);
-            if (!first && was != null)
-            {
-                Moment(i, was, seat);
-            }
-
-            _lastSeats[i] = seat;
-        }
-
-        NoteSeated();
-        bool allReady = friends >= 1 && ready == friends;
-        if (allReady && !_allReadySaid && !first)
-        {
-            LobbySounds.Play(LobbySounds.AllReady);
-        }
-
-        _allReadySaid = allReady;
-        LobbyUi.Say(_count, LobbyLine.Game(LobbyTerms.PlayersOf, LobbyWords.Number(_state.Players), LobbyWords.Number(_state.Seats.Count)));
-        LobbyUi.Show(_tag, _state.Experimental);
-        LobbyUi.Say(_tag, _state.Experimental ? new LobbyLine(LobbyWords.Experimental) : null);
     }
 
     /// <summary>Who sits here, for the avatar cache: theirs are the last to go, and a changed picture comes.</summary>
@@ -676,130 +389,11 @@ internal sealed class LobbyView
         AvatarCache.SetSeated(_seated);
     }
 
-    /// <summary>What changed on a seat: an arrival's slam and sound, a leaving's sound, a ready mark's. Nothing here moves the cursor or waits.</summary>
-    private void Moment(int index, LobbySeat was, LobbySeat now)
-    {
-        bool arrived = now.Stage == SeatStage.Here && was.Stage != SeatStage.Here && was.Stage != SeatStage.Reconnecting && was.Stage != SeatStage.Loading;
-        if (arrived)
-        {
-            _seats[index].Slam();
-            LobbySounds.Play(LobbySounds.Arrived);
-        }
-        else if (now.IsEmpty && !was.IsEmpty && was.Stage != SeatStage.Invited)
-        {
-            LobbySounds.Play(LobbySounds.Left);
-        }
-
-        // A mark going as its owner comes home from a game (OnlineSession.EndPlay) isn't someone taking it back: no sound for that.
-        if (now.Ready != was.Ready && !now.IsEmpty && (now.Ready || was.Stage == SeatStage.Here))
-        {
-            LobbySounds.Play(now.Ready ? LobbySounds.Ready : LobbySounds.Unready);
-        }
-    }
-
-    private void DrawColumn(bool host)
-    {
-        bool campaign = _state.Mode == LobbyMode.Campaign;
-        _mode.SetLabel(LobbyTerms.GameMode);
-        _mode.Set(new[] { LobbyLocalization.Say(LobbyTerms.Campaign), LobbyLocalization.Say(LobbyTerms.QuickGame) }, campaign ? 0 : 1);
-        _mode.SetReadOnly(!host);
-        LobbyUi.Show(_save.Root, campaign);
-        LobbyUi.Show(_saveBox, campaign);
-        PlaceActions(campaign);
-        if (campaign)
-        {
-            _save.SetLabel(LobbyWords.CoopSave.Key);
-            IReadOnlyList<LobbySaveRow> slots = host ? SlotNumbers() : Array.Empty<LobbySaveRow>();
-            var names = new string[Math.Max(slots.Count, 1)];
-            int index = 0;
-            for (int i = 0; i < names.Length; i++)
-            {
-                int slot = i < slots.Count ? slots[i].Slot : Math.Max((int)_state.Save.Slot, 1);
-                names[i] = LobbyLocalization.Say(new LobbyLine(LobbyWords.Slot, LobbyWords.Number(slot)));
-                index = slot == _state.Save.Slot ? i : index;
-            }
-
-            _save.Set(names, index);
-            _save.SetReadOnly(!host);
-            LobbyUi.Set(_saveWords, SaveBox(_state.Save));
-        }
-
-        LobbyUi.Show(LobbyUi.RectOf(_start.gameObject), host);
-        LobbyUi.Show(_startFrame, host);
-        bool empty = LobbyRules.HasRoomToInvite(_state);
-        LobbyUi.Show(LobbyUi.RectOf(_invite.gameObject), host && empty);
-
-        // The game's shortcut selects its button as it fires: dead under the countdown and the wait, or Y takes the cursor off Start, where B's table says it stays.
-        if (_inviteKey != null)
-        {
-            _inviteKey.enabled = host && empty && _state.Phase == LobbyPhase.Open && !_state.WaitingForEveryone;
-        }
-
-        LobbyUi.Say(_inviteWord, LobbyWords.InviteFriends.Key);
-        LobbyUi.Say(_startWord, LobbyRules.StartTerm(LobbyRules.StartKindOf(_state.Mode, _state.Save)));
-        _startWord.color = _state.StartAllowed || _state.Phase != LobbyPhase.Open ? LobbyUi.White : LobbyUi.Disabled;
-        _start.IsNavigable = host;
-        LobbyUi.Show(_friendNote, !host);
-        if (!host)
-        {
-            // The lock's prefab is optional and loads by itself: it may come after the shell. An image with no sprite is a white square.
-            Sprite? locked = NativeArt.Get(NativeArt.Lock);
-            _friendLock.sprite = locked;
-            LobbyUi.Show(_friendLock, locked != null);
-            LobbyUi.Say(_friendNoteWord, LobbyWords.HostChooses.Key);
-            LobbyUi.Say(_waitWord, LobbyWords.WaitingHost.Key);
-        }
-    }
-
-    /// <summary>
-    /// Invite Friends under the column's last block (the mode, or in the campaign the save and its box), as the game's own Game Settings stacks its rows from the top; on a friend's,
-    /// the host's note there instead. Start isn't placed here: it sits at the column's bottom in every mode (<see cref="BuildColumn"/>), so neither a mode change nor an arrival that
-    /// hides Invite (a full lobby) moves it under the cursor. Only when the mode changes.
-    /// </summary>
-    private void PlaceActions(bool campaign)
-    {
-        int placeFor = campaign ? 1 : 0;
-        if (placeFor == _placedFor)
-        {
-            return;
-        }
-
-        _placedFor = placeFor;
-        float top = ModeTop + SelectorHeight + (campaign ? (2 * RowGap) + SelectorHeight + SaveBoxHeight : 0) + ActionsGap;
-        LobbyUi.TopBand(LobbyUi.RectOf(_invite.gameObject), top, ButtonHeight, ColumnSide);
-        LobbyUi.TopBand(_friendNote, top, 148, ColumnSide);
-    }
-
     /// <summary>The selector's slots. Only their numbers are used here, and they don't change; the save's own row comes with the state. Asked once: each ask reads three files' stamps, and a redraw comes with every ping.</summary>
     private IReadOnlyList<LobbySaveRow> SlotNumbers() => _slots ??= _actions.Slots();
 
-    /// <summary>The save's description, as the squad screen pairs a choice with its text: the squad, act and floor, when it was saved; or New Run for an empty slot.</summary>
-    private static string SaveBox(in LobbySaveRow save)
-    {
-        if (!save.HasRun)
-        {
-            return LobbyLocalization.Say(LobbyTerms.NewRun);
-        }
-
-        string line = BrowserScreen.SquadName(save.SquadId) + "\n" +
-            LobbyLocalization.Say(LobbyLine.Game(LobbyTerms.ActN, LobbyWords.Number(save.Act))) + LobbyWords.Separator + LobbyLocalization.Say(new LobbyLine(LobbyWords.FloorN, LobbyWords.Number(save.Floor)));
-        if (save.SavedAtUnixSeconds > 0)
-        {
-            string when = DateTimeOffset.FromUnixTimeSeconds(save.SavedAtUnixSeconds).ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-            line += "\n" + LobbyLocalization.Say(new LobbyLine(LobbyWords.SavedAt, when));
-        }
-
-        return line;
-    }
-
-    private void DrawBand()
-    {
-        LobbyUi.Say(_band, LobbyRules.BandLine(_state, _panelOpen, out bool news));
-        _band.color = news ? LobbyUi.Gold : LobbyUi.White;
-    }
-
     /// <summary>
-    /// The countdown is drawn over the seats: from Start to the hand-over. Read by the seats in the same redraw, so an empty seat's plus and word go and come back in the frame
+    /// The countdown is drawn over the cards: from Start to the hand-over. Read by the cards in the same redraw, so the Invite place's plus and word go and come back in the frame
     /// the number comes and goes: a cancel, the countdown's end, or a countdown started again.
     /// </summary>
     private bool CountdownShown => _state.Phase is LobbyPhase.Counting or LobbyPhase.Starting or LobbyPhase.Playing;
@@ -852,7 +446,7 @@ internal sealed class LobbyView
         _countdownNumber.rectTransform.localScale = new Vector3(scale, scale, 1);
     }
 
-    /// <summary>The bottom bar: the table's prompts for this role and focus, less what a button on screen answers with its own glyph.</summary>
+    /// <summary>The bottom bar: the table's prompts for this role and focus, less Start, which the Start frame's own button shows with its glyph.</summary>
     private void DrawPrompts()
     {
         var facts = new LobbyScreenFacts { State = _state, OverlayOn = LobbyScreens.OverlayOn(), FriendRows = _picker.Rows.Count, FocusedFriendInvitable = FocusedRowOf(_picker)?.CanInvite ?? false };
@@ -864,27 +458,44 @@ internal sealed class LobbyView
         }
 
         IReadOnlyList<LobbyPrompt> prompts = LobbyRules.Prompts(LobbyScreen.Lobby, _focus, facts);
-        _bar.Show(prompts, LobbyButton.Special2, LobbyButton.Start);
+        _bar.Show(prompts, LobbyButton.Start);
     }
 
     private static PickerRow? FocusedRowOf(FriendPickerRows picker) => picker.FocusIndex >= 0 && picker.FocusIndex < picker.Rows.Count ? picker.Rows[picker.FocusIndex] : null;
 
+    /// <summary>What the cursor can land on, by its native object: every card in use (not one that's leaving), the panel's rows and Start.</summary>
+    private void MapFocus()
+    {
+        _focusOf.Clear();
+        foreach (SeatCard card in _cards)
+        {
+            if (!card.Leaving)
+            {
+                _focusOf[card.Button.Pointer] = card.Focus;
+            }
+        }
+
+        _focusOf[_mode.List.Pointer] = new LobbyFocus(LobbyFocusKind.ModeRow);
+        _focusOf[_save.List.Pointer] = new LobbyFocus(LobbyFocusKind.SaveRow);
+        _focusOf[_start.Pointer] = new LobbyFocus(LobbyFocusKind.StartRow);
+    }
+
     /// <summary>Every link by the table's <see cref="LobbyRules.Move"/>. A selector keeps its left and right empty: its own dead-end handler turns them into a change of value.</summary>
     private void Relink()
     {
+        _relinkAt = -1;
         if (_panelOpen)
         {
             return;
         }
 
-        foreach (SeatCard seat in _seats)
+        foreach (SeatCard card in _cards)
         {
-            seat.Button.ClearNeighbors();
-        }
-
-        for (int i = 0; i < _seats.Count; i++)
-        {
-            Link(_seats[i].Button, new LobbyFocus(LobbyFocusKind.Seat, i), true);
+            card.Button.ClearNeighbors();
+            if (!card.Leaving)
+            {
+                Link(card.Button, card.Focus, true);
+            }
         }
 
         if (_state.Role != LobbyRole.Host)
@@ -894,7 +505,6 @@ internal sealed class LobbyView
 
         Link(_mode.List, new LobbyFocus(LobbyFocusKind.ModeRow), false);
         Link(_save.List, new LobbyFocus(LobbyFocusKind.SaveRow), false);
-        Link(_invite, new LobbyFocus(LobbyFocusKind.InvitePlace), true);
         Link(_start, new LobbyFocus(LobbyFocusKind.StartRow), true);
     }
 
@@ -905,21 +515,14 @@ internal sealed class LobbyView
         // The lobby doesn't wrap (the table): by default the game's navigation takes a dead end up or down round to the far end of the chain (verified in the game's code: MoveInDirection,
         // FindWrapAroundNeighbor).
         navigable.AllowNavigationWrapAround = false;
-        foreach ((LobbyDirection direction, AbstractNavigable.EDirection game) in new[]
-        {
-            (LobbyDirection.Up, AbstractNavigable.EDirection.Up),
-            (LobbyDirection.Down, AbstractNavigable.EDirection.Down),
-            (LobbyDirection.Left, AbstractNavigable.EDirection.Left),
-            (LobbyDirection.Right, AbstractNavigable.EDirection.Right),
-        })
+        foreach ((LobbyDirection direction, AbstractNavigable.EDirection game) in Directions)
         {
             if (!sideways && direction is LobbyDirection.Left or LobbyDirection.Right)
             {
                 continue;
             }
 
-            LobbyFocus next = LobbyRules.Move(focus, direction, _state);
-            AbstractNavigable? target = next == focus ? null : NavigableOf(next);
+            AbstractNavigable? target = TargetOf(focus, direction);
             if (target != null)
             {
                 navigable.SetNeighbor(game, target);
@@ -927,20 +530,57 @@ internal sealed class LobbyView
         }
     }
 
+    private static readonly (LobbyDirection, AbstractNavigable.EDirection)[] Directions =
+    {
+        (LobbyDirection.Up, AbstractNavigable.EDirection.Up),
+        (LobbyDirection.Down, AbstractNavigable.EDirection.Down),
+        (LobbyDirection.Left, AbstractNavigable.EDirection.Left),
+        (LobbyDirection.Right, AbstractNavigable.EDirection.Right),
+    };
+
+    /// <summary>
+    /// Where a press goes from <paramref name="focus"/>: the table's move, past a card still popping in (a press held while the row changes lands on what was there
+    /// when it began, never on what slid in; the links come again as the pop ends). Null: nowhere.
+    /// </summary>
+    private AbstractNavigable? TargetOf(in LobbyFocus focus, LobbyDirection direction)
+    {
+        LobbyFocus next = LobbyRules.Move(focus, direction, _state);
+        for (int guard = 0; guard < LobbyState.MaxSeats + 2 && next != focus; guard++)
+        {
+            SeatCard? card = CardOf(next);
+            if (card == null || !card.Fresh)
+            {
+                return NavigableOf(next);
+            }
+
+            LobbyFocus further = LobbyRules.Move(next, direction, _state);
+            if (further == next)
+            {
+                return null;
+            }
+
+            next = further;
+        }
+
+        return next == focus ? null : NavigableOf(next);
+    }
+
     private AbstractNavigable? NavigableOf(in LobbyFocus focus) => focus.Kind switch
     {
-        LobbyFocusKind.Seat when focus.Index < _seats.Count => _seats[focus.Index].Button,
+        LobbyFocusKind.Seat or LobbyFocusKind.InvitePlace => CardOf(focus)?.Button,
         LobbyFocusKind.ModeRow => _mode.List,
         LobbyFocusKind.SaveRow => _save.List,
-        LobbyFocusKind.InvitePlace => _invite,
         LobbyFocusKind.StartRow => _start,
         _ => null,
     };
 
-    /// <summary>Focus put right after a change, by the table: a focus still good stays, which is what keeps an arrival from moving the cursor. A repair is said in the log and counted: any is worth a look.</summary>
-    private void RepairFocus(bool first)
+    /// <summary>
+    /// Focus put right after a change, by the table: on the same person, or the nearest place when theirs went (<see cref="LobbyRules.Repair(in LobbyFocus, LobbyState, LobbyState?)"/>).
+    /// The same card selected again moves nothing; a different one is said in the log and counted: any is worth a look.
+    /// </summary>
+    private void RepairFocus(bool first, LobbyState before)
     {
-        // Under a hand-over the cursor is the game's next menu's (or the host's mirrored one): a seat changing under it mustn't select a row of this shell. A back-out selects again (BackedOut).
+        // Under a hand-over the cursor is the game's next menu's (or the host's mirrored one): a card changing under it mustn't select a row of this shell. A back-out selects again (BackedOut).
         if (first || LobbyShell.HandingOver)
         {
             return;
@@ -953,13 +593,23 @@ internal sealed class LobbyView
             return;
         }
 
-        LobbyFocus repaired = LobbyRules.Repair(_focus, _state);
-        if (repaired != _focus)
+        LobbyFocus repaired = LobbyRules.Repair(_focus, _state, before);
+        if (repaired == _focus)
         {
-            ModLog.Info($"Lobby: focus repaired: {_focus.Kind} {_focus.Index} > {repaired.Kind} {repaired.Index} ({_state.Role}, {_state.Players} of {_state.Seats.Count}).");
-            _actions.Meter.FocusRepaired();
-            SelectFocus(repaired);
+            return;
         }
+
+        AbstractNavigable? now = NavigableOf(repaired);
+        if (now != null && now.Pointer == _cursor)
+        {
+            // The same card: its person's seat number changed (an invited friend who arrived in another seat). Nothing moves.
+            _focus = repaired;
+            return;
+        }
+
+        ModLog.Info($"Lobby: focus repaired: {_focus.Kind} {_focus.Index} > {repaired.Kind} {repaired.Index} ({_state.Role}, {_state.Players} of {_state.Seats.Count}).");
+        _actions.Meter.FocusRepaired();
+        SelectFocus(repaired);
     }
 
     private void SelectFocus(in LobbyFocus focus)
@@ -1003,7 +653,7 @@ internal sealed class LobbyView
         {
             _focus = focus;
             LobbyShell.SetDefaultNavigables(current);
-            DrawSeats(first: true);
+            DrawStart();
             DrawPrompts();
             NoteActivity();
         }
@@ -1029,27 +679,32 @@ internal sealed class LobbyView
         }
     }
 
-    private void OnSeatClick(int index)
+    /// <summary>A card clicked (the mouse, or A on it): what A does on its place, by the table.</summary>
+    private void OnCardClick(SeatCard card)
     {
-        if (LobbyShell.HandingOver || Locked || index >= _state.Seats.Count)
+        if (LobbyShell.HandingOver || Locked || card.Leaving || card.Root == null || card.Root.WasCollected)
         {
             return;
         }
 
-        _focus = new LobbyFocus(LobbyFocusKind.Seat, index);
+        _focus = card.Focus;
         var facts = new LobbyScreenFacts { State = _state, OverlayOn = LobbyScreens.OverlayOn() };
         foreach (LobbyPrompt prompt in LobbyRules.Prompts(LobbyScreen.Lobby, _focus, facts))
         {
             if (prompt.Button == LobbyButton.Confirm)
             {
+                _pressedCard = card;
                 Perform(prompt);
+                _pressedCard = null;
                 return;
             }
         }
 
         // A card nothing happens on: the game's own answer to such a press is no sound (its click's sound reads this after the handlers; verified in the game's code: ForceClick).
-        _seats[index].Button.m_ClickResult = AbstractNavigable.EClickResult.Ignored;
+        card.Button.m_ClickResult = AbstractNavigable.EClickResult.Ignored;
     }
+
+    private SeatCard? _pressedCard;
 
     private void OnModeChosen(int index) => Perform(new LobbyPrompt(LobbyButton.Confirm, LobbyTerms.GameMode, index == 0 ? LobbyAction.ModeLeft : LobbyAction.ModeRight));
 
@@ -1064,7 +719,7 @@ internal sealed class LobbyView
         if (index >= 0 && index < slots.Count && !_actions.SetSlot(slots[index].Slot))
         {
             LobbySounds.Play(LobbySounds.Grunt);
-            DrawColumn(host: true); // the selector has moved by itself: back to what's true
+            DrawGamePanel(host: true); // the selector has moved by itself: back to what's true
         }
     }
 
@@ -1079,14 +734,14 @@ internal sealed class LobbyView
         switch (prompt.Action)
         {
             case LobbyAction.OpenInvitePanel:
-                // The Invite button and its shortcut stay up behind the countdown and the wait, where the table has only B: its Y does nothing there, as the bar says.
+                // Y stays on the bar behind the countdown and the wait only as the table lists it: a press there does nothing, as the bar says.
                 if (_state.Role == LobbyRole.Host && _state.Phase == LobbyPhase.Open && !_state.WaitingForEveryone && LobbyRules.HasRoomToInvite(_state))
                 {
                     OpenPanel();
                 }
-                else
+                else if (_pressedCard != null)
                 {
-                    _invite.m_ClickResult = AbstractNavigable.EClickResult.Ignored;
+                    _pressedCard.Button.m_ClickResult = AbstractNavigable.EClickResult.Ignored;
                 }
 
                 break;
@@ -1183,7 +838,7 @@ internal sealed class LobbyView
         LobbyState live = _actions.Snapshot();
         if (live.Role != LobbyRole.Host || live.Phase != LobbyPhase.Open)
         {
-            DrawColumn(_state.Role == LobbyRole.Host); // a selector's change that doesn't count: back to what's true
+            DrawGamePanel(_state.Role == LobbyRole.Host); // a selector's change that doesn't count: back to what's true
             return;
         }
 
@@ -1219,9 +874,13 @@ internal sealed class LobbyView
             return;
         }
 
-        // Titled by what it's about, not by the press: "Start" over a question reads as an instruction.
+        // Titled by what it's about, not by the press: "Start" over a question reads as an instruction. Wait is the safe answer (first, focused; B takes it), as since D93.
         LobbyPrompts.Ask(LobbyLocalization.Say(LobbyWords.Lobby.Key), LobbyLocalization.Say(notHere.ForRichText()), LobbyLocalization.Say(LobbyWords.Wait.Key), LobbyLocalization.Say(LobbyWords.StartAnyway.Key), anyway => _actions.Start(newRun, anyway));
+        StartAsked = notHere;
     }
+
+    /// <summary>The tour: the line Start's last question asked with (D153), or null.</summary>
+    public LobbyLine? StartAsked { get; private set; }
 
     private void AskRemove()
     {
@@ -1242,7 +901,7 @@ internal sealed class LobbyView
 
     private bool Locked => _state.InputLocked || FrameClock.Seconds < _lockedUntil;
 
-    private LobbySeat? FocusedSeat() => _focus.Kind == LobbyFocusKind.Seat && _focus.Index < _state.Seats.Count ? _state.Seats[_focus.Index] : null;
+    private LobbySeat? FocusedSeat() => _focus.Kind == LobbyFocusKind.Seat && _focus.Index >= 0 && _focus.Index < _state.Seats.Count ? _state.Seats[_focus.Index] : null;
 
     // ---- The invite panel: a state of this shell ----
 
@@ -1285,11 +944,11 @@ internal sealed class LobbyView
         SelectFocus(LobbyRules.Repair(_panelFrom, _state));
     }
 
-    /// <summary>The frame's own wells and list for the panel; the seats and the column for the lobby.</summary>
+    /// <summary>The frame's own column, wells and list for the panel; the board (the game panel, the bolt, the cards) for the lobby.</summary>
     private void ShowPanelParts(bool panel)
     {
-        LobbyUi.Show(_column, !panel);
-        LobbyUi.Show(_seatArea, !panel);
+        LobbyUi.Show(_board, !panel);
+        LobbyUi.Show(_parts.ScrollView, panel);
         Transform? viewport = _parts.ScrollView.Find("Viewport");
         LobbyUi.Show(viewport, panel);
         Transform details = _parts.Details;

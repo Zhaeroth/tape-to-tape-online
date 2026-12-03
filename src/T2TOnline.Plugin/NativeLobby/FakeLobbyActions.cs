@@ -134,7 +134,8 @@ internal sealed class FakeLobbyActions : ILobbyActions
     public void Start(bool newRun, bool anyway)
     {
         ModLog.Info($"Lobby (fake): Start (new run {newRun}, anyway {anyway}).");
-        _state = _state.NotHere.Count > 0 && !anyway ? _state with { WaitingForEveryone = true } : _state with { Phase = LobbyPhase.Counting, CountdownMs = 3000, WhyNot = StartBlock.NotOpen };
+        // As the session: someone not here or not ready holds it (D153), and the question's Wait waits.
+        _state = LobbyPeople.FirstHoldingStart(_state) != null && !anyway ? _state with { WaitingForEveryone = true } : _state with { Phase = LobbyPhase.Counting, CountdownMs = 3000, WhyNot = StartBlock.NotOpen };
     }
 
     /// <inheritdoc/>
@@ -152,7 +153,7 @@ internal sealed class FakeLobbyActions : ILobbyActions
         {
             var seats = new List<LobbySeat>(_state.Seats);
             seats[own.Index] = own with { Ready = !own.Ready };
-            _state = _state with { Seats = seats };
+            _state = With(_state, seats);
         }
     }
 
@@ -184,7 +185,7 @@ internal sealed class FakeLobbyActions : ILobbyActions
             }
         }
 
-        _state = _state with { Seats = seats };
+        _state = With(_state, seats);
     }
 
     /// <inheritdoc/>
@@ -227,44 +228,104 @@ internal sealed class FakeLobbyActions : ILobbyActions
         new PickerFriend(9000000014, DisplayName.Clean(NameMixed, 4, LobbyLocalization.Language(), LobbyScreens.CanDraw), PickerActivity.Online, false),
     };
 
-    /// <summary>The host alone: focus lands on an empty seat.</summary>
+    /// <summary>The host alone: the host's place and the Invite place; focus lands on the Invite place.</summary>
     public LobbyState HostAlone(ulong self)
     {
-        LobbySeat[] seats = EmptySeats(4);
+        LobbySeat[] seats = EmptySeats(LobbyState.LobbySize);
         seats[0] = Person(0, self, "Alex", SeatStage.Here, host: true, self: true);
         return Base(LobbyRole.Host, seats);
     }
 
-    /// <summary>The host with all four seats in every hard state: ready and not, each device, ping 20, 90, 250, one reconnecting.</summary>
+    /// <summary>The host with <paramref name="places"/> places (1 to 5), every friend here: ready and not, each device, ping 20 to 250.</summary>
+    public LobbyState Host(ulong self, int places)
+    {
+        LobbySeat[] seats = EmptySeats(LobbyState.LobbySize);
+        seats[0] = Person(0, self, "Alex", SeatStage.Here, host: true, self: true);
+        for (int i = 1; i < Math.Clamp(places, 1, LobbyState.LobbySize); i++)
+        {
+            seats[i] = Friend(i, SeatStage.Here);
+        }
+
+        return Base(LobbyRole.Host, seats);
+    }
+
+    /// <summary>The host with all five places in every hard state: ready and not, each device, ping 20, 90, 250, the last two reconnecting and here.</summary>
     public LobbyState HostFull(ulong self, bool lastReconnecting = true)
     {
-        LobbySeat[] seats = EmptySeats(4);
+        LobbySeat[] seats = EmptySeats(LobbyState.LobbySize);
         seats[0] = Person(0, self, "Alex", SeatStage.Here, host: true, self: true);
         seats[1] = Person(1, 9000000002, NameFriend, SeatStage.Here, ready: true, ping: 20, pad: true);
         seats[2] = Person(2, 9000000003, NameWide, SeatStage.Here, ping: 90, pad: false);
         seats[3] = Person(3, 9000000004, lastReconnecting ? NameTags : NameMixed, lastReconnecting ? SeatStage.Reconnecting : SeatStage.Here, ping: 250, seconds: 27, pad: true);
+        seats[4] = Person(4, 9000000005, "Riley", SeatStage.Here, ready: true, ping: 60, pad: true);
         return Base(LobbyRole.Host, seats);
     }
 
-    /// <summary>Stages not seen above: invited, joining, loading.</summary>
+    /// <summary>Every stage at once: joining, loading, invited, reconnecting.</summary>
     public LobbyState HostStages(ulong self)
     {
-        LobbySeat[] seats = EmptySeats(4);
-        seats[0] = Person(0, self, "Alex", SeatStage.Here, host: true, self: true, ready: true);
+        LobbySeat[] seats = EmptySeats(LobbyState.LobbySize);
+        seats[0] = Person(0, self, "Alex", SeatStage.Here, host: true, self: true);
         seats[1] = Person(1, 9000000002, NameMixed, SeatStage.Joining);
         seats[2] = Person(2, 9000000003, "Sam", SeatStage.Loading, ping: 58);
-        seats[3] = Person(3, 9000000004, "Alex", SeatStage.Invited);
+        seats[3] = Person(3, 9000000004, "Riley", SeatStage.Invited);
+        seats[4] = Person(4, 9000000005, "Casey", SeatStage.Reconnecting, ping: 140, seconds: 24);
+        return Base(LobbyRole.Host, seats);
+    }
+
+    /// <summary>Five places, the last an invited friend's ghost: no Invite place; A on the ghost invites again.</summary>
+    public LobbyState HostGhostAtFive(ulong self)
+    {
+        LobbySeat[] seats = EmptySeats(LobbyState.LobbySize);
+        seats[0] = Person(0, self, "Alex", SeatStage.Here, host: true, self: true);
+        seats[1] = Friend(1, SeatStage.Here);
+        seats[2] = Friend(2, SeatStage.Here);
+        seats[3] = Friend(3, SeatStage.Here);
+        seats[4] = Person(4, 9000000005, "Casey", SeatStage.Invited);
+        return Base(LobbyRole.Host, seats);
+    }
+
+    /// <summary>Start held by one friend not ready, by name (D153).</summary>
+    public LobbyState HoldingOne(ulong self)
+    {
+        LobbySeat[] seats = EmptySeats(LobbyState.LobbySize);
+        seats[0] = Person(0, self, "Alex", SeatStage.Here, host: true, self: true);
+        seats[1] = Person(1, 9000000002, NameFriend, SeatStage.Here, ping: 40);
+        seats[2] = Person(2, 9000000003, "Riley", SeatStage.Here, ready: true, ping: 70, pad: false);
+        return Base(LobbyRole.Host, seats);
+    }
+
+    /// <summary>Start held by several, here and not: one joining, two not ready (D153's number).</summary>
+    public LobbyState HoldingMany(ulong self)
+    {
+        LobbySeat[] seats = EmptySeats(LobbyState.LobbySize);
+        seats[0] = Person(0, self, "Alex", SeatStage.Here, host: true, self: true);
+        seats[1] = Person(1, 9000000002, NameFriend, SeatStage.Here, ping: 40);
+        seats[2] = Person(2, 9000000003, "Riley", SeatStage.Here, ping: 70, pad: false);
+        seats[3] = Person(3, 9000000004, "Casey", SeatStage.Joining);
         return Base(LobbyRole.Host, seats);
     }
 
     /// <summary>A friend's view: the host's rows read-only, their own card focused, a status line.</summary>
     public LobbyState FriendView(ulong self)
     {
-        LobbySeat[] seats = EmptySeats(4);
+        LobbySeat[] seats = EmptySeats(LobbyState.LobbySize);
         seats[0] = Person(0, 9000000001, "Alex", SeatStage.Here, host: true);
         seats[1] = Person(1, self, NameFriend, SeatStage.Here, self: true, ping: 58);
         seats[2] = Person(2, 9000000003, "Sam", SeatStage.Here, ready: true, ping: 90, pad: false);
         return Base(LobbyRole.Friend, seats) with { Activity = HostActivity.PickingSave, WhyNot = StartBlock.NotHost };
+    }
+
+    /// <summary>A friend's view of a full lobby: five places, their own the third, a kept seat counting down, nobody invited (a friend never sees a ghost focused).</summary>
+    public LobbyState FriendFive(ulong self)
+    {
+        LobbySeat[] seats = EmptySeats(LobbyState.LobbySize);
+        seats[0] = Person(0, 9000000001, "Alex", SeatStage.Here, host: true);
+        seats[1] = Person(1, 9000000002, "Sam", SeatStage.Here, ready: true, ping: 34);
+        seats[2] = Person(2, self, NameFriend, SeatStage.Here, self: true, ready: true, ping: 61, pad: false);
+        seats[3] = Person(3, 9000000004, "Riley", SeatStage.Here, ping: 48);
+        seats[4] = Person(4, 9000000005, NameWide, SeatStage.Reconnecting, ping: 142, seconds: 24);
+        return Base(LobbyRole.Friend, seats) with { WhyNot = StartBlock.NotHost };
     }
 
     /// <summary>Up to ten seats, 5 by 2.</summary>
@@ -279,6 +340,61 @@ internal sealed class FakeLobbyActions : ILobbyActions
         }
 
         return Base(LobbyRole.Host, seats);
+    }
+
+    /// <summary>Someone arrives on demand in the first open seat (as a board seats a joiner), at <paramref name="stage"/>; the state as it was with no seat open.</summary>
+    public static LobbyState Arrive(LobbyState state, ulong id, string name, SeatStage stage = SeatStage.Here)
+    {
+        var seats = new List<LobbySeat>(state.Seats);
+        for (int i = 0; i < seats.Count; i++)
+        {
+            if (seats[i].IsEmpty)
+            {
+                seats[i] = Person(i, id, name, stage, ping: 45);
+                return With(state, seats);
+            }
+        }
+
+        return state;
+    }
+
+    /// <summary>Seat <paramref name="seat"/>'s person leaves on demand: the seat is open again.</summary>
+    public static LobbyState Leave(LobbyState state, int seat)
+    {
+        if (seat <= 0 || seat >= state.Seats.Count)
+        {
+            return state;
+        }
+
+        var seats = new List<LobbySeat>(state.Seats);
+        seats[seat] = new LobbySeat { Index = seat, PlayerColor = seat };
+        return With(state, seats);
+    }
+
+    /// <summary>Seat <paramref name="seat"/>'s person drops: kept, <paramref name="seconds"/> left; a tour counts it down by calling it again.</summary>
+    public static LobbyState Kept(LobbyState state, int seat, int seconds)
+    {
+        if (seat <= 0 || seat >= state.Seats.Count || state.Seats[seat].IsEmpty)
+        {
+            return state;
+        }
+
+        var seats = new List<LobbySeat>(state.Seats);
+        seats[seat] = seats[seat] with { Stage = SeatStage.Reconnecting, ReconnectSeconds = Math.Max(seconds, 0), Ready = false };
+        return With(state, seats);
+    }
+
+    /// <summary>Seat <paramref name="seat"/>'s ready mark set.</summary>
+    public static LobbyState Ready(LobbyState state, int seat, bool ready)
+    {
+        if (seat <= 0 || seat >= state.Seats.Count || state.Seats[seat].IsEmpty)
+        {
+            return state;
+        }
+
+        var seats = new List<LobbySeat>(state.Seats);
+        seats[seat] = seats[seat] with { Ready = ready };
+        return With(state, seats);
     }
 
     /// <summary>The state with a countdown.</summary>
@@ -296,6 +412,30 @@ internal sealed class FakeLobbyActions : ILobbyActions
         }
 
         return seats;
+    }
+
+    /// <summary>A friend here on seat <paramref name="index"/>: the names and devices the tour's pictures need, every other one ready.</summary>
+    private static LobbySeat Friend(int index, SeatStage stage)
+    {
+        string[] names = { "Alex", NameFriend, NameWide, NameMixed, "Riley" };
+        return Person(index, 9000000001 + (ulong)index, names[index % names.Length], stage, ready: index % 2 == 1, ping: 20 + (index * 45), pad: index != 2);
+    }
+
+    /// <summary>A copy with new seats, and who isn't here worked out from the same seats: the state's not-here list is stored, not derived.</summary>
+    private static LobbyState With(LobbyState state, IReadOnlyList<LobbySeat> seats) => state with { Seats = seats, NotHere = NotHereOf(seats) };
+
+    private static List<LobbySeat> NotHereOf(IReadOnlyList<LobbySeat> seats)
+    {
+        var notHere = new List<LobbySeat>();
+        foreach (LobbySeat seat in seats)
+        {
+            if (seat.Stage is SeatStage.Joining or SeatStage.Loading or SeatStage.Reconnecting)
+            {
+                notHere.Add(seat);
+            }
+        }
+
+        return notHere;
     }
 
     private static LobbySeat Person(int index, ulong steamId, string name, SeatStage stage, bool host = false, bool self = false, bool ready = false, int ping = -1, int seconds = 0, bool pad = true)
@@ -320,15 +460,7 @@ internal sealed class FakeLobbyActions : ILobbyActions
 
     private LobbyState Base(LobbyRole role, LobbySeat[] seats)
     {
-        var notHere = new List<LobbySeat>();
-        foreach (LobbySeat seat in seats)
-        {
-            if (seat.Stage is SeatStage.Joining or SeatStage.Loading or SeatStage.Reconnecting)
-            {
-                notHere.Add(seat);
-            }
-        }
-
+        List<LobbySeat> notHere = NotHereOf(seats);
         return new LobbyState
         {
             Role = role,

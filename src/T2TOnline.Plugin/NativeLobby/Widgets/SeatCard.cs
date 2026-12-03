@@ -8,7 +8,6 @@ using Il2CppTape2Tape.Hockey.UI;
 using Il2CppTMPro;
 using T2TOnline.Core.Lobby;
 using T2TOnline.Core.Protocol;
-using T2TOnline.Plugin.Diagnostics;
 using T2TOnline.Plugin.Streaming;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,110 +15,181 @@ using UnityEngine.UI;
 namespace T2TOnline.Plugin.NativeLobby.Widgets;
 
 /// <summary>
-/// One seat of the lobby: a split. The frame is the game's own button (<c>Button_Confirm</c>: its panel and outline, its animator and sounds), stretched; on it the game's number box and
-/// device icons from the controller screen, its ready banner, its crown; a Steam avatar and name. Every state has an icon and a word: colour is never alone. An arrival slams the card's contents in for a
-/// fifth of a second, and a press in flight lands as it would have: nothing here takes input, and the cursor isn't touched.
+/// One card of the lobby (D152, layout A): a person's place, the host's Invite place, or on a board of six to ten a seat. The frame is the game's own button
+/// (<c>Button_Confirm</c>: its panel and outline, its animator and sounds), sized by the screen; on it the player's colour as a faint wash, the game's bevel layer,
+/// the colour band with the controller screen's number box, the Steam avatar and name, the controller screen's device icon, and the tray: the link's line, then one
+/// state slot (the game's ready banner, Not ready, a stage word in the game's gold, a kept seat's seconds, or the host's crown). Every state has a word or an icon:
+/// colour is never alone. Every part's place comes from Core's <see cref="LobbyCardLayout"/>.
 /// <para>
-/// Selected, a seat looks as the game's Settings tabs do under the cursor: the pink contour (<c>background-tooltip-priority-04-outline-highlight</c>, #ED4B6E) and the faint wash
-/// (#E7E7E7 at 0.06) over its own panel. The button's animator would fill the whole card with its solid blue (its Highlight clip colours <c>Container/Background</c> and whites its
-/// outline): right for a 64-high button, a slab on a card the height of the screen. So the panel is renamed before the card wakes, which leaves those curves nothing to bind, and the
-/// button's own state change (<c>AbstractButton.OnStateChanged</c>, raised as the animator is given the state) draws the contour and the wash instead. The animator keeps the rest:
-/// the card's small nudge and its sounds.
+/// Selected, a card looks as the game's Settings tabs do under the cursor: the pink contour (<c>background-tooltip-priority-04-outline-highlight</c>, #ED4B6E), drawn
+/// over everything, and a faint white wash. The button's animator would fill the whole card with its solid blue (its Highlight clip colours
+/// <c>Container/Background</c>), so the panel is renamed before the card wakes, which leaves those curves nothing to bind, and <see cref="SelectedLook"/> draws the
+/// contour instead. The animator keeps the rest: the card's small nudge and its sounds.
+/// </para>
+/// <para>
+/// Motion: an arrival pops (<see cref="ArrivalPop"/>), a card slides to its place in the re-centred row in 0.1 s OutQuad, and a leaving card
+/// fades in 0.1 s; a card that can't animate takes its end state at once. Nothing here takes input, and the cursor isn't touched: the screen keeps focus on the person.
 /// </para>
 /// </summary>
 internal sealed class SeatCard
 {
-    private const double SlamSeconds = 0.22;
-    private const float SlamScale = 1.14f;
     private const double BannerSeconds = 0.18;
     private const float MarkSide = 96;
-    private const float FlashAlpha = 0.32f;
 
     // The panel's name once renamed: the animator's colour curves are bound to "Container/Background".
     private const string PanelName = "Panel";
 
     private static readonly Color Contour = LobbyUi.Hex(0xED4B6E);
-    private static readonly Color Wash = LobbyUi.Hex(0xE7E7E7, 0.06f);
     private static readonly Color Unlit = LobbyUi.Hex(0x000000);
-
-    // Each seat by its button's native object: the game's event is told one delegate, kept alive here.
-    private static readonly Dictionary<IntPtr, SeatCard> ByButton = new();
-    private static Il2CppSystem.Action<AbstractButton>? _stateChanged;
-    private static bool _stateFailedSaid;
+    private static readonly Color FocusWash = new(1, 1, 1, 0.08f);
+    private static readonly Color CardPanel = LobbyUi.Hex(0x28475A);
+    private static readonly Color InvitePanel = LobbyUi.Hex(0x1F3848, 0.6f);
+    private static readonly Color Bevel = LobbyUi.Hex(0x3F6F8C, 0.55f);
+    private static readonly Color Tray = LobbyUi.Hex(0x1B2D37, 0.92f);
+    private static readonly Color NotReadyText = LobbyUi.Hex(0x8FA9B8);
+    private static readonly Color AwayName = LobbyUi.Hex(0xD8D8D8);
+    private static readonly Color BandLine = new(0, 0, 0, 0.55f);
 
     private static readonly HashSet<string> FrameKeep = Without("ButtonInputShortcut");
     private static readonly HashSet<string> PartKeep = Without("Animator", "ButtonInputShortcut", "LayoutElementAspectRatio");
 
     private readonly RectTransform _root;
+    private readonly CanvasGroup? _fade;
+    private readonly Image? _panel;
+    private readonly ArrivalPop _pop;
     private readonly RectTransform _body;
-    private readonly RectTransform _emptyBody;
-    private readonly AvatarView _avatar;
-    private readonly Image _colourBand;
+    private readonly RectTransform _inviteBody;
+    private readonly Image _wash;
+    private readonly Image? _bevel;
+    private readonly Image _band;
+    private readonly Image _bandLine;
+    private readonly RectTransform _numberRoot;
     private readonly TextMeshProUGUI _number;
     private readonly Image _numberBox;
     private readonly TextMeshProUGUI _you;
-    private readonly Image _crown;
+    private readonly AvatarView _avatar;
     private readonly TextMeshProUGUI _name;
-    private readonly TextMeshProUGUI _state;
-    private readonly SignalBarsView _signal;
     private readonly RectTransform? _gamepad;
     private readonly RectTransform? _keyboard;
     private readonly Image? _gamepadFill;
     private readonly Image? _keyboardFill;
-    private readonly Image? _bigMark;
-    private readonly RectTransform? _dots;
+    private readonly Image _mark;
+    private readonly RectTransform _dots;
     private readonly Image[] _dot;
+    private readonly Image _tray;
+    private readonly SignalBarsView _signal;
+    private readonly TextMeshProUGUI _slot;
+    private readonly Image _crown;
+    private readonly TextMeshProUGUI _hostWord;
     private readonly RectTransform _banner;
+    private readonly TextMeshProUGUI? _bannerWord;
+    private readonly Image _inviteOutline;
+    private readonly Image _plus;
     private readonly TextMeshProUGUI _plusWord;
-    private readonly Image _flash;
     private readonly Image? _outline;
-    private readonly Image? _wash;
+    private readonly Image? _focusWash;
     private readonly IntPtr _buttonPointer;
-    private readonly bool _big;
-    private float _arrangedFor = -1;
-    private float _avatarSide;
-    private double _slamAt = -1;
+    private LobbyCardLayout? _arranged;
+    private float _signalTop;
+    private float _signalSpan;
     private double _bannerAt = -1;
+    private double _slideAt = -1;
+    private double _leaveAt = -1;
+    private float _slideFrom;
+    private float _x;
     private bool _wasReady;
     private bool _dotsOn;
+    private bool _invite;
 
-    private SeatCard(GameObject root, AnimatedButton button, bool big, RectTransform body, RectTransform emptyBody, AvatarView avatar, Image colourBand, TextMeshProUGUI number, Image numberBox, TextMeshProUGUI you, Image crown, TextMeshProUGUI name, TextMeshProUGUI state, SignalBarsView signal, RectTransform? gamepad, RectTransform? keyboard, Image? gamepadFill, Image? keyboardFill, Image? bigMark, RectTransform? dots, Image[] dot, RectTransform banner, TextMeshProUGUI plusWord, Image flash, Image? outline, Image? wash)
+    private SeatCard(GameObject root, AnimatedButton button, Parts parts)
     {
         Root = root;
         _root = LobbyUi.RectOf(root);
         Button = button;
         _buttonPointer = button.Pointer;
-        _big = big;
-        _body = body;
-        _emptyBody = emptyBody;
-        _avatar = avatar;
-        _colourBand = colourBand;
-        _number = number;
-        _numberBox = numberBox;
-        _you = you;
-        _crown = crown;
-        _name = name;
-        _state = state;
-        _signal = signal;
-        _gamepad = gamepad;
-        _keyboard = keyboard;
-        _gamepadFill = gamepadFill;
-        _keyboardFill = keyboardFill;
-        _bigMark = bigMark;
-        _dots = dots;
-        _dot = dot;
-        _banner = banner;
-        _plusWord = plusWord;
-        _flash = flash;
-        _outline = outline;
-        _wash = wash;
+        _fade = parts.Fade;
+        _panel = parts.Panel;
+        _pop = parts.Pop;
+        _body = parts.Body;
+        _inviteBody = parts.InviteBody;
+        _wash = parts.Wash;
+        _bevel = parts.Bevel;
+        _band = parts.Band;
+        _bandLine = parts.BandLine;
+        _numberRoot = parts.NumberRoot;
+        _number = parts.Number;
+        _numberBox = parts.NumberBox;
+        _you = parts.You;
+        _avatar = parts.Avatar;
+        _name = parts.Name;
+        _gamepad = parts.Gamepad;
+        _keyboard = parts.Keyboard;
+        _gamepadFill = parts.GamepadFill;
+        _keyboardFill = parts.KeyboardFill;
+        _mark = parts.Mark;
+        _dots = parts.Dots;
+        _dot = parts.Dot;
+        _tray = parts.Tray;
+        _signal = parts.Signal;
+        _slot = parts.Slot;
+        _crown = parts.Crown;
+        _hostWord = parts.HostWord;
+        _banner = parts.Banner;
+        _bannerWord = parts.BannerWord;
+        _inviteOutline = parts.InviteOutline;
+        _plus = parts.Plus;
+        _plusWord = parts.PlusWord;
+        _outline = parts.Outline;
+        _focusWash = parts.FocusWash;
     }
 
-    /// <summary>Its object: anchor it into the seats' area.</summary>
+    /// <summary>Its object: placed by the screen.</summary>
     public GameObject Root { get; }
 
     /// <summary>Its button: what the cursor lands on.</summary>
     public AnimatedButton Button { get; }
+
+    /// <summary>Who it's for now (the screen's: a person's place, the Invite place, or a grid's seat).</summary>
+    public LobbyPlaceKey Key { get; set; }
+
+    /// <summary>The focus that lands on it now: its person's seat number, or the Invite place.</summary>
+    public LobbyFocus Focus { get; set; }
+
+    /// <summary>When it arrived (the screen's clock), or -1: a card still popping in isn't where a press held before it came lands.</summary>
+    public double ArrivedAt { get; set; } = -1;
+
+    /// <summary>True while it's still popping in.</summary>
+    public bool Fresh => ArrivedAt >= 0 && FrameClock.Seconds - ArrivedAt < LobbyRow.PopSeconds;
+
+    /// <summary>True while it fades out: it takes no focus and no click, and goes when <see cref="Gone"/>.</summary>
+    public bool Leaving => _leaveAt >= 0;
+
+    /// <summary>True once a leaving card's fade is over.</summary>
+    public bool Gone { get; private set; }
+
+    /// <summary>Its place on the canvas, where it's going (the screen's check reads it).</summary>
+    public float X => _x;
+
+    /// <summary>Its name's label (the screen's check reads it).</summary>
+    public TMP_Text NameLabel => _name;
+
+    /// <summary>Its state slot's label (the screen's check reads it).</summary>
+    public TMP_Text SlotLabel => _slot;
+
+    /// <summary>Its host word, its You and its Invite word, which must fit whole (the screen's check reads them).</summary>
+    public IEnumerable<TMP_Text> WholeWords
+    {
+        get
+        {
+            yield return _slot;
+            yield return _hostWord;
+            yield return _you;
+            yield return _plusWord;
+        }
+    }
+
+    /// <summary>True when it shows the ready banner.</summary>
+    public bool BannerShown => _banner.gameObject.activeSelf;
 
     /// <summary>The controller screen's player, from its menu's own field; its number box and device icons are cloned from there.</summary>
     public static GameObject PlayerPrefab()
@@ -129,14 +199,13 @@ internal sealed class SeatCard
         return player != null ? player.gameObject : throw new InvalidOperationException("the controller screen has no player prefab");
     }
 
-    /// <summary>Makes the card for seat <paramref name="index"/>, laid out for <paramref name="layout"/>. Its parts' places come from its width at <see cref="Show"/>.</summary>
-    public static SeatCard Make(Transform parent, int index, LobbyLayout layout)
+    /// <summary>Makes a card for <paramref name="layout"/>'s kind (a row's or a grid's), asleep until <paramref name="parent"/> is awake. Its parts' places come at <see cref="Arrange"/>.</summary>
+    public static SeatCard Make(Transform parent, string name, LobbyCardLayout layout)
     {
-        // Made asleep and placed only once its panel is renamed: an animator binds its curves as it wakes, and a seat made for a lobby that grew wakes at once.
-        string seatName = $"Seat{index}";
+        // Made asleep and placed only once its panel is renamed: an animator binds its curves as it wakes, and a card made for a lobby that grew wakes at once.
         GameObject source = UiAssets.Part(LobbyUi.Settings, "ScaledContainer/Content/Items/ConfirmButton/Button_Confirm") ?? throw new InvalidOperationException("the seat's button isn't held");
-        GameObject root = UiClone.Make(source, FrameKeep, seatName, out string made) ?? throw new InvalidOperationException(made);
-        root.name = seatName;
+        GameObject root = UiClone.Make(source, FrameKeep, name, out string made) ?? throw new InvalidOperationException(made);
+        root.name = name;
         AnimatedButton button = root.GetComponent<AnimatedButton>() ?? throw new InvalidOperationException("the seat has no button");
         button.ClearNeighbors();
         Transform container = root.transform.Find("Container") ?? throw new InvalidOperationException("the seat has no Container");
@@ -148,199 +217,139 @@ internal sealed class SeatCard
         Transform? panel = container.Find("Background");
         Image? outline = panel?.Find("Outline")?.GetComponent<Image>();
         Image? panelImage = panel?.GetComponent<Image>();
-        Image? wash = null;
+        var parts = new Parts();
+        bool watched = false;
         if (panel == null || outline == null || panelImage == null)
         {
-            SayStateFailed("the button has no panel or outline");
-            outline = null;
-        }
-        else if (!Watch(button))
-        {
+            SelectedLook.SayFailed("the button has no panel or outline");
             outline = null;
         }
         else
         {
             panel.name = PanelName;
             outline.color = Unlit;
-            wash = LobbyUi.Picture(panel, "BackgroundHighlighted", panelImage.sprite, Wash, sliced: true);
-            LobbyUi.Fill(wash.rectTransform);
-            wash.transform.SetSiblingIndex(outline.transform.GetSiblingIndex());
-            LobbyUi.Show(wash, false);
+            watched = true;
         }
 
+        parts.Panel = panelImage;
         UiClone.Place(root, parent);
+        RectTransform rootRect = LobbyUi.RectOf(root);
+        rootRect.anchorMin = rootRect.anchorMax = new Vector2(0, 1);
+        rootRect.pivot = new Vector2(0, 1);
+        parts.Fade = root.GetComponent<CanvasGroup>() ?? root.AddComponent(Il2CppType.Of<CanvasGroup>())?.TryCast<CanvasGroup>();
 
-        bool big = layout.ShowsDevice;
-        RectTransform body = LobbyUi.New(container, "Body");
+        bool row = layout.Kind == LobbyLayoutKind.Row;
+        parts.Pop = ArrivalPop.Make(container);
+        RectTransform body = LobbyUi.New(parts.Pop.Holder, "Body");
         LobbyUi.Fill(body);
         body.gameObject.AddComponent(Il2CppType.Of<RectMask2D>());
-        Image colourBand = LobbyUi.Picture(body, "ColourBand", NativeArt.Get(NativeArt.PanelMask), LobbyUi.White, sliced: true);
-        LobbyUi.TopBand(colourBand.rectTransform, 5, big ? 52 : 44, 5);
+        parts.Body = body;
+
+        // The frame's faint wash of the player's colour and the game's bevel layer (its list buttons carry one), under everything of the card's.
+        parts.Wash = LobbyUi.Picture(body, "Wash", NativeArt.Get(NativeArt.PanelMask), LobbyUi.White, sliced: true);
+        LobbyUi.Fill(parts.Wash.rectTransform);
+        Sprite? bevel = NativeArt.Get(NativeArt.PanelBevel);
+        if (bevel != null)
+        {
+            parts.Bevel = LobbyUi.Picture(body, "Bevel", bevel, Bevel, sliced: true);
+            LobbyUi.Fill(parts.Bevel.rectTransform);
+        }
+
+        parts.Band = LobbyUi.Picture(body, "ColourBand", NativeArt.Get(NativeArt.PanelMask), LobbyUi.White, sliced: true);
+        parts.BandLine = LobbyUi.Picture(body, "BandLine", NativeArt.Get(NativeArt.Square), BandLine);
 
         // The number box, the game's own, in the player's colour: colour is never the only mark.
         GameObject prefab = PlayerPrefab();
         GameObject boxSource = UiClone.Find(prefab.transform, "HorizontalyMovedContainer/PlayerIDContainer/PlayerIDBox")?.gameObject ?? throw new InvalidOperationException("no number box");
         GameObject boxClone = UiClone.Make(boxSource, PartKeep, "NumberBox", out string problem) ?? throw new InvalidOperationException(problem);
         UiClone.Place(boxClone, body);
-        LobbyUi.At(LobbyUi.RectOf(boxClone), 0, 1, 16, big ? -16 : -11, 52, 32, 0, 1);
-        Image numberBox = boxClone.GetComponent<Image>() ?? throw new InvalidOperationException("the number box has no image");
-        TextMeshProUGUI number = boxClone.GetComponentInChildren<TextMeshProUGUI>() ?? throw new InvalidOperationException("the number box has no text");
-        number.enableAutoSizing = false;
-        number.fontSize = 26;
+        parts.NumberRoot = LobbyUi.RectOf(boxClone);
+        parts.NumberBox = boxClone.GetComponent<Image>() ?? throw new InvalidOperationException("the number box has no image");
+        parts.Number = boxClone.GetComponentInChildren<TextMeshProUGUI>() ?? throw new InvalidOperationException("the number box has no text");
+        parts.Number.enableAutoSizing = false;
+        parts.Number.fontSize = 26;
 
         // "You" on one's own card, at the band's right end.
-        TextMeshProUGUI you = LobbyUi.Label(LobbyFont.Button, body, "You", 26, align: TextAlignmentOptions.MidlineRight);
-        you.rectTransform.anchorMin = new Vector2(0, 1);
-        you.rectTransform.anchorMax = new Vector2(1, 1);
-        you.rectTransform.pivot = new Vector2(1, 1);
-        you.rectTransform.sizeDelta = new Vector2(-84, 48);
-        you.rectTransform.anchoredPosition = new Vector2(-16, big ? -8 : -3);
+        parts.You = LobbyUi.Label(LobbyFont.Button, body, "You", 26, minSize: layout.SlotTextMinSize, align: TextAlignmentOptions.MidlineRight);
 
-        // Avatar, name, state, signal: placed by Arrange.
-        AvatarView avatar = AvatarView.Make(body, "Avatar", big ? 232 : 120, AvatarSize.Large);
-        avatar.Root.anchorMin = avatar.Root.anchorMax = new Vector2(0.5f, 1);
-        avatar.Root.pivot = new Vector2(0.5f, 1);
-        TextMeshProUGUI name = LobbyUi.Label(LobbyFont.Button, body, "Name", Math.Max(layout.NameSize, 26), minSize: 26, align: TextAlignmentOptions.Center);
-        LobbyUi.ForName(name);
-        TextMeshProUGUI state = LobbyUi.Label(LobbyFont.Body, body, "State", 26, align: TextAlignmentOptions.Top, color: LobbyUi.BodyText);
-        state.textWrappingMode = TextWrappingModes.Normal;
-        state.overflowMode = TextOverflowModes.Overflow;
+        parts.Avatar = AvatarView.Make(body, "Avatar", layout.AvatarSize, AvatarSize.Large);
+        parts.Name = LobbyUi.Label(LobbyFont.Button, body, "Name", layout.NameSize, minSize: layout.NameMinSize, align: TextAlignmentOptions.Center);
+        LobbyUi.ForName(parts.Name);
 
-        // A narrow window's card: smaller before a word breaks in two ("Reconnecti / ng 0:29" seen at 4:3).
-        state.enableAutoSizing = true;
-        state.fontSizeMin = LobbyRules.TextFloorCaps;
-        state.fontSizeMax = 26;
-        Image crown = LobbyUi.Picture(body, "Crown", NativeArt.Get(NativeArt.Crown), LobbyUi.White);
-        crown.preserveAspect = true;
-        crown.rectTransform.anchorMin = crown.rectTransform.anchorMax = new Vector2(0.5f, 1);
-        crown.rectTransform.pivot = new Vector2(1, 1);
-        crown.rectTransform.sizeDelta = new Vector2(42, 32);
-        var signal = new SignalBarsView(body);
-        signal.Root.anchorMin = signal.Root.anchorMax = new Vector2(0.5f, 1);
-        signal.Root.pivot = new Vector2(0, 1);
-        signal.Root.sizeDelta = new Vector2(SignalBarsView.Width, 26);
-
-        // The device, tinted with the player's colour, on the big cards; there, too, a state's icon when nobody's here yet.
-        RectTransform? gamepad = null;
-        RectTransform? keyboard = null;
-        Image? gamepadFill = null;
-        Image? keyboardFill = null;
-        Image? bigMark = null;
-        RectTransform? dots = null;
-        var dot = Array.Empty<Image>();
-        if (big)
+        // The device, tinted with the player's colour, on a row's card; there, too, a stage's icon when no device is known yet.
+        if (row)
         {
-            gamepad = Device(body, prefab, "GamepadRoot", out gamepadFill);
-            keyboard = Device(body, prefab, "KeyboardRoot", out keyboardFill);
-            bigMark = LobbyUi.Picture(body, "Mark", null, LobbyUi.BodyText);
-            bigMark.preserveAspect = true;
-            bigMark.rectTransform.anchorMin = bigMark.rectTransform.anchorMax = new Vector2(0.5f, 1);
-            bigMark.rectTransform.pivot = new Vector2(0.5f, 1);
-            bigMark.rectTransform.sizeDelta = new Vector2(MarkSide, MarkSide);
-            dots = LobbyUi.New(body, "Dots");
-            dots.anchorMin = dots.anchorMax = new Vector2(0.5f, 1);
-            dots.pivot = new Vector2(0.5f, 1);
-            dots.sizeDelta = new Vector2(120, 36);
-            dot = new Image[3];
-            for (int i = 0; i < dot.Length; i++)
-            {
-                dot[i] = LobbyUi.Picture(dots, $"Dot{i}", NativeArt.Get(NativeArt.Dots), LobbyUi.White);
-                LobbyUi.At(dot[i].rectTransform, 0.5f, 0.5f, (i - 1) * 40, 0, 28, 28);
-            }
+            parts.Gamepad = Device(body, prefab, "GamepadRoot", out parts.GamepadFill);
+            parts.Keyboard = Device(body, prefab, "KeyboardRoot", out parts.KeyboardFill);
         }
 
-        // The ready banner: the game's own, moving arrows and all, scaled to the card, sliding in from the card's edge.
+        parts.Mark = LobbyUi.Picture(body, "Mark", null, LobbyUi.BodyText);
+        parts.Mark.preserveAspect = true;
+        parts.Dots = LobbyUi.New(body, "Dots");
+        parts.Dot = new Image[3];
+        for (int i = 0; i < parts.Dot.Length; i++)
+        {
+            parts.Dot[i] = LobbyUi.Picture(parts.Dots, $"Dot{i}", NativeArt.Get(NativeArt.Dots), LobbyUi.White);
+            LobbyUi.At(parts.Dot[i].rectTransform, 0.5f, 0.5f, (i - 1) * 40, 0, 28, 28);
+        }
+
+        // The tray: the game's recessed box with the link's line and the state slot.
+        parts.Tray = LobbyUi.Picture(body, "Tray", NativeArt.Get(NativeArt.Panel), Tray, sliced: true);
+        parts.Signal = new SignalBarsView(body);
+        parts.Signal.Root.anchorMin = parts.Signal.Root.anchorMax = new Vector2(0, 1);
+        parts.Signal.Root.pivot = new Vector2(0, 1);
+        parts.Signal.Root.sizeDelta = new Vector2(SignalBarsView.Width, 26);
+        parts.Slot = LobbyUi.Label(LobbyFont.Body, body, "Slot", layout.SlotTextSize, minSize: layout.SlotTextMinSize, align: TextAlignmentOptions.Center, color: NotReadyText);
+        parts.Crown = LobbyUi.Picture(body, "Crown", NativeArt.Get(NativeArt.Crown), LobbyUi.White);
+        parts.Crown.preserveAspect = true;
+        parts.HostWord = LobbyUi.Label(LobbyFont.Button, body, "HostWord", row ? 34 : 26, minSize: layout.SlotTextMinSize, align: TextAlignmentOptions.Center);
+
+        // The ready banner: the game's own, moving arrows and all, across the slot, sliding in from the card's edge.
         GameObject banner = LobbyUi.Part(LobbyUi.Controllers, "ScaledContainer/Content/Team_Left/Team Container/ReadyBanner", body, PartKeep, "ReadyBanner");
         UiClone.Destroy(banner.GetComponent<LayoutElement>());
-        RectTransform bannerRect = LobbyUi.RectOf(banner);
-        LobbyUi.BottomBand(bannerRect, big ? 10 : 6, Math.Max(layout.BannerHeight, big ? 72 : 52), 2);
+        parts.Banner = LobbyUi.RectOf(banner);
         Transform? bannerWord = banner.transform.Find("txt-read");
-        TextMeshProUGUI? ready = bannerWord == null ? null : bannerWord.GetComponent<TextMeshProUGUI>();
-        if (ready != null)
+        parts.BannerWord = bannerWord == null ? null : bannerWord.GetComponent<TextMeshProUGUI>();
+        if (parts.BannerWord != null)
         {
-            LobbyUi.Fill(ready.rectTransform, 12, 6, 36, 6);
-            ready.enableAutoSizing = true;
-            ready.fontSizeMin = 20;
-            ready.fontSizeMax = 40;
-            LobbyLocalization.Apply(ready, LobbyTerms.Ready);
+            LobbyUi.Fill(parts.BannerWord.rectTransform, 12, 6, 36, 6);
+            parts.BannerWord.enableAutoSizing = true;
+            parts.BannerWord.fontSizeMin = 17; // the game's word, upper case, fits the narrowest card's banner at it in all 15 languages (the words check)
+            parts.BannerWord.fontSizeMax = 40;
+            LobbyLocalization.Apply(parts.BannerWord, LobbyTerms.Ready);
         }
 
-        // An empty seat: the plus and its word.
-        RectTransform emptyBody = LobbyUi.New(container, "EmptyBody");
-        LobbyUi.Fill(emptyBody);
-        float plusSide = big ? 128 : 84;
-        Image plus = LobbyUi.Picture(emptyBody, "Plus", NativeArt.Get(NativeArt.Plus), new Color(1, 1, 1, 0.85f));
-        LobbyUi.At(plus.rectTransform, 0.5f, 0.5f, 0, big ? 40 : 28, plusSide, plusSide);
-        TextMeshProUGUI plusWord = LobbyUi.Label(LobbyFont.Button, emptyBody, "Word", 32, minSize: 26, align: TextAlignmentOptions.Center);
-        plusWord.rectTransform.anchorMin = new Vector2(0, 0.5f);
-        plusWord.rectTransform.anchorMax = new Vector2(1, 0.5f);
-        plusWord.rectTransform.sizeDelta = new Vector2(-24, 44);
-        plusWord.rectTransform.anchoredPosition = new Vector2(0, big ? -56 : -38);
-        Image flash = LobbyUi.Picture(container, "Flash", NativeArt.Get(NativeArt.PanelMask), new Color(1, 1, 1, 0), sliced: true);
-        LobbyUi.Fill(flash.rectTransform);
-        LobbyUi.Show(flash, false);
-        var card = new SeatCard(root, button, big, body, emptyBody, avatar, colourBand, number, numberBox, you, crown, name, state, signal, gamepad, keyboard, gamepadFill, keyboardFill, bigMark, dots, dot, bannerRect, plusWord, flash, outline, wash);
-        if (wash != null)
+        // The Invite place (and a grid's empty seat): an open place, not a person.
+        RectTransform inviteBody = LobbyUi.New(parts.Pop.Holder, "InviteBody");
+        LobbyUi.Fill(inviteBody);
+        parts.InviteBody = inviteBody;
+        parts.InviteOutline = LobbyUi.Picture(inviteBody, "OpenOutline", NativeArt.Get(NativeArt.PanelOutline), new Color(1, 1, 1, 0.22f), sliced: true);
+        LobbyUi.Fill(parts.InviteOutline.rectTransform, LobbyCardLayout.InviteOutlineInset, LobbyCardLayout.InviteOutlineInset, LobbyCardLayout.InviteOutlineInset, LobbyCardLayout.InviteOutlineInset);
+        parts.Plus = LobbyUi.Picture(inviteBody, "Plus", NativeArt.Get(NativeArt.Plus), LobbyUi.White);
+        parts.PlusWord = LobbyUi.Label(LobbyFont.Button, inviteBody, "Word", 34, minSize: layout.SlotTextMinSize, align: TextAlignmentOptions.Center);
+
+        // The selected look over everything: the faint wash, then the contour.
+        if (watched && outline != null)
         {
-            // Told from the button's next state on; asleep, it has had none yet. A pointer a gone card left behind is simply taken over.
-            ByButton[card._buttonPointer] = card;
+            parts.FocusWash = LobbyUi.Picture(container, "Focus", NativeArt.Get(NativeArt.PanelMask), FocusWash, sliced: true);
+            LobbyUi.Fill(parts.FocusWash.rectTransform);
+            LobbyUi.Show(parts.FocusWash, false);
+            outline.transform.SetParent(container, false);
+            outline.transform.SetSiblingIndex(container.childCount - 1);
+            parts.Outline = outline;
+        }
+
+        var card = new SeatCard(root, button, parts);
+        if (watched && !SelectedLook.Watch(button, card.Light))
+        {
+            card.Light(false);
         }
 
         return card;
     }
 
-    /// <summary>Forgets this seat: its card is going (by the native object it had, which may be gone already).</summary>
-    public void Forget()
-    {
-        if (ByButton.TryGetValue(_buttonPointer, out SeatCard? known) && ReferenceEquals(known, this))
-        {
-            ByButton.Remove(_buttonPointer);
-        }
-    }
-
-    /// <summary>
-    /// The selected look follows the button's own state, as its animator does: told by the button as the state changes (a pad's move, the mouse over it, a prompt taking the
-    /// cursor away). Asked while the card is asleep, before its panel is renamed: false (said once in the log) leaves the panel's name, so the button's own highlight stays.
-    /// </summary>
-    private static bool Watch(AnimatedButton button)
-    {
-        try
-        {
-            _stateChanged ??= DelegateSupport.ConvertDelegate<Il2CppSystem.Action<AbstractButton>>(new Action<AbstractButton>(OnStateChanged))
-                ?? throw new InvalidOperationException("the state delegate couldn't be made");
-            (button.OnStateChanged ?? throw new InvalidOperationException("the button has no state event")).Register(_stateChanged, "T2TOnline");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            SayStateFailed(ModLog.SafeErrorText(ex));
-            return false;
-        }
-    }
-
-    private static void SayStateFailed(string why)
-    {
-        if (!_stateFailedSaid)
-        {
-            _stateFailedSaid = true;
-            ModLog.Warn($"Lobby: a selected seat can't show the game's contour ({why}); it keeps the button's own highlight.");
-        }
-    }
-
-    private static void OnStateChanged(AbstractButton button)
-    {
-        try
-        {
-            if (button != null && ByButton.TryGetValue(button.Pointer, out SeatCard? card))
-            {
-                card.Light(button.CurrentState is AbstractButton.EButtonState.Highlight or AbstractButton.EButtonState.Down);
-            }
-        }
-        catch (Exception ex)
-        {
-            SayStateFailed(ModLog.SafeErrorText(ex));
-        }
-    }
+    /// <summary>Forgets this card: it's going (by the native object it had, which may be gone already).</summary>
+    public void Forget() => SelectedLook.Forget(_buttonPointer);
 
     private void Light(bool selected)
     {
@@ -349,91 +358,207 @@ internal sealed class SeatCard
             _outline.color = selected ? Contour : Unlit;
         }
 
-        if (_wash != null && !_wash.WasCollected)
+        if (_focusWash != null && !_focusWash.WasCollected)
         {
-            LobbyUi.Show(_wash, selected);
+            LobbyUi.Show(_focusWash, selected);
         }
     }
 
-    /// <summary>
-    /// Draws a seat. <paramref name="focused"/>: the cursor is here: the ms show. <paramref name="canInvite"/>: an empty seat says Invite (the host's), else Open seat.
-    /// <paramref name="covered"/>: the start countdown is drawn over the seats: an empty seat shows its panel only, its plus and word would sit under the number.
-    /// </summary>
-    public void Show(LobbySeat seat, Color colour, bool focused, bool canInvite, bool covered)
+    /// <summary>Its size and every part's place, from <paramref name="layout"/>; only when they changed.</summary>
+    public void Arrange(LobbyCardLayout layout)
     {
-        Arrange();
-        bool empty = seat.IsEmpty;
-        LobbyUi.Show(_body, !empty);
-        LobbyUi.Show(_emptyBody, empty && !covered);
-        LobbyUi.Set(_number, seat.PlayerNumber.ToString(CultureInfo.InvariantCulture));
-        if (empty)
+        if (_arranged == layout)
         {
-            LobbyUi.Say(_plusWord, canInvite ? new LobbyLine(LobbyWords.Invite) : new LobbyLine(LobbyWords.OpenSeat));
-            _dotsOn = false;
             return;
         }
 
-        _colourBand.color = new Color(colour.r, colour.g, colour.b, 0.55f);
-        _numberBox.color = colour;
-        bool here = seat.Stage == SeatStage.Here;
-        _avatar.Show(seat.SteamId, seat.Name, colour, !here);
-        LobbyUi.Set(_name, seat.Name);
-        _name.color = seat.Stage is SeatStage.Invited or SeatStage.Joining ? LobbyUi.BodyText : LobbyUi.White;
-        LobbyUi.Say(_you, seat.IsSelf ? new LobbyLine(LobbyWords.You) : null);
-        DrawState(seat, here);
-        _signal.Show(seat.IsHost || seat.Stage is SeatStage.Invited or SeatStage.Joining ? 0 : seat.Bars, seat.PingMs, focused);
-        CentreSignal(focused && seat.PingMs >= 0);
-        bool pad = seat.DeviceKind != InputKind.KeyboardMouse;
-        LobbyUi.Show(_gamepad, here && pad);
-        LobbyUi.Show(_keyboard, here && !pad);
-        if (_gamepadFill != null)
+        _arranged = layout;
+        int w = layout.Width;
+        _root.sizeDelta = new Vector2(w, layout.Height);
+        TopLeft(_band.rectTransform, 3, 3, w - 6, layout.HeaderHeight - 3);
+        TopLeft(_bandLine.rectTransform, 3, layout.HeaderHeight, w - 6, LobbyCardLayout.HeaderLine);
+        TopLeft(_numberRoot, LobbyCardLayout.TagLeft, layout.TagTop, LobbyCardLayout.TagWidth, LobbyCardLayout.TagHeight);
+        float youLeft = LobbyCardLayout.TagLeft + LobbyCardLayout.TagWidth + 8;
+        TopLeft(_you.rectTransform, youLeft, 0, w - youLeft - LobbyCardLayout.TagLeft, layout.HeaderHeight);
+        Centred(_avatar.Root, w, layout.AvatarTop, layout.AvatarSize, layout.AvatarSize);
+        TopLeft(_name.rectTransform, 10, layout.NameTop, w - 20, layout.NameHeight);
+        foreach (RectTransform? device in new[] { _gamepad, _keyboard })
         {
-            _gamepadFill.color = colour;
+            if (device != null)
+            {
+                Centred(device, w, layout.DeviceTop, layout.DeviceWidth, layout.DeviceHeight);
+            }
         }
 
-        if (_keyboardFill != null)
-        {
-            _keyboardFill.color = colour;
-        }
-
-        LobbyUi.Show(_banner, seat.Ready);
-        if (seat.Ready && !_wasReady)
-        {
-            _bannerAt = FrameClock.Seconds;
-        }
-
-        _wasReady = seat.Ready;
+        float spotTop = layout.ShowsDevice ? layout.DeviceTop : layout.NameTop + layout.NameHeight;
+        float spotHeight = layout.ShowsDevice ? layout.DeviceHeight : MarkSide / 2;
+        float markSide = Math.Min(MarkSide, spotHeight);
+        Centred(_mark.rectTransform, w, spotTop + ((spotHeight - markSide) / 2), markSide, markSide);
+        Centred(_dots, w, spotTop + ((spotHeight - 36) / 2), 120, 36);
+        TopLeft(_tray.rectTransform, layout.TrayInset, layout.TrayTop, layout.TrayWidth, layout.TrayHeight);
+        _signalTop = layout.SignalTop + ((layout.SignalHeight - 26) / 2f);
+        TopLeft(_slot.rectTransform, layout.TrayInset + 2, layout.SlotTop, layout.TrayWidth - 4, layout.SlotHeight);
+        Centred(_crown.rectTransform, w, layout.CrownTop, layout.CrownWidth, layout.CrownHeight);
+        TopLeft(_hostWord.rectTransform, layout.TrayInset + 4, layout.HostWordTop, layout.TrayWidth - 8, layout.HostWordHeight);
+        TopLeft(_banner, LobbyCardLayout.BannerInset, layout.SlotTop, layout.BannerWidth, layout.SlotHeight);
+        float plus = layout.PlusSize;
+        float middle = layout.Height / 2f;
+        Centred(_plus.rectTransform, w, middle - plus + 8, plus, plus);
+        TopLeft(_plusWord.rectTransform, 18, middle + 16, w - 36, 48);
+        PlaceSignal();
     }
 
-    /// <summary>An arrival: the card's contents slam in, for a fifth of a second. Nothing waits for it.</summary>
-    public void Slam()
+    /// <summary>Draws a person's place. A friend's place always says Ready or Not ready (D153); the host's says who they are; a person not here yet or for now is dimmed.</summary>
+    public void ShowPerson(LobbySeat seat, LobbySlot slot, Color colour)
     {
-        _slamAt = FrameClock.Seconds;
-        _flash.color = new Color(1, 1, 1, FlashAlpha);
-        LobbyUi.Show(_flash, true);
+        _invite = false;
+        LobbyUi.Show(_body, true);
+        LobbyUi.Show(_inviteBody, false);
+        if (_panel != null)
+        {
+            _panel.color = CardPanel;
+        }
+
+        bool away = LobbyRow.IsAway(seat);
+        _wash.color = new Color(colour.r, colour.g, colour.b, away ? 0.04f : 0.11f);
+        _band.color = new Color(colour.r, colour.g, colour.b, away ? 0.35f : 0.72f);
+        _numberBox.color = colour;
+        LobbyUi.Set(_number, seat.PlayerNumber.ToString(CultureInfo.InvariantCulture));
+        _avatar.Show(seat.SteamId, seat.Name, colour, away);
+        LobbyUi.Set(_name, seat.Name);
+        _name.color = away ? AwayName : LobbyUi.White;
+        LobbyUi.Say(_you, seat.IsSelf ? new LobbyLine(LobbyWords.You) : null);
+        DrawDevice(seat, colour);
+        DrawSlot(seat, slot);
+    }
+
+    /// <summary>
+    /// Draws the Invite place (a host's, while a seat is open) or, on a grid, an empty seat: an open place, the plus and its word. <paramref name="canInvite"/>: the word is
+    /// Invite (the host's), else Open seat. <paramref name="covered"/>: under the countdown only its frame shows.
+    /// </summary>
+    public void ShowOpen(bool canInvite, bool covered)
+    {
+        _invite = true;
+        LobbyUi.Show(_body, false);
+        LobbyUi.Show(_inviteBody, !covered);
+        if (_panel != null)
+        {
+            _panel.color = InvitePanel;
+        }
+
+        LobbyUi.Say(_plusWord, canInvite ? new LobbyLine(LobbyWords.Invite) : new LobbyLine(LobbyWords.OpenSeat));
+
+        // Set at each draw: the sprite may come with a later prefab, and an image with no sprite is a white square.
+        Sprite? plus = NativeArt.Get(NativeArt.Plus);
+        _plus.sprite = plus;
+        LobbyUi.Show(_plus, plus != null);
+        _dotsOn = false;
+        _wasReady = false;
     }
 
     /// <summary>Its picture, when the cache changed.</summary>
-    public void Refresh() => _avatar.Refresh();
-
-    /// <summary>Every frame: nothing but a few compares unless a slam, a banner or the dots are running.</summary>
-    public void Tick()
+    public void Refresh()
     {
-        double now = FrameClock.Seconds;
-        if (_slamAt >= 0)
+        if (!_invite)
         {
-            float t = (float)((now - _slamAt) / SlamSeconds);
-            if (t >= 1)
+            _avatar.Refresh();
+        }
+    }
+
+    /// <summary>An arrival: the game's pop. Nothing waits for it.</summary>
+    public void Pop()
+    {
+        _pop.Play(_invite ? _inviteBody : _body);
+    }
+
+    /// <summary>To its place on the canvas: at once (a new card, a new layout) or by the game's slide.</summary>
+    public void MoveTo(float x, float y, bool slide)
+    {
+        if (slide && _slideAt >= 0 && Mathf.Approximately(x, _x))
+        {
+            return; // already sliding there: a redraw mid-slide (a ping, a ready mark) doesn't cut it short
+        }
+
+        if (slide && !Mathf.Approximately(x, _x) && _leaveAt < 0)
+        {
+            _slideFrom = _root.anchoredPosition.x;
+            _slideAt = FrameClock.Seconds;
+        }
+        else
+        {
+            _slideAt = -1;
+            _root.anchoredPosition = new Vector2(x, -y);
+        }
+
+        _x = x;
+        if (_slideAt >= 0)
+        {
+            _root.anchoredPosition = new Vector2(_slideFrom, -y);
+        }
+    }
+
+    /// <summary>The card goes: it fades while the row closes; until it's gone it takes no focus and no click.</summary>
+    public void Leave()
+    {
+        if (_leaveAt >= 0)
+        {
+            return;
+        }
+
+        _leaveAt = FrameClock.Seconds;
+        Button.IsNavigable = false;
+        Button.ClearNeighbors();
+        if (_fade != null)
+        {
+            _fade.blocksRaycasts = false;
+            _fade.interactable = false;
+        }
+    }
+
+    /// <summary>Back in use (a pooled card, or a person who came back mid-fade): whole, at rest.</summary>
+    public void Revive()
+    {
+        _leaveAt = -1;
+        Gone = false;
+        _pop.Stop();
+        if (_fade != null)
+        {
+            _fade.alpha = 1;
+            _fade.blocksRaycasts = true;
+            _fade.interactable = true;
+        }
+
+        LobbyUi.Show(_root, true);
+    }
+
+    /// <summary>Every frame: nothing but a few compares unless a slide, a pop, a fade, a banner or the dots are running.</summary>
+    public void Tick(double now)
+    {
+        _pop.Tick(now);
+        if (_slideAt >= 0)
+        {
+            double elapsed = now - _slideAt;
+            float x = LobbyRow.Slide(_slideFrom, _x, elapsed);
+            _root.anchoredPosition = new Vector2(x, _root.anchoredPosition.y);
+            if (elapsed >= LobbyRow.SlideSeconds)
             {
-                _slamAt = -1;
-                _body.localScale = Vector3.one;
-                LobbyUi.Show(_flash, false);
+                _slideAt = -1;
             }
-            else
+        }
+
+        if (_leaveAt >= 0 && !Gone)
+        {
+            double elapsed = now - _leaveAt;
+            if (_fade != null)
             {
-                float scale = 1 + ((SlamScale - 1) * (1 - t) * (1 - t));
-                _body.localScale = new Vector3(scale, scale, 1);
-                _flash.color = new Color(1, 1, 1, FlashAlpha * (1 - t));
+                _fade.alpha = LobbyRow.Fade(elapsed);
+            }
+
+            if (elapsed >= LobbyRow.FadeSeconds || _fade == null)
+            {
+                Gone = true;
+                _pop.Stop();
+                LobbyUi.Show(_root, false);
             }
         }
 
@@ -443,11 +568,11 @@ internal sealed class SeatCard
             if (t >= 1)
             {
                 _bannerAt = -1;
-                _banner.anchoredPosition = new Vector2(0, _banner.anchoredPosition.y);
+                _banner.anchoredPosition = new Vector2(LobbyCardLayout.BannerInset, _banner.anchoredPosition.y);
             }
             else
             {
-                _banner.anchoredPosition = new Vector2(-_banner.rect.width * (1 - t) * (1 - t), _banner.anchoredPosition.y);
+                _banner.anchoredPosition = new Vector2(LobbyCardLayout.BannerInset - (_banner.rect.width * (1 - t) * (1 - t)), _banner.anchoredPosition.y);
             }
         }
 
@@ -455,7 +580,7 @@ internal sealed class SeatCard
         {
             for (int i = 0; i < _dot.Length; i++)
             {
-                float phase = Mathf.Repeat((float)now * 1.4f - (i * 0.22f), 1);
+                float phase = Mathf.Repeat(((float)now * 1.4f) - (i * 0.22f), 1);
                 _dot[i].color = new Color(1, 1, 1, phase < 0.4f ? 1 : 0.28f);
             }
         }
@@ -475,90 +600,89 @@ internal sealed class SeatCard
         _ => null,
     };
 
-    /// <summary>The state row: the host's crown and word; else the state's word, with Here left to the device's own icon. On a big card, a state with no device has its icon in the device's place.</summary>
-    private void DrawState(LobbySeat seat, bool here)
+    /// <summary>The device spot: the device in the player's colour (grey while away), the joiner's dots, or an invite's mark.</summary>
+    private void DrawDevice(LobbySeat seat, Color colour)
     {
-        LobbyMark mark = seat.Mark;
-        LobbyLine? word = seat.IsHost && here ? LobbyMarks.Host.Line : here ? (_big ? null : mark.Line) : mark.Line;
-        LobbyUi.Say(_state, word);
-        // Set at each draw: its prefab is optional and loads by itself, and an image with no sprite is a white square.
-        bool crown = seat.IsHost;
-        Sprite? crownSprite = crown ? NativeArt.Get(NativeArt.Crown) : null;
-        _crown.sprite = crownSprite;
-        LobbyUi.Show(_crown, crownSprite != null);
-        if (crown)
+        LobbyDeviceLook look = LobbyRow.DeviceOf(seat);
+        bool device = look is LobbyDeviceLook.Device or LobbyDeviceLook.DeviceAway;
+        bool pad = seat.DeviceKind != InputKind.KeyboardMouse;
+        LobbyUi.Show(_gamepad, device && pad);
+        LobbyUi.Show(_keyboard, device && !pad);
+        bool lit = look == LobbyDeviceLook.Device;
+        if (_gamepadFill != null)
         {
-            float half = Math.Min(_state.preferredWidth, _state.rectTransform.rect.width) / 2;
-            _crown.rectTransform.anchoredPosition = new Vector2(-half - 6, _state.rectTransform.anchoredPosition.y - 1);
+            _gamepadFill.color = colour;
+            LobbyUi.Show(_gamepadFill, lit);
         }
 
-        bool dots = _big && mark.Icon == LobbyIcon.Dots && !here;
-        Sprite? icon = _big && !here && !dots ? IconOf(mark.Icon) : null;
-        _dotsOn = dots;
-        LobbyUi.Show(_dots, dots);
-        if (_bigMark != null)
+        if (_keyboardFill != null)
         {
-            _bigMark.sprite = icon;
-            LobbyUi.Show(_bigMark, icon != null);
+            _keyboardFill.color = colour;
+            LobbyUi.Show(_keyboardFill, lit);
+        }
+
+        _dotsOn = look == LobbyDeviceLook.Dots;
+        LobbyUi.Show(_dots, _dotsOn);
+        Sprite? mark = look == LobbyDeviceLook.Mark ? IconOf(seat.Mark.Icon) : null;
+        _mark.sprite = mark;
+        LobbyUi.Show(_mark, mark != null);
+    }
+
+    /// <summary>The tray: the link's line and the state slot, or the host's crown and word.</summary>
+    private void DrawSlot(LobbySeat seat, LobbySlot slot)
+    {
+        bool host = slot.Kind == LobbySlotKind.Host;
+        bool signal = LobbyRow.ShowsSignal(seat);
+        _signal.Show(signal ? seat.Bars : 0, seat.PingMs, true);
+        if (signal)
+        {
+            _signalSpan = SignalBarsView.Width + (seat.PingMs >= 0 ? 8 + _signal.MsWidth : 0);
+            PlaceSignal();
+        }
+
+        // Set at each draw: the crown's prefab is optional and loads by itself, and an image with no sprite is a white square.
+        Sprite? crown = host ? NativeArt.Get(NativeArt.Crown) : null;
+        _crown.sprite = crown;
+        LobbyUi.Show(_crown, crown != null);
+        LobbyUi.Show(_hostWord, host);
+        LobbyUi.Say(_hostWord, host ? slot.Line : null);
+
+        bool ready = slot.Kind == LobbySlotKind.Ready;
+        LobbyUi.Show(_banner, ready);
+        if (ready && !_wasReady)
+        {
+            _bannerAt = FrameClock.Seconds;
+        }
+
+        _wasReady = ready;
+        bool words = slot.Kind is LobbySlotKind.NotReady or LobbySlotKind.Stage or LobbySlotKind.Reconnecting;
+        LobbyUi.Show(_slot, words);
+        if (words)
+        {
+            _slot.color = slot.Kind == LobbySlotKind.NotReady ? NotReadyText : LobbyUi.Gold;
+            _slot.textWrappingMode = slot.Kind == LobbySlotKind.Reconnecting ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+            LobbyUi.Say(_slot, slot.Line);
         }
     }
 
-    /// <summary>The parts' places from the card's width: the avatar never wider than the card, what's below it following. Only when the width changed.</summary>
-    private void Arrange()
+    /// <summary>The bars and the round trip centred on the tray's first line.</summary>
+    private void PlaceSignal()
     {
-        float width = _root.rect.width;
-        if (width <= 0 || Mathf.Approximately(width, _arrangedFor))
-        {
-            return;
-        }
-
-        _arrangedFor = width;
-        float top = _big ? 66 : 54;
-        _avatarSide = Mathf.Min(width - 28, _big ? 232 : 120);
-        _avatar.Root.sizeDelta = new Vector2(_avatarSide, _avatarSide);
-        _avatar.Root.anchoredPosition = new Vector2(0, -top);
-        float y = top + _avatarSide + (_big ? 10 : 4);
-        LobbyUi.TopBand(_name.rectTransform, y, _big ? 46 : 38, 10);
-        y += _big ? 46 : 36;
-        LobbyUi.TopBand(_state.rectTransform, y, 36, 8);
-        y += _big ? 44 : 36;
-        if (_big)
-        {
-            float deviceHeight = Mathf.Min(128, (width - 28) * 0.85f);
-            float deviceWidth = deviceHeight * 128f / 108f;
-            foreach (RectTransform? device in new[] { _gamepad, _keyboard })
-            {
-                if (device != null)
-                {
-                    device.sizeDelta = new Vector2(deviceWidth, deviceHeight);
-                    device.anchoredPosition = new Vector2(0, -y);
-                }
-            }
-
-            if (_bigMark != null)
-            {
-                _bigMark.rectTransform.anchoredPosition = new Vector2(0, -y - 14 - ((deviceHeight - MarkSide) / 2));
-            }
-
-            if (_dots != null)
-            {
-                _dots.anchoredPosition = new Vector2(0, -y - 14 - ((deviceHeight - 36) / 2));
-            }
-
-            y += deviceHeight + 16;
-        }
-
-        _signalTop = y;
-        CentreSignal(false);
+        float width = _arranged?.Width ?? 0;
+        float span = _signalSpan > 0 ? _signalSpan : SignalBarsView.Width;
+        _signal.Root.anchoredPosition = new Vector2((width - span) / 2, -_signalTop);
     }
 
-    private float _signalTop;
-
-    private void CentreSignal(bool withMs)
+    /// <summary>A rect at a place in the card, its top-left corner at (<paramref name="x"/>, <paramref name="y"/>), y down.</summary>
+    private static void TopLeft(RectTransform rect, float x, float y, float width, float height)
     {
-        float wide = SignalBarsView.Width + (withMs ? 90 : 0);
-        _signal.Root.anchoredPosition = new Vector2(-wide / 2, -_signalTop);
+        rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
+        rect.pivot = new Vector2(0, 1);
+        rect.sizeDelta = new Vector2(Math.Max(width, 0), Math.Max(height, 0));
+        rect.anchoredPosition = new Vector2(x, -y);
     }
+
+    private static void Centred(RectTransform rect, float cardWidth, float y, float width, float height) => TopLeft(rect, (cardWidth - width) / 2, y, width, height);
 
     private static RectTransform Device(Transform parent, GameObject prefab, string which, out Image? fill)
     {
@@ -566,11 +690,8 @@ internal sealed class SeatCard
         GameObject clone = UiClone.Make(source, PartKeep, which, out string problem) ?? throw new InvalidOperationException(problem);
         clone.SetActive(true);
         UiClone.Place(clone, parent);
-        RectTransform rect = LobbyUi.RectOf(clone);
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1);
-        rect.pivot = new Vector2(0.5f, 1);
         fill = clone.transform.Find("FillColor")?.GetComponent<Image>();
-        return rect;
+        return LobbyUi.RectOf(clone);
     }
 
     private static HashSet<string> Without(params string[] names)
@@ -582,6 +703,45 @@ internal sealed class SeatCard
         }
 
         return keep;
+    }
+
+    /// <summary>The parts as they're made, handed to the constructor in one piece.</summary>
+    private sealed class Parts
+    {
+        public CanvasGroup? Fade;
+        public Image? Panel;
+        public ArrivalPop Pop = null!;
+        public RectTransform Body = null!;
+        public RectTransform InviteBody = null!;
+        public Image Wash = null!;
+        public Image? Bevel;
+        public Image Band = null!;
+        public Image BandLine = null!;
+        public RectTransform NumberRoot = null!;
+        public TextMeshProUGUI Number = null!;
+        public Image NumberBox = null!;
+        public TextMeshProUGUI You = null!;
+        public AvatarView Avatar = null!;
+        public TextMeshProUGUI Name = null!;
+        public RectTransform? Gamepad;
+        public RectTransform? Keyboard;
+        public Image? GamepadFill;
+        public Image? KeyboardFill;
+        public Image Mark = null!;
+        public RectTransform Dots = null!;
+        public Image[] Dot = Array.Empty<Image>();
+        public Image Tray = null!;
+        public SignalBarsView Signal = null!;
+        public TextMeshProUGUI Slot = null!;
+        public Image Crown = null!;
+        public TextMeshProUGUI HostWord = null!;
+        public RectTransform Banner = null!;
+        public TextMeshProUGUI? BannerWord;
+        public Image InviteOutline = null!;
+        public Image Plus = null!;
+        public TextMeshProUGUI PlusWord = null!;
+        public Image? Outline;
+        public Image? FocusWash;
     }
 }
 #endif

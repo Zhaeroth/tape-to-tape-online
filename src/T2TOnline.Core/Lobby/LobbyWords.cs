@@ -316,7 +316,7 @@ public static class LobbyWords
     public static readonly LobbyWord Here = W("t2t/here", WordFit.Seat, "Here", "Présent", "Aquí", "Da", "Presente", "Aqui", "Paikalla", "Здесь", "Här", "已到", "Tady", "Тут", "Jest", "Prezent", "参加中");
 
     /// <summary>A seat's state: dropped, with how long is left ("0:27").</summary>
-    public static readonly LobbyWord Reconnecting = W("t2t/reconnecting", WordFit.Seat, "Reconnecting {0}", "Reconnexion {0}", "Reconectando {0}", "Verbindet neu {0}", "Riconnessione {0}", "Reconectando {0}", "Yhdistetään {0}", "Переподключение {0}", "Återansluter {0}", "正在重连 {0}", "Znovu se připojuje {0}", "Перепідключення {0}", "Ponowne łączenie {0}", "Reconectare {0}", "再接続中 {0}");
+    public static readonly LobbyWord Reconnecting = W("t2t/reconnecting", WordFit.Seat, "Reconnecting {0}", "Reconnexion {0}", "Reconectando {0}", "Verbindet neu {0}", "Riconnessione {0}", "Reconectando {0}", "Yhdistetään {0}", "Подключение {0}", "Återansluter {0}", "正在重连 {0}", "Připojování {0}", "Підключення {0}", "Łączenie {0}", "Reconectare {0}", "再接続中 {0}");
 
     /// <summary>More seats than the lobby is tuned for.</summary>
     public static readonly LobbyWord Experimental = W("t2t/experimental", WordFit.Seat, "Experimental", "Expérimental", "Experimental", "Experimentell", "Sperimentale", "Experimental", "Kokeellinen", "Эксперимент", "Experimentell", "实验性", "Experimentální", "Експеримент", "Eksperymentalne", "Experimental", "実験的");

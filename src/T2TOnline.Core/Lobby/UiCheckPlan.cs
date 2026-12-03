@@ -96,6 +96,10 @@ public static class UiCheckPlan
     /// </summary>
     public const string RejoinStep = "scr_rejoin";
 
+    // The lobby's row at each shape and its narrowest card in every language (D152): after the screens' own language and window blocks, as they change both.
+    private static readonly UiCheckStep ScrLobbyShapes = new("scr_lobby_shapes", "The lobby at each shape: one, two, three and five places as host, five as a friend; each card's place and width checked against the layout", UiCheckStepKind.Window);
+    private static readonly UiCheckStep ScrLobbyWords = new("scr_lobby_words", "The lobby's narrowest cards (4:3) in all 15 languages: every state word, the host's word, You and Invite whole; each picture checked against the layout", UiCheckStepKind.Window);
+
     private static readonly UiCheckStep ScrRejoin = new(RejoinStep, "The rejoin question on a made-up rejoining state: the game's two-button prompt, Keep waiting focused; A on it, Leave, B and the game's own hide, each through Core's rule; its words read back in all 15 languages; its look at each shape", UiCheckStepKind.Language);
 
     /// <summary>The steps of stage one, in order.</summary>
@@ -211,13 +215,15 @@ public static class UiCheckPlan
         new UiCheckStep("scr_group", "The Online group: its live line and smart focus"),
         ScrOnlineGroup,
         new UiCheckStep("scr_browser", "The Join list: empty, five rows, greyed rows explained, joining, failures"),
-        new UiCheckStep("scr_lobby", "The lobby: host alone, four seats, every stage, friend, invite panel, countdown, prompts, ribbon, ten seats"),
+        new UiCheckStep("scr_lobby", "The lobby (layout A, D152): one, two, three and five places as host, an arrival mid-pop and a leave mid-fade, every stage, a kept seat counting down, a ghost at five, the Start question for one name and for a number, friend, invite panel, countdown, prompts, ribbon, ten seats; each picture checked against the layout"),
         ScrSettingsOnline,
         ScrReport,
         ScrBackups,
         ScrRejoin,
         new UiCheckStep("scr_langs", "The worst screens in all 15 languages", UiCheckStepKind.Language),
         new UiCheckStep("scr_sizes", "The screens at each shape, English and German", UiCheckStepKind.Window),
+        ScrLobbyShapes,
+        ScrLobbyWords,
         new UiCheckStep("finish", "Everything back; the files compared", UiCheckStepKind.Finish),
     };
 
@@ -228,11 +234,12 @@ public static class UiCheckPlan
         new UiCheckStep("scr_group", "The Online group: its live line and smart focus"),
         ScrOnlineGroup,
         new UiCheckStep("scr_browser", "The Join list: empty, five rows, greyed rows explained, joining, failures"),
-        new UiCheckStep("scr_lobby", "The lobby: host alone, four seats, every stage, friend, invite panel, countdown, prompts, ribbon, ten seats"),
+        new UiCheckStep("scr_lobby", "The lobby (layout A, D152): one, two, three and five places as host, an arrival mid-pop and a leave mid-fade, every stage, a kept seat counting down, a ghost at five, the Start question for one name and for a number, friend, invite panel, countdown, prompts, ribbon, ten seats; each picture checked against the layout"),
         ScrSettingsOnline,
         ScrReport,
         ScrBackups,
         new UiCheckStep("scr_sizes", "The screens at each shape, English and German", UiCheckStepKind.Window),
+        ScrLobbyShapes,
         new UiCheckStep("finish", "Everything back; the files compared", UiCheckStepKind.Finish),
     };
 
@@ -243,7 +250,7 @@ public static class UiCheckPlan
         new UiCheckStep("scr_group", "The Online group: its live line and smart focus"),
         ScrOnlineGroup,
         new UiCheckStep("scr_browser", "The Join list: empty, five rows, greyed rows explained, joining, failures"),
-        new UiCheckStep("scr_lobby", "The lobby: host alone, four seats, every stage, friend, invite panel, countdown, prompts, ribbon, ten seats"),
+        new UiCheckStep("scr_lobby", "The lobby (layout A, D152): one, two, three and five places as host, an arrival mid-pop and a leave mid-fade, every stage, a kept seat counting down, a ghost at five, the Start question for one name and for a number, friend, invite panel, countdown, prompts, ribbon, ten seats; each picture checked against the layout"),
         ScrSettingsOnline,
         ScrReport,
         ScrBackups,
@@ -555,8 +562,8 @@ public static class UiCheckPlan
     public static IReadOnlyList<UiCheckTour> Tours { get; } = new[]
     {
         new UiCheckTour("all", "The title, the shell and its widgets, the screens on the fake session, languages and sizes", All, TimeSpan.FromMinutes(12)),
-        new UiCheckTour("screens", "Every screen on the fake session, in all 15 languages and at every shape", Screens, TimeSpan.FromMinutes(12)),
-        new UiCheckTour("screens en", "Every screen on the fake session, in English, at every shape", ScreensEnglish, DefaultLimit),
+        new UiCheckTour("screens", "Every screen on the fake session, in all 15 languages and at every shape", Screens, TimeSpan.FromMinutes(15)),
+        new UiCheckTour("screens en", "Every screen on the fake session, in English, at every shape", ScreensEnglish, TimeSpan.FromMinutes(10)),
         new UiCheckTour("screens quick", "Every screen on the fake session, in English, at one shape", ScreensQuick, DefaultLimit),
         new UiCheckTour("selfdrive", "The session's flow as host, driven through its actions", SelfDrive, DefaultLimit, SelfDriveKeys, arguments => VirtualFriendKeysProblem(arguments, onePcFriend: false)),
         new UiCheckTour("padwalk", "The screens pressed by a pad alone: the title, the lobby, Settings > Online, the Backups screen, the problem report, a match", PadWalk, TimeSpan.FromMinutes(10), PadWalkKeys),

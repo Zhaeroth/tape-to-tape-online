@@ -91,6 +91,9 @@ internal static class NativeArt
     /// <summary>A plain square, to tint.</summary>
     public const string Square = "square";
 
+    /// <summary>The panel kit's bevel layer: the game's list buttons and tabs carry it over their fill.</summary>
+    public const string PanelBevel = "panelBevel";
+
     private const double ReindexSeconds = 2;
 
     // Each use's sprites, the first one found wins. Only the last is a stand-in.
@@ -121,6 +124,7 @@ internal static class NativeArt
         [Dots] = new[] { "Circle Filled - x64", "pip-square" },
         [Tooltip] = new[] { "icon-tooltip", "icon-warning" },
         [Square] = new[] { "square32" },
+        [PanelBevel] = new[] { "background-tooltip-priority-04-bevel" }, // the lobby's cards; none found, the cards have no bevel
     };
 
     private static readonly Dictionary<string, Sprite> Index = new(StringComparer.Ordinal);

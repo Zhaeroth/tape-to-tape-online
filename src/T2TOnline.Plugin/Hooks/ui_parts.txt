@@ -32,6 +32,9 @@ Glossary | ScaledContainer/BottomBar/Btn-Back/Label | TextMeshProUGUI, Localize
 Glossary | ScaledContainer/BottomBar/InputShortcutWithLabel/UIInputShortcut_V2 | UIInputShortcut, InputShortcutSFXFMOD
 Glossary | ScaledContainer/BottomBar/InputShortcutWithLabel/UIInputShortcut_V2/Container/Content/Icon | Image, InputSpriteUI
 Glossary | ScaledContainer/BottomBar/InputShortcutWithLabel/Label | TextMeshProUGUI, Localize
+# The lobby's title plate (fixed at 784 x 125) and its game panel: the list column's own well, cloned (D152, layout A).
+Glossary | ScaledContainer/Header/Bg | Image
+Glossary | ScaledContainer/Content/Scroll View/bg-scroll-view | Image
 
 # A button with a glyph (the same tree as ui-menu_ingame's AnimatedButtonWithInput, which no menu definition reaches).
 @GameSettings | ui-menu_game_settings | _GameSettingsMenu
@@ -73,6 +76,14 @@ ControllerAssignment | ScaledContainer/Content/BottomInputsPlayNow/StartContaine
 ControllerAssignment | ScaledContainer/Content/BottomInputsPlayNow/StartContainer/Frame | Image
 ControllerAssignment | ScaledContainer/Content/BottomInputsPlayNow/StartContainer/StartButton |
 ControllerAssignment | ScaledContainer/Content/BottomInputsPlayNow/StartContainer/StartButtonOff |
+# The lobby's Start is the frame's own button (blue while allowed, grey not), each with its label and its glyph; its focus is the button's own outline (D152).
+ControllerAssignment | ScaledContainer/Content/BottomInputsPlayNow/StartContainer/StartButton/Label | TextMeshProUGUI, Localize
+ControllerAssignment | ScaledContainer/Content/BottomInputsPlayNow/StartContainer/StartButton/Label/UIInputShortcut_V2 | UIInputShortcut
+ControllerAssignment | ScaledContainer/Content/BottomInputsPlayNow/StartContainer/StartButton/Outline | Image
+ControllerAssignment | ScaledContainer/Content/BottomInputsPlayNow/StartContainer/StartButtonOff/Label | TextMeshProUGUI, Localize
+ControllerAssignment | ScaledContainer/Content/BottomInputsPlayNow/StartContainer/StartButtonOff/Label/UIInputShortcut_V2 | UIInputShortcut
+# A card's arrival pop: the team logo's feedback element, cloned with its image cleared; its Play is called (hooks.txt), its clip scales the card's contents.
+ControllerAssignment | ScaledContainer/Content/Team_Left/TeamLogo | Image, ControllerAssignmentFeedbackElement, Animator
 @ControllerAssignmentPlayer | ui-menu_controller_assignment | ControllerAssignmentPlayer
 ControllerAssignmentPlayer | HorizontalyMovedContainer/PlayerIDContainer/PlayerIDBox | Image
 ControllerAssignmentPlayer | HorizontalyMovedContainer/GamepadRoot/FillColor | Image
