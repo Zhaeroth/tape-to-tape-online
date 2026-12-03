@@ -3753,3 +3753,14 @@ UnityEngine.Vector3::op_Multiply  # called only
 UnityEngine.Vector3::op_Subtraction  # called only
 UnityEngine.Vector3::sqrMagnitude
 UnityEngine.Vector3::zero
+# The text panel drawn from the game's parts (Campaign/Menus/MenuPanelNative.cs): its own overlay canvas, scaled as the game's menus are, the game's fonts and materials found by name
+UnityEngine.Canvas::renderMode  # set: the text panel's own canvas is an overlay
+UnityEngine.UI.CanvasScaler::uiScaleMode
+UnityEngine.UI.CanvasScaler::referenceResolution
+UnityEngine.UI.CanvasScaler::screenMatchMode
+UnityEngine.UI.CanvasScaler::matchWidthOrHeight
+UnityEngine.CanvasGroup::interactable
+UnityEngine.CanvasGroup::blocksRaycasts
+TMPro.TMP_Text::fontSharedMaterial
+TMPro.TMP_Text::preferredHeight
+UnityEngine.Color::black

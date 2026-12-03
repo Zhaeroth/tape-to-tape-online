@@ -3,6 +3,7 @@ using Il2CppBishopGames.UI;
 using Il2CppTape2Tape.Hockey.UI;
 using T2TOnline.Core.Campaign;
 using T2TOnline.Core.Diagnostics;
+using T2TOnline.Core.Lobby;
 using T2TOnline.Plugin.Diagnostics;
 using T2TOnline.Plugin.Match;
 using T2TOnline.Plugin.Streaming;
@@ -344,6 +345,7 @@ internal sealed partial class FriendMenus
         view.Why = why;
         view.Note = $"is looking at their {(view.Type == UnlockablesView.Type ? "unlockables" : "run history")} (a note here: {SafeText.Clean(why, 120)}).";
         view.NoteWord = null;
+        view.PanelNote = view.Type == UnlockablesView.Type ? LobbyWords.NoteUnlockables : LobbyWords.NoteRunHistory;
         _tally.Note(view.Serial);
         _panelDirty = true;
         if (changed)

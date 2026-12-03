@@ -67,7 +67,8 @@ internal sealed partial class FriendMenus
         {
             using (OwnToasts.Begin())
             {
-                why = LobbyToast.Show(new LobbyLine(word, HostName), ToastTiming.Now) ? null : "the game has no toast queue here";
+                // With no name to show, the host is this player's word for one, not English.
+                why = LobbyToast.Show(new LobbyLine(word, PanelHost(NativeLobby.LobbyLocalization.Language())), ToastTiming.Now) ? null : "the game has no toast queue here";
             }
         }
         catch (Exception ex)

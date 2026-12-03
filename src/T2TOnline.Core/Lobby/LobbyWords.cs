@@ -721,6 +721,48 @@ public static class LobbyWords
     /// <summary>The host looks at its new unlocks, and this player has none: host.</summary>
     public static readonly LobbyWord NoteNoNewUnlocks = W("t2t/note_no_new_unlocks", WordFit.Sentence, "{0} is looking at their new unlocks. You unlocked nothing new this run.", "{0} regarde ses nouveaux déblocages. Vous n'avez rien débloqué de nouveau pendant cette aventure.", "{0} está viendo sus nuevos desbloqueos. No desbloqueaste nada nuevo en esta Run.", "{0} sieht sich neue Freischaltungen an. Du hast in diesem Run nichts Neues freigeschaltet.", "{0} sta guardando i nuovi sblocchi. Non hai sbloccato nulla di nuovo in questa run.", "{0} está vendo os novos desbloqueios. Você não desbloqueou nada novo nesta Run.", "{0} katsoo uutta avattua sisältöä. Et avannut mitään uutta tällä matkalla.", "{0} смотрит новые достижения. В этом Run ты ничего нового не открыл.", "{0} tittar på nytt upplåsbart innehåll. Du låste inte upp något nytt den här spelomgången.", "{0} 正在查看新解锁内容。你本轮没有解锁新内容。", "{0} si prohlíží nové odemknutí. V této výpravě sis nic nového neodemkl.", "{0} дивиться нове розблоковане. У цьому Run ти не розблокував нічого нового.", "{0} ogląda nowe odblokowania. W tej wyprawie nie odblokowano niczego nowego.", "{0} se uită la noile deblocări. Nu ai deblocat nimic nou în acest Run.", "{0} は新しいアンロックを確認しています。このランで新しくアンロックしたものはありません。");
 
+    // The text panel's frame (D43, D142): where a host's screen can't be shown for real, and the notes it carries. The screens' own names are the game's terms
+    // (MenuPanelText); these are what the game has no word for. A reason the panel is up is for the log, never the panel.
+
+    /// <summary>The panel's line under its title: whose screen it is: host.</summary>
+    public static readonly LobbyWord PanelOnScreen = W("t2t/panel_on_screen", WordFit.Sentence, "On {0}'s screen", "Sur l'écran de {0}", "En la pantalla de {0}", "Auf dem Bildschirm von {0}", "Sullo schermo di {0}", "Na tela de {0}", "Pelaajan {0} näytöllä", "На экране {0}", "På {0}s skärm", "{0} 的画面", "Na obrazovce hráče {0}", "На екрані {0}", "Na ekranie gracza {0}", "Pe ecranul lui {0}", "{0} の画面");
+
+    /// <summary>The panel's line under its title when the host has no name to show.</summary>
+    public static readonly LobbyWord PanelOnHostScreen = W("t2t/panel_on_host_screen", WordFit.Sentence, "On the host's screen", "Sur l'écran de l'hôte", "En la pantalla del anfitrión", "Auf dem Bildschirm des Hosts", "Sullo schermo dell'host", "Na tela do anfitrião", "Isännän näytöllä", "На экране хоста", "På värdens skärm", "房主的画面", "Na obrazovce hostitele", "На екрані хоста", "Na ekranie hosta", "Pe ecranul gazdei", "ホストの画面");
+
+    /// <summary>The panel's note while this PC still opens the host's screen for real.</summary>
+    public static readonly LobbyWord PanelOpening = W("t2t/panel_opening", WordFit.Sentence, "Opening it here...", "Ouverture ici...", "Abriéndola aquí...", "Wird hier geöffnet...", "Apertura qui...", "Abrindo aqui...", "Avataan täällä...", "Открывается здесь...", "Öppnas här...", "正在这里打开...", "Otevírá se tady...", "Відкривається тут...", "Otwieranie tutaj...", "Se deschide aici...", "ここで開いています...");
+
+    /// <summary>The panel's note when the host's screen can't be shown for real here (the log says why).</summary>
+    public static readonly LobbyWord PanelAsText = W("t2t/panel_as_text", WordFit.Sentence, "Shown here as text.", "Affiché ici sous forme de texte.", "Se muestra aquí como texto.", "Hier als Text angezeigt.", "Mostrato qui come testo.", "Mostrado aqui como texto.", "Näytetään täällä tekstinä.", "Здесь показано текстом.", "Visas här som text.", "此处以文字显示。", "Zde zobrazeno jako text.", "Тут показано текстом.", "Pokazane tutaj jako tekst.", "Afișat aici ca text.", "ここではテキストで表示しています。");
+
+    /// <summary>The host looks at its new unlocks, and this player's own can't be shown (the log says why): host.</summary>
+    public static readonly LobbyWord NoteNewUnlocks = W("t2t/note_new_unlocks", WordFit.Sentence, "{0} is looking at their new unlocks.", "{0} regarde ses nouveaux déblocages.", "{0} está viendo sus nuevos desbloqueos.", "{0} sieht sich neue Freischaltungen an.", "{0} sta guardando i nuovi sblocchi.", "{0} está vendo os novos desbloqueios.", "{0} katsoo uutta avattua sisältöä.", "{0} смотрит новые достижения.", "{0} tittar på nytt upplåsbart innehåll.", "{0} 正在查看新解锁内容。", "{0} si prohlíží nové odemknutí.", "{0} дивиться нове розблоковане.", "{0} ogląda nowe odblokowania.", "{0} se uită la noile deblocări.", "{0} は新しいアンロックを確認しています。");
+
+    /// <summary>The host looks at its unlockables from the title, which can't be shown here (the log says why): host.</summary>
+    public static readonly LobbyWord NoteUnlockables = W("t2t/note_unlockables", WordFit.Sentence, "{0} is looking at their unlockables.", "{0} regarde sa progression.", "{0} está viendo sus desbloqueables.", "{0} sieht sich Freischaltbares an.", "{0} sta guardando gli sbloccabili.", "{0} está vendo os desbloqueáveis.", "{0} katsoo avattavaa sisältöä.", "{0} смотрит достижения.", "{0} tittar på upplåsbart innehåll.", "{0} 正在查看可解锁内容。", "{0} si prohlíží odemknutelný obsah.", "{0} дивиться розблоковане.", "{0} przegląda rzeczy do odblokowania.", "{0} se uită la deblocări.", "{0} はアンロック要素を確認しています。");
+
+    /// <summary>The host looks at its run history from the title, which can't be shown here (the log says why): host.</summary>
+    public static readonly LobbyWord NoteRunHistory = W("t2t/note_run_history", WordFit.Sentence, "{0} is looking at their run history.", "{0} consulte l'historique de ses aventures.", "{0} está viendo su historial de Runs.", "{0} sieht sich den Run-Verlauf an.", "{0} sta guardando la cronologia delle run.", "{0} está vendo o histórico de Runs.", "{0} katsoo matkojen historiaa.", "{0} смотрит историю Run.", "{0} tittar på historiken över spelomgångar.", "{0} 正在查看历史记录。", "{0} si prohlíží historii výprav.", "{0} дивиться історію Run.", "{0} przegląda historię wypraw.", "{0} se uită la istoricul Run-urilor.", "{0} はランの履歴を確認しています。");
+
+    /// <summary>The panel's title for the host's menu at the end of a match (the game names it nowhere).</summary>
+    public static readonly LobbyWord PanelEndOfGame = W("t2t/panel_end_of_game", WordFit.Header, "End of Game", "Fin du match", "Fin del partido", "Spielende", "Fine partita", "Fim da partida", "Ottelu päättyi", "Конец матча", "Matchen är slut", "比赛结束", "Konec zápasu", "Кінець матчу", "Koniec meczu", "Sfârșitul meciului", "試合終了");
+
+    /// <summary>The panel's title for the host's yes/no prompt (its own title is among its lines).</summary>
+    public static readonly LobbyWord PanelQuestion = W("t2t/panel_question", WordFit.Header, "Question", "Question", "Pregunta", "Frage", "Domanda", "Pergunta", "Kysymys", "Вопрос", "Fråga", "问题", "Otázka", "Питання", "Pytanie", "Întrebare", "質問");
+
+    /// <summary>The panel's title for the host's notice prompt (its own title is among its lines).</summary>
+    public static readonly LobbyWord PanelNotice = W("t2t/panel_notice", WordFit.Header, "Notice", "Avis", "Aviso", "Hinweis", "Avviso", "Aviso", "Ilmoitus", "Уведомление", "Meddelande", "通知", "Upozornění", "Повідомлення", "Komunikat", "Notificare", "お知らせ");
+
+    /// <summary>The Nurse's procedure screen as text, before the host's game has sent what it shows: host.</summary>
+    public static readonly LobbyWord PanelWaitingScreen = W("t2t/panel_waiting_screen", WordFit.Sentence, "Waiting for {0}'s screen...", "En attente de l'écran de {0}...", "Esperando la pantalla de {0}...", "Warte auf den Bildschirm von {0}...", "In attesa dello schermo di {0}...", "Aguardando a tela de {0}...", "Odotetaan pelaajan {0} näyttöä...", "Ожидание экрана {0}...", "Väntar på {0}s skärm...", "正在等待 {0} 的画面...", "Čekání na obrazovku hráče {0}...", "Очікування екрана {0}...", "Oczekiwanie na ekran gracza {0}...", "Se așteaptă ecranul lui {0}...", "{0} の画面を待っています...");
+
+    /// <summary>Where the host's cursor is on the Nurse's procedure screen: the option, then how many.</summary>
+    public static readonly LobbyWord PanelOption = W("t2t/panel_option", WordFit.Sentence, "Option {0} of {1}", "Option {0} sur {1}", "Opción {0} de {1}", "Option {0} von {1}", "Opzione {0} di {1}", "Opção {0} de {1}", "Vaihtoehto {0}/{1}", "Вариант {0} из {1}", "Alternativ {0} av {1}", "第 {0} 项，共 {1} 项", "Možnost {0} z {1}", "Варіант {0} з {1}", "Opcja {0} z {1}", "Opțiunea {0} din {1}", "{1} 件中 {0} 件目");
+
+    /// <summary>The host's game couldn't read its Nurse procedure screen for friends (the log says why): host.</summary>
+    public static readonly LobbyWord PanelUnreadable = W("t2t/panel_unreadable", WordFit.Sentence, "{0}'s game couldn't read this screen.", "Le jeu de {0} n'a pas pu lire cet écran.", "El juego de {0} no pudo leer esta pantalla.", "Das Spiel von {0} konnte diesen Bildschirm nicht lesen.", "Il gioco di {0} non è riuscito a leggere questa schermata.", "O jogo de {0} não conseguiu ler esta tela.", "Pelaajan {0} peli ei voinut lukea tätä näyttöä.", "Игра {0} не смогла прочитать этот экран.", "{0}s spel kunde inte läsa den här skärmen.", "{0} 的游戏无法获取此画面。", "Hra hráče {0} nedokázala přečíst tuto obrazovku.", "Гра {0} не змогла прочитати цей екран.", "Gra gracza {0} nie mogła odczytać tego ekranu.", "Jocul lui {0} nu a putut citi acest ecran.", "{0} のゲームはこの画面を読み取れませんでした。");
+
     // Only confirmed Steam friends play together (D134): Steam couldn't answer, which takes a restart, not another try.
 
     /// <summary>This PC's Steam couldn't check its friends list, so the host's game isn't joined.</summary>

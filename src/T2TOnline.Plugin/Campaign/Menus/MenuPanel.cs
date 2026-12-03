@@ -1,6 +1,8 @@
 #if HAS_INTEROP
 using System;
 using System.Collections.Generic;
+using T2TOnline.Core.Campaign;
+using T2TOnline.Core.Lobby;
 using T2TOnline.Plugin.Diagnostics;
 using UnityEngine;
 
@@ -8,14 +10,14 @@ namespace T2TOnline.Plugin.Campaign.Menus;
 
 /// <summary>One choice on the spectator panel: its text, its kind (event choices) and whether the host's game greys it out.</summary>
 /// <param name="Text">What the choice says.</param>
-/// <param name="Kind">What kind of choice it is (an event choice's type, in words), or "".</param>
+/// <param name="Kind">What kind of choice it is in this player's language (an event choice's type, by the game's word: <see cref="MenuPanelText.Kind"/>), or "".</param>
 /// <param name="Off">The host's game shows it but it can't be picked.</param>
 internal sealed record PanelRow(string Text, string Kind, bool Off);
 
 /// <summary>What the spectator panel shows: the host's menu as text.</summary>
-/// <param name="Title">The menu's name ("Event", "Relic reward"...).</param>
-/// <param name="Host">The host's name.</param>
-/// <param name="Note">A short note under the title (why it's shown as text), or "".</param>
+/// <param name="Title">The menu's name in this player's language (the game's own name for the screen: <see cref="MenuPanelText.Title"/>).</param>
+/// <param name="Host">The host's name ("" for none: the panel then says "the host's screen").</param>
+/// <param name="Note">A short note under the title in this player's language (that it's shown as text, still opening, or a note), or "".</param>
 /// <param name="Choices">The menu's choices, in order.</param>
 /// <param name="Lines">The menu's other text, a line per row.</param>
 /// <param name="Selected">The choice the host's cursor is on, or -1.</param>
@@ -27,14 +29,19 @@ internal sealed record PanelContent(string Title, string Host, string Note, IRea
 }
 
 /// <summary>
-/// The spectator panel (D43, v1): a host's menu a friend's game can't show for real (almost every menu is real since v1:
-/// this is the fallback, with why, and a note's fallback when the game's own toast can't show it) drawn as text in the
-/// middle of the friend's screen, clear of the status box on its left, with the host's cursor marked as it moves. Unity's
-/// immediate-mode GUI from the plugin's OnGUI, like the status box (<see cref="Online.StatusOverlay"/>): drawn on repaint
-/// events only, laid out again only when its text or the screen size changes (the host's cursor and clicks only move the
-/// highlight; the styles are made once per font size; each text's <c>GUIContent</c> is made with the layout, so a repaint
-/// hands the engine no new strings), sized from the screen height so it reads the same at 1080p and 4K. Host text is drawn as plain text (no markup). If the game's build can't
-/// draw it, it turns itself off until the game restarts.
+/// The text panel (D43, v1): a host's menu a friend's game can't show for real (almost every menu is real since v1: this is the fallback, with why
+/// in the log, and a note's fallback when the game's own toast can't show it), in the middle of the friend's screen, clear of the status box on its
+/// left, with the host's cursor marked as it moves. It is drawn from the game's own parts (<see cref="MenuPanelNative"/>: the game's notice prompt,
+/// its fonts in this player's language, its buttons' looks), ticked by the native screens' layer; Unity's immediate-mode GUI from the plugin's
+/// OnGUI, like the status box (<see cref="Online.StatusOverlay"/>), is its fallback, drawn only while that panel isn't up: on repaint events only,
+/// laid out again only when its text or the screen size changes (the host's cursor and clicks only move the highlight; the styles are made once per
+/// font size; each text's <c>GUIContent</c> is made with the layout, so a repaint hands the engine no new strings), sized from the screen height so it
+/// reads the same at 1080p and 4K. Host text is drawn as plain text (no markup). If the game's build can't draw the fallback, it turns itself off
+/// until the game restarts.
+/// <para>
+/// Its entry points are <see cref="Show"/>, <see cref="Clear"/> and <see cref="Draw"/>. The game's-parts panel shows only while <see cref="Draw"/> is
+/// called (the runtime runs): when the runtime stops after an error, its OnGUI stops, and the panel goes with it a few frames later.
+/// </para>
 /// </summary>
 internal static class MenuPanel
 {
@@ -49,26 +56,62 @@ internal static class MenuPanel
     private static readonly Color Dim = new(0.72f, 0.76f, 0.82f, 1f);
     private static readonly Color Greyed = new(0.55f, 0.57f, 0.6f, 1f);
 
+    // Frames the panel may go without a Draw (the runtime's OnGUI) before the game's-parts panel hides: OnGUI runs every frame while the runtime does.
+    private const int StaleTicks = 3;
+
     private static PanelContent? _content;
     private static GUIContent? _marker;
     private static Texture2D? _white;
     private static Layout? _layout;
     private static Styles? _styles;
     private static bool _failed;
+    private static bool _ticking;
+    private static long _draws;
+    private static long _drawsSeen;
+    private static long _drawsAtTick = -1_000_000; // no tick yet: far behind any draw
+    private static int _quietTicks;
+
+    /// <summary>
+    /// The immediate-mode panel only, never the game's parts (a check tour's picture of the fallback); off by default. A player's function never
+    /// sets it.
+    /// </summary>
+    public static bool OwnDrawingOnly { get; set; }
+
+    /// <summary>True while the panel shows from the game's parts (false: nothing shows, or the immediate-mode fallback does).</summary>
+    public static bool NativeShown => MenuPanelNative.Visible;
 
     /// <summary>Shows <paramref name="content"/> from the next frame (a new record each change: the layout is kept per record).</summary>
-    public static void Show(PanelContent content) => _content = content ?? throw new ArgumentNullException(nameof(content));
+    public static void Show(PanelContent content)
+    {
+        _content = content ?? throw new ArgumentNullException(nameof(content));
+        if (!_ticking)
+        {
+            // The native screens' layer ticks every frame in every state, guarded (NativeUiLayer.Add): the game's-parts panel is synced there.
+            _ticking = true;
+            NativeUi.NativeUiLayer.Add("the text panel", Tick);
+        }
+    }
 
     /// <summary>Hides the panel.</summary>
     public static void Clear() => _content = null;
 
-    /// <summary>Draws the panel when there's something to show. Call from OnGUI only.</summary>
+    /// <summary>
+    /// Draws the immediate-mode panel when there's something to show and the game's-parts panel can't show it: it failed in this scene, a check tour
+    /// asked for this drawing, or the native screens' layer doesn't tick it. Call from OnGUI only.
+    /// </summary>
     public static void Draw()
     {
+        _draws++;
         PanelContent? content = _content;
         if (_failed || content == null)
         {
             return;
+        }
+
+        bool ticked = _draws - _drawsAtTick <= StaleTicks;
+        if (ticked && !OwnDrawingOnly && !MenuPanelNative.FailedHere)
+        {
+            return; // the game's parts show it (or will from the next frame)
         }
 
         try
@@ -121,6 +164,18 @@ internal static class MenuPanel
             _failed = true;
             ModLog.Error("Menu panel failed; it's off until the game restarts (the log still names each host menu)", ex);
         }
+    }
+
+    /// <summary>
+    /// Once a frame from the native screens' layer: the game's-parts panel shows what <see cref="Show"/> gave while the runtime's OnGUI still draws
+    /// (<see cref="Draw"/>), and hides otherwise.
+    /// </summary>
+    private static void Tick()
+    {
+        _quietTicks = _draws != _drawsSeen ? 0 : Math.Min(_quietTicks + 1, StaleTicks);
+        _drawsSeen = _draws;
+        _drawsAtTick = _draws;
+        MenuPanelNative.Sync(_quietTicks < StaleTicks ? _content : null, OwnDrawingOnly);
     }
 
     /// <summary>Fills choice <paramref name="row"/>'s band (unless it's <paramref name="unless"/>, drawn in its own colour), when it's on the panel.</summary>
@@ -215,7 +270,9 @@ internal static class MenuPanel
             float bottomLimit = Screen.height * 0.92f;
             float y = top + pad;
 
-            y = Add(title, $"{content.Title} · on {(content.Host.Length > 0 ? content.Host + "'s" : "the host's")} screen", x + pad, y, inner) + (size * 0.2f);
+            int language = NativeLobby.LobbyLocalization.Language();
+            string subtitle = MenuPanelText.Subtitle(content.Host).Text(language, NativeLobby.LobbyLocalization.GameWord);
+            y = Add(title, $"{content.Title}{LobbyWords.Separator}{subtitle}", x + pad, y, inner) + (size * 0.2f);
             if (content.Note.Length > 0)
             {
                 y = Add(note, content.Note, x + pad, y, inner) + (size * 0.2f);
@@ -233,7 +290,7 @@ internal static class MenuPanel
                 float rowHeight = textHeight + kindHeight + (size * 0.3f);
                 if (y + rowHeight > bottomLimit)
                 {
-                    y = Add(line, $"… {content.Choices.Count - i} more", x + pad, y, inner);
+                    y = Add(line, MenuPanelText.MoreLine(content.Choices.Count - i).Text(language, NativeLobby.LobbyLocalization.GameWord), x + pad, y, inner);
                     break;
                 }
 
@@ -261,7 +318,7 @@ internal static class MenuPanel
                 float lineHeight = line.CalcHeight(lineContent, inner - indent);
                 if (y + lineHeight > bottomLimit)
                 {
-                    y = Add(line, $"… {content.Lines.Count - i} more lines", x + pad, y, inner);
+                    y = Add(line, MenuPanelText.MoreLine(content.Lines.Count - i).Text(language, NativeLobby.LobbyLocalization.GameWord), x + pad, y, inner);
                     break;
                 }
 

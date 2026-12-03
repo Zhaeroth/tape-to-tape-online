@@ -73,4 +73,84 @@ public static class LobbyTerms
 
     /// <summary>Keyboard, a device.</summary>
     public const string Keyboard = "settings/controls/keyboard";
+
+    // The text panel's titles (MenuPanelText): each host screen by the name the game gives it (its header's term where it has one).
+
+    /// <summary>Event: the event screen (the glossary's word; blank in Italian, where the panel says it in English).</summary>
+    public const string PanelEvent = "glossary/event/title";
+
+    /// <summary>Canadian Tariff: the Canada curse screen's own header (blank in Italian).</summary>
+    public const string PanelCanada = "v2ui/canada_curse/title";
+
+    /// <summary>Select a Superstar: the old squad screen picking its superstar.</summary>
+    public const string PanelSuperstar = "old_squad/select_superstar";
+
+    /// <summary>Build your Squad!: the old squad screen drafting the whole squad.</summary>
+    public const string PanelDraft = "old_squad/intro";
+
+    /// <summary>Squad: the old squad screen otherwise (blank in Italian).</summary>
+    public const string PanelSquad = "glossary/squad/title";
+
+    /// <summary>Skater Selection: the benchwarmers screen's own title.</summary>
+    public const string PanelBenchwarmers = "benchwarmers/title";
+
+    /// <summary>Controller Assignment: the controller screen's own title.</summary>
+    public const string PanelControllers = "v2ui/controller_assignment/title";
+
+    /// <summary>Pause Menu: the map's menu header and the match's pause tab.</summary>
+    public const string PanelPause = "v2/ui/pause_menu/tab/pause";
+
+    /// <summary>Lineup: the lineup screen (its pause menu button's word).</summary>
+    public const string PanelLineup = "ingame/menu/buttons/see_lineup";
+
+    /// <summary>Intermission: the match's menu between periods (blank in Italian).</summary>
+    public const string PanelIntermission = "glossary/intermission/title";
+
+    /// <summary>Run Stats: the run-end screen during a run, and at its end.</summary>
+    public const string PanelRunStats = "v2ui/run_end/during_run_title";
+
+    /// <summary>History: the run history from the title.</summary>
+    public const string PanelHistory = "v2ui/title_screen/history";
+
+    /// <summary>Permanent Unlock: the new-unlocks screen's own header.</summary>
+    public const string PanelPermanentUnlock = "v2ui/permanent_unlock/title";
+
+    /// <summary>Select Relic: the relic reward screen's own header.</summary>
+    public const string PanelSelectRelic = "v2ui/relic_reward/select_relic";
+
+    /// <summary>Select Power-up: the power-up reward screen's own header.</summary>
+    public const string PanelSelectPowerUp = "v2/ui/skater_powerup_reward/select_powerup";
+
+    /// <summary>Choose Your Squad: the squad choice screen's own title.</summary>
+    public const string PanelChooseSquad = "v2ui/choose_meta/title";
+
+    /// <summary>Game Settings: the match settings screen's own title.</summary>
+    public const string PanelGameSettings = "v2/ui/game_settings/title";
+
+    /// <summary>Unlockables: the unlockables screen's own header.</summary>
+    public const string PanelUnlockables = "v2ui/unlock/title";
+
+    /// <summary>Glossary: the glossary's own word (blank in Italian).</summary>
+    public const string PanelGlossary = "glossary/title";
+
+    /// <summary>Menu: any other host screen (a newer host's screen this game doesn't know; its name stays in the log).</summary>
+    public const string PanelMenu = "v2ui/world_map/menu";
+
+    /// <summary>Nurse: the Nurse's procedure screen when the host's names no procedure this game knows.</summary>
+    public const string PanelNurse = "v2ui/world_map/node/nurse";
+
+    /// <summary>{0} MORE: rows past the panel's room (the Nurse roster's own word; blank in Italian).</summary>
+    public const string PanelMore = "v2ui/event_choice/nurse/roster/more";
+
+    /// <summary>Skater: an event choice of a skater.</summary>
+    public const string KindSkater = "v2ui/compendium/itemtype/player";
+
+    /// <summary>Power-up: an event choice of a power-up.</summary>
+    public const string KindPowerUp = "v2ui/permanent_unlock/powerup/popup_1";
+
+    /// <summary>Relic: an event choice of a relic.</summary>
+    public const string KindRelic = "v2ui/compendium/itemtype/relic";
+
+    /// <summary>Talent: an event choice of a talent.</summary>
+    public const string KindTalent = "v2ui/compendium/itemtype/talent";
 }

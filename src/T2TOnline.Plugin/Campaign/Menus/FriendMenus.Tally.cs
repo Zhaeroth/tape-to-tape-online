@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Il2CppData;
 using Il2CppTape2Tape.Hockey.UI;
 using T2TOnline.Core.Campaign;
+using T2TOnline.Core.Diagnostics;
 using T2TOnline.Plugin.Diagnostics;
 
 namespace T2TOnline.Plugin.Campaign.Menus;
@@ -133,7 +134,7 @@ internal sealed partial class FriendMenus
         string plain = view.NurseTitle != "Nurse" ? string.Empty
             : procedure < 0 ? "; the title is \"Nurse\": the host's screen named no procedure"
             : "; the title is \"Nurse\": this game has no name for that procedure";
-        Log($"Menus: {LogNames.HostTag()}'s Nurse procedure screen shows here as text, titled \"{view.NurseTitle}\" (procedure {procedure}{plain}), {nurse.Rows.Count} row(s), {nurse.Lines.Count} line(s).");
+        Log($"Menus: {LogNames.HostTag()}'s Nurse procedure screen shows here as text, titled \"{view.NurseTitle}\" (procedure {procedure}{plain}), {nurse.Rows.Count} row(s), {nurse.Lines.Count} line(s), stage {HostText.KeyForLog(nurse.Stage, 32)}.");
         if (!view.NurseTextCounted)
         {
             view.NurseTextCounted = true;

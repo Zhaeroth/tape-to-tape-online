@@ -929,6 +929,7 @@ internal sealed partial class FriendMenus
         view.Mode = Mode.Note;
         view.Note = $"is looking at their new unlocks; {why}.";
         view.NoteWord = null;
+        view.PanelNote = LobbyWords.NoteNewUnlocks;
         _tally.Note(view.Serial);
         _panelDirty = true;
         Log($"Menus: {LogNames.HostTag()} is looking at their new unlocks ({view.LogId}); this player's own aren't shown: {why}.");
@@ -2970,7 +2971,8 @@ internal sealed partial class FriendMenus
             return;
         }
 
-        string title = Titles.Of(top.State);
+        int language = NativeLobby.LobbyLocalization.Language();
+        string title = PanelTitle(top.State, language);
         if (view.Mode == Mode.Note)
         {
             if (NoteAsToast(view))
@@ -2980,8 +2982,7 @@ internal sealed partial class FriendMenus
                 return;
             }
 
-            string noteLine = view.NoteWord?.Text(NativeLobby.LobbyLocalization.Language(), HostName) ?? $"{(_host.Length > 0 ? _host : "The host")} {view.Note}";
-            MenuPanel.Show(new PanelContent(title, _host, noteLine, Array.Empty<PanelRow>(), Array.Empty<string>(), -1, -1));
+            MenuPanel.Show(new PanelContent(title, _host, PanelNoteLine(view, language), Array.Empty<PanelRow>(), Array.Empty<string>(), -1, -1));
             return;
         }
 
@@ -2989,7 +2990,7 @@ internal sealed partial class FriendMenus
         {
             view.RowsOf = top.State;
             view.RowsNurse = false;
-            view.Choices = top.State.Data.Group(MenuPayloads.Choice).Select(row => new PanelRow(TextOf(row), Titles.Words(row.Text("kind")), row.Flag("off"))).ToList();
+            view.Choices = top.State.Data.Group(MenuPayloads.Choice).Select(row => new PanelRow(TextOf(row), PanelKind(row.Text("kind"), language), row.Flag("off"))).ToList();
 
             // A controller screen's teams and players first, each player with its colour; then the other lines.
             var lines = new List<string>();
@@ -3022,8 +3023,7 @@ internal sealed partial class FriendMenus
 
         int selected = top.Selection == null ? -1 : RowOf(top, top.Selection);
         int pressed = _pressedSerial == top.State.Serial ? _pressedRow : -1;
-        string note = view.Mode == Mode.Pending ? "Opening it here…" : view.Why.Length > 0 ? $"Shown as text: {view.Why}." : string.Empty;
-        MenuPanel.Show(new PanelContent(title, _host, note, view.Choices, view.Lines, selected, pressed) { LineColors = view.LineColors });
+        MenuPanel.Show(new PanelContent(title, _host, PanelNote(view, language), view.Choices, view.Lines, selected, pressed) { LineColors = view.LineColors });
     }
 
     /// <summary>
@@ -3043,14 +3043,12 @@ internal sealed partial class FriendMenus
             SayNurseText(view);
         }
 
-        // Over the real menu (or one still opening), the note says why this part is text; over the event's own text, why
-        // that is text comes first.
+        // Over the real menu (or one still opening), the note says this part is text; over the event's own text, that the event is (the log says
+        // why, once). Then where the host's cursor is.
         bool over = view.Mode is Mode.Real or Mode.Pending || view.Why.Length == 0;
-        string why = NurseTextWhy(view);
-        string about = view.Nurse != null ? view.Nurse.Note(over ? why : string.Empty)
-            : $"{(_host.Length > 0 ? _host : "The host")}'s Nurse procedure screen is opening…";
-        string note = over ? about : $"Shown as text: {view.Why}. {about}";
-        MenuPanel.Show(new PanelContent(view.NurseTitle, _host, note, view.Choices, view.Lines, view.Nurse?.SelectedRow ?? -1, -1));
+        int language = NativeLobby.LobbyLocalization.Language();
+        (string title, string note) = PanelNurse(view, over, NurseTextWhy(view), language);
+        MenuPanel.Show(new PanelContent(title, _host, note, view.Choices, view.Lines, view.Nurse?.SelectedRow ?? -1, -1));
     }
 
     /// <summary>
@@ -3342,10 +3340,10 @@ internal sealed partial class FriendMenus
     }
 }
 
-/// <summary>The spectator panel's names for the host's menus, in words.</summary>
-internal static class Titles
+/// <summary>The text panel's names for the host's menus: in words, in English, for the log (the panel's own, in this player's language: <see cref="Panel"/>).</summary>
+internal static partial class Titles
 {
-    /// <summary>A menu's name for the panel and the status box.</summary>
+    /// <summary>A menu's name for the log.</summary>
     public static string Of(MenuState state) => state.Type switch
     {
         "EventChoiceMenu" => "Event",
