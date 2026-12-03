@@ -23,7 +23,6 @@ internal static class CoopSlots
 
     // Each slot's last reading, kept while its file's size and last write stay the same (the panel asks every few seconds).
     private static readonly Dictionary<int, (SaveStamp Stamp, CoopSlotInfo Info)> Known = new();
-    private static bool _moved;
 
     /// <summary>The slot co-op runs are kept in (the CoopSlot setting).</summary>
     public static int Selected => ModSettings.CoopSlot;
@@ -34,7 +33,6 @@ internal static class CoopSlots
     /// </summary>
     public static IReadOnlyList<CoopSlotInfo> Describe()
     {
-        MoveFromGameFolder();
         var slots = new List<CoopSlotInfo>(Count);
         for (int slot = 1; slot <= Count; slot++)
         {
@@ -45,11 +43,7 @@ internal static class CoopSlots
     }
 
     /// <summary>One slot as <see cref="Describe"/> gives it (the lobby's save row asks often: its file's read again only when its stamp changed).</summary>
-    public static CoopSlotInfo DescribeOne(int slot)
-    {
-        MoveFromGameFolder();
-        return DescribeSlot(slot);
-    }
+    public static CoopSlotInfo DescribeOne(int slot) => DescribeSlot(slot);
 
     /// <summary>
     /// Makes <paramref name="slot"/> the co-op slot: any time outside hosting, or at the title screen (with nothing open on
@@ -85,101 +79,6 @@ internal static class CoopSlots
         }
 
         return true;
-    }
-
-    /// <summary>
-    /// At start-up (or the panel's first look), before any run file points at a slot: co-op slots still in the game folder
-    /// (0.6.0 kept them in <c>UserData\T2TOnline\campaign</c>, which a reinstall or the mod's uninstall deletes) move to
-    /// <see cref="CampaignFiles.SlotsFolder"/>, with Easy Save's backup copy. A slot already there is never replaced: the old
-    /// file then stays where it was, and the log says so. Once per game session; never throws.
-    /// </summary>
-    public static void MoveFromGameFolder()
-    {
-        if (_moved)
-        {
-            return;
-        }
-
-        _moved = true;
-        try
-        {
-            MoveSlots();
-        }
-        catch (Exception ex)
-        {
-            ModLog.Error("Co-op slots: moving them out of the game folder failed", ex);
-        }
-    }
-
-    private static void MoveSlots()
-    {
-        for (int slot = 1; slot <= Count; slot++)
-        {
-            string old = CampaignFiles.OldSlotPath(slot);
-            string target = CampaignFiles.SlotPath(slot);
-            var written = new List<string>();
-            try
-            {
-                if (!File.Exists(old) || string.Equals(Path.GetFullPath(old), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                if (File.Exists(target))
-                {
-                    ModLog.Warn($"Co-op slots: slot {slot} is already in {CampaignFiles.DataFolderLabel}, so the older copy in UserData\\T2TOnline\\campaign " +
-                        $"(coop-{slot}.es3) is left there untouched.");
-                    continue;
-                }
-
-                // Copied whole and checked before the old one goes (the game folder and the user's folder can be on two drives);
-                // the run file last, so a slot whose run file is there is a whole one.
-                foreach (string suffix in new[] { ".bac", string.Empty })
-                {
-                    if (File.Exists(old + suffix))
-                    {
-                        byte[] bytes = CampaignFiles.ReadShared(old + suffix);
-                        written.Add(target + suffix);
-                        CampaignFiles.WriteAtomically(target + suffix, bytes);
-                        if (SaveFileHash.HashOf(CampaignFiles.ReadShared(target + suffix)) != SaveFileHash.HashOf(bytes))
-                        {
-                            throw new IOException($"the copy of coop-{slot}.es3{suffix} doesn't match the original");
-                        }
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
-            {
-                // The old file is the slot until it's copied whole: what was copied of it goes again.
-                written.ForEach(TryDelete);
-                ModLog.Warn($"Co-op slots: slot {slot} couldn't be moved out of the game folder ({CampaignFiles.ErrorText(ex)}); it stays in UserData\\T2TOnline\\campaign, " +
-                    "where it isn't used, until it's moved (tried again at the next start).");
-                continue;
-            }
-
-            try
-            {
-                CampaignFiles.DeleteWithCopies(old);
-                ModLog.Info($"Co-op slots: slot {slot} moved from UserData\\T2TOnline\\campaign to {CampaignFiles.SlotLabel(slot)}, where a reinstall can't delete it.");
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                ModLog.Warn($"Co-op slots: slot {slot} was copied to {CampaignFiles.SlotLabel(slot)}, which is the slot now, but its old copy in " +
-                    $"UserData\\T2TOnline\\campaign couldn't be removed ({CampaignFiles.ErrorText(ex)}).");
-            }
-        }
-    }
-
-    private static void TryDelete(string path)
-    {
-        try
-        {
-            File.Delete(path);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            ModLog.Warn($"Co-op slots: couldn't remove {Path.GetFileName(path)} ({CampaignFiles.ErrorText(ex)}).");
-        }
     }
 
     private static CoopSlotInfo DescribeSlot(int slot)
@@ -273,17 +172,11 @@ internal static class CampaignFiles
     /// <summary>Where save backups go.</summary>
     public static string BackupsFolder => Path.Combine(DataFolder, "backups");
 
-    /// <summary>Where save backups went before 0.6.1 (moved by <see cref="SaveBackups.StartUp"/>).</summary>
-    public static string OldBackupsFolder => Path.Combine(ModFolder, "backups");
-
     /// <summary>A friend's copy of the host's run (D41): the game loads it in place of the friend's own run file.</summary>
     public static string HostRunPath => Path.Combine(CampaignFolder, "HostRun.es3");
 
     /// <summary>Co-op slot <paramref name="slot"/>'s run file.</summary>
     public static string SlotPath(int slot) => Path.Combine(SlotsFolder, $"coop-{slot}.es3");
-
-    /// <summary>Co-op slot <paramref name="slot"/>'s run file before 0.6.1 (moved by <see cref="CoopSlots.MoveFromGameFolder"/>).</summary>
-    public static string OldSlotPath(int slot) => Path.Combine(CampaignFolder, $"coop-{slot}.es3");
 
     /// <summary>Co-op slot <paramref name="slot"/>'s file as logs and the panel name it.</summary>
     public static string SlotLabel(int slot) => $@"{DataFolderLabel}\coop\coop-{slot}.es3";

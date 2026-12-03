@@ -44,13 +44,11 @@ public class SettingsTextTests
     }
 
     [Theory]
-    [InlineData(true, true, SettingsOpening.UseOwnFile)]
-    [InlineData(true, false, SettingsOpening.UseOwnFile)]
-    [InlineData(false, true, SettingsOpening.MoveFromSharedFile)]
-    [InlineData(false, false, SettingsOpening.CreateOwnFile)]
-    public void The_own_file_wins_and_the_shared_one_is_moved_once(bool own, bool shared, SettingsOpening expected)
+    [InlineData(true, SettingsOpening.UseOwnFile)]
+    [InlineData(false, SettingsOpening.CreateOwnFile)]
+    public void The_own_file_is_read_when_it_holds_the_section_and_made_otherwise(bool own, SettingsOpening expected)
     {
-        Assert.Equal(expected, SettingsText.Decide(own, shared));
+        Assert.Equal(expected, SettingsText.Decide(own));
     }
 
     [Fact]

@@ -50,8 +50,8 @@
 
 .PARAMETER PreviousZip
     The previous release's public zip, kept outside OutDir (which holds only the current release). The update
-    simulation extracts it, then the new zip over it, and expects exactly its leftovers. Required unless
-    -SkipUpdateCheck.
+    simulation extracts it, then the new zip over it, and fails if any file of it is left that the new zip doesn't
+    ship. Required unless -SkipUpdateCheck.
 
 .PARAMETER SkipUpdateCheck
     No previous release to update from: skips the update simulation.

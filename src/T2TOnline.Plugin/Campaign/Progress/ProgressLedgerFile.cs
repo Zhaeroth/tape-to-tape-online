@@ -13,7 +13,7 @@ namespace T2TOnline.Plugin.Campaign.Progress;
 /// <list type="bullet">
 /// <item>It describes this player's profile and stats (which batches they hold), so it lives with the mod's other
 /// player data outside the game folder, <c>%LOCALAPPDATA%\T2T Online\progress\progress-ledger.txt</c> (a game folder
-/// cleared for a reinstall keeps it), moved there from <c>UserData/T2TOnline/campaign/</c> at start-up.</item>
+/// cleared for a reinstall keeps it).</item>
 /// <item>A restore of older saves (the Backups screen, or the developer's panel) must bring the ledger back to the same moment, or a rejoin of a hosting
 /// session still running would skip the batches the restore took away (and a run's squad record and history entry). A
 /// copy is taken as each following session starts and ends (<see cref="Snapshot"/>, <see cref="ProgressLedgerHistory"/>),
@@ -43,12 +43,9 @@ internal static class ProgressLedgerFile
     /// <summary>Where the ledger's dated copies live.</summary>
     public static string HistoryFolder => Path.Combine(Folder, "ledger-history");
 
-    /// <summary>Where the ledger lived before 0.6.1 (in the game folder).</summary>
-    private static string OldPath => Path.Combine(CampaignFiles.CampaignFolder, FileName);
-
     /// <summary>
-    /// At start-up: the ledger moves out of the game folder (once), and gets the dated copy it's owed when the last
-    /// session never wrote its own (the game stopped during it).
+    /// At start-up: the ledger gets the dated copy it's owed when the last session never wrote its own (the game stopped
+    /// during it).
     /// </summary>
     internal static void Install()
     {
@@ -58,7 +55,6 @@ internal static class ProgressLedgerFile
         }
 
         _installed = true;
-        MoveFromGameFolder();
         KeepCopy();
     }
 
@@ -175,34 +171,5 @@ internal static class ProgressLedgerFile
     }
 
     private static IEnumerable<string> Copies() => Directory.GetFiles(HistoryFolder).Select(f => Path.GetFileName(f));
-
-    private static void MoveFromGameFolder()
-    {
-        try
-        {
-            if (!File.Exists(OldPath))
-            {
-                return;
-            }
-
-            if (File.Exists(LivePath))
-            {
-                ModLog.Warn($"Progress: a shared-progress ledger is in both the game folder and {CampaignFiles.DataFolderLabel}; the latter is used.");
-                return;
-            }
-
-            Directory.CreateDirectory(Folder);
-            File.Copy(OldPath, LivePath);
-            File.Delete(OldPath);
-            ModLog.Info($@"Progress: the shared-progress ledger moved out of the game folder to {CampaignFiles.DataFolderLabel}\progress.");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException)
-        {
-            ModLog.Warn($"Progress: the shared-progress ledger couldn't move out of the game folder ({CampaignFiles.ErrorText(ex)}); it's read from there.");
-        }
-    }
-
-    /// <summary>The ledger to read: the moved one, or the game folder's when it couldn't move.</summary>
-    internal static string ReadPath => !File.Exists(LivePath) && File.Exists(OldPath) ? OldPath : LivePath;
 }
 #endif

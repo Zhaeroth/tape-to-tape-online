@@ -22,10 +22,9 @@ namespace T2TOnline.Plugin.Campaign;
 /// purposely does so). Before every online session (host or friend) every <c>*.es3</c> in the game's save
 /// folder, and every co-op slot (<see cref="CoopSlots"/>), is copied to
 /// <c>%LOCALAPPDATA%\T2T Online\backups\&lt;yyyyMMddTHHmmssZ&gt;-&lt;host|friend&gt;\</c> (UTC; names from before 0.11.0 hold local time, D129; the slots in its <c>coop</c>
-/// folder; outside the game folder, so a reinstall or the mod's uninstall doesn't take them; 0.6.0's in
-/// <c>UserData\T2TOnline\backups</c> are moved there) with a manifest (why, and each file's SHA-256), unless the newest
-/// backup already holds exactly those files; the newest <see cref="Kept"/> are kept, and the first one ever taken always
-/// (the saves from before the first session). When the session ends the same files are hashed again and every file is
+/// folder; outside the game folder, so a reinstall or the mod's uninstall doesn't take them) with a manifest (why, and
+/// each file's SHA-256), unless the newest backup already holds exactly those files; the newest <see cref="Kept"/> are
+/// kept, and the first one ever taken always (the saves from before the first session). When the session ends the same files are hashed again and every file is
 /// logged as unchanged or changed: the save check. A change to a friend's run file or co-op slot, or to a host's solo
 /// run while a co-op slot was the game's run file, is a warning, also on screen.
 /// <para>
@@ -90,7 +89,7 @@ internal static class SaveBackups
 
     private static SaveBackupManifest? _session;
     private static string _sessionName = string.Empty;
-    private static bool _moved;
+    private static bool _readAtStart;
     private static bool _startedUp;
 
     // Set at the mod's start-up (StartUpAtLaunch): what a restore found unfinished may use on this game build.
@@ -162,10 +161,9 @@ internal static class SaveBackups
     }
 
     /// <summary>
-    /// Before the first use (and at start-up, <see cref="StartUpAtLaunch"/>): backups still in the game folder move out of
-    /// it, the list of restored files Steam Cloud must still get is read, and a restore the game
-    /// stopped in the middle of is finished or undone, and its unfinished copies removed. Once per game session;
-    /// never throws.
+    /// Before the first use (and at start-up, <see cref="StartUpAtLaunch"/>): the first backup is marked, the list of
+    /// restored files Steam Cloud must still get is read, and a restore the game stopped in the middle of is finished or
+    /// undone, and its unfinished copies removed. Once per game session; never throws.
     /// </summary>
     public static void StartUp() => StartUpCore(atLaunch: false);
 
@@ -1890,102 +1888,6 @@ internal static class SaveBackups
         return oldest;
     }
 
-    /// <summary>
-    /// Backups 0.6.0 kept in <c>UserData\T2TOnline\backups</c>, which a reinstall or the mod's uninstall deletes, move to
-    /// <see cref="CampaignFiles.BackupsFolder"/>: each is copied, checked against its manifest, and only then removed from
-    /// the game folder. One that can't be moved stays where it was (tried again at the next start).
-    /// </summary>
-    private static void MoveFromGameFolder()
-    {
-        string oldRoot = CampaignFiles.OldBackupsFolder;
-        string newRoot = CampaignFiles.BackupsFolder;
-        if (!Directory.Exists(oldRoot) || string.Equals(Path.GetFullPath(oldRoot).TrimEnd('\\'), Path.GetFullPath(newRoot).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
-        int moved = 0;
-        var stayed = new List<string>();
-        foreach (string folder in Directory.GetDirectories(oldRoot))
-        {
-            string name = Path.GetFileName(folder);
-            if (name.EndsWith(PartialSuffix, StringComparison.OrdinalIgnoreCase))
-            {
-                TryDelete(folder); // a copy that never finished
-                continue;
-            }
-
-            SaveBackupManifest? manifest = SaveBackupNames.TryParse(name, out _, out _) ? ReadManifest(folder) : null;
-            if (manifest == null || !Verify(folder, manifest, out Dictionary<string, byte[]> files, out Dictionary<int, byte[]> slots, out _))
-            {
-                stayed.Add(name); // not one of the mod's backups, or damaged: left alone
-                continue;
-            }
-
-            string target = Path.Combine(newRoot, name);
-            if (Directory.Exists(target))
-            {
-                if (ReadManifest(target) is { } there && there.HoldsSame(manifest.Files, manifest.CoopSlots) && Verify(target, there, out _, out _, out _))
-                {
-                    TryDelete(folder); // already moved; this copy is left over
-                    moved++;
-                }
-                else
-                {
-                    stayed.Add(name);
-                }
-
-                continue;
-            }
-
-            string partial = target + PartialSuffix;
-            try
-            {
-                WriteBackup(partial, manifest, files, slots, TryReadCounterBytes(folder, manifest, out byte[] counters, out _) ? counters : null);
-                if (!Verify(partial, manifest, out _, out _, out string problem))
-                {
-                    throw new IOException(problem);
-                }
-
-                Directory.Move(partial, target);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
-            {
-                TryDelete(partial);
-                stayed.Add(name);
-                ModLog.Warn($"Backups: backups/{LogName(name)} couldn't be moved out of the game folder ({CampaignFiles.ErrorText(ex)}); it stays in UserData\\T2TOnline\\backups.");
-                continue;
-            }
-
-            TryDelete(folder);
-            moved++;
-        }
-
-        if (moved > 0)
-        {
-            ModLog.Info($"Backups: moved {moved} backup(s) from UserData\\T2TOnline\\backups to {FolderLabel}, where a reinstall can't delete them.");
-        }
-
-        if (stayed.Count > 0)
-        {
-            ModLog.Warn($"Backups: left in UserData\\T2TOnline\\backups (not moved): {string.Join(", ", stayed.Select(LogName))}.");
-        }
-        else
-        {
-            try
-            {
-                if (!Directory.EnumerateFileSystemEntries(oldRoot).Any())
-                {
-                    Directory.Delete(oldRoot);
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                ModLog.Trace($"Backups: the old backups folder stays ({CampaignFiles.ErrorText(ex)}).");
-            }
-        }
-    }
-
     // ---- Start-up ----
 
     private static void StartUpCore(bool atLaunch)
@@ -1997,10 +1899,9 @@ internal static class SaveBackups
 
         try
         {
-            if (!_moved)
+            if (!_readAtStart)
             {
-                _moved = true; // once, even if it fails: the panel asks every few seconds
-                MoveFromGameFolder();
+                _readAtStart = true; // once, even if it fails: the panel asks every few seconds
                 if (Directory.Exists(CampaignFiles.BackupsFolder))
                 {
                     // Marked now, before a backup named by a wrong clock could pass for the oldest.

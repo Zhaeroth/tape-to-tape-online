@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
 
 namespace T2TOnline.Plugin.Startup;
@@ -31,7 +30,7 @@ internal enum InstallOutcome
     /// <summary>One build, one copy: nothing to do.</summary>
     Clean,
 
-    /// <summary>The build that runs is whole, but other files of T2T Online are where MelonLoader looks (or at the game folder's root): online stays off until they're deleted.</summary>
+    /// <summary>The build that runs is whole, but other files of T2T Online are where MelonLoader looks: online stays off until they're deleted.</summary>
     Leftovers,
 
     /// <summary>T2T Online's library or Steam assembly isn't the plugin's build (or isn't there): the plugin stays inert.</summary>
@@ -101,9 +100,6 @@ internal interface IInstallTree
 
     /// <summary>A DLL's identity, or null when it isn't a readable .NET assembly.</summary>
     AssemblyFacts? Assembly(string path);
-
-    /// <summary>Up to <paramref name="max"/> bytes from the start of a file, or null when it can't be read.</summary>
-    byte[]? Head(string path, int max);
 }
 
 /// <summary>
@@ -135,20 +131,10 @@ internal static class InstallLayout
     // How a log line names the game folder (the session log scrubber's label for it).
     private const string GameFolderLabel = "<game folder>";
 
-    // What a root document of 0.10.0 Beta is: its SHA-256 with any carriage return taken out (both zips carry them with LF only).
-    private static readonly Dictionary<string, string> OldRootDocuments = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["LICENSE"] = "232e8ccfbe998660924b5cbcdf1a771954c876fc3769abaca79761e1136be070",
-        ["THIRD_PARTY_NOTICES.md"] = "1b828a5fba3921e02f96d971f52df50a99532f5ef92355be043fdcf16b48ace3",
-    };
-
-    // What earlier releases (0.5.x) put at the game folder's root, found by name: nothing else is called that.
-    private static readonly string[] OldRootFiles = { "T2T Online - Install.cmd", "T2T Online - INSTALL.txt" };
-
-    // A Melon folder of T2T Online holds these besides the assemblies (the zip's documents, and 0.10.0's names for them).
+    // A Melon folder of T2T Online holds these besides the assemblies (the zip's documents).
     private static readonly HashSet<string> PackageDocuments = new(StringComparer.OrdinalIgnoreCase)
     {
-        "manifest.json", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt", "LICENSE", "THIRD_PARTY_NOTICES.md", "T2T Online - READ ME FIRST.txt",
+        "manifest.json", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt", "T2T Online - READ ME FIRST.txt",
     };
 
     // The folder names a log may write as they are: MelonLoader's and the zip's. Any other was named by the player.
@@ -179,18 +165,11 @@ internal static class InstallLayout
         return folders;
     }
 
-    /// <summary>0.10.0 Beta's two documents at the game folder's root, by name: the SHA-256 of each without carriage returns.</summary>
-    public static IReadOnlyDictionary<string, string> OldRootDocumentHashes => OldRootDocuments;
-
     /// <summary>The check's answer for <paramref name="facts"/> on <paramref name="tree"/>. Never throws for what the tree gives it.</summary>
-    public static InstallVerdict Decide(IInstallTree tree, InstallFacts facts) => Decide(tree, facts, OldRootDocuments);
-
-    /// <summary>The same, with the old root documents' hashes given (<see cref="OldRootDocumentHashes"/> in the game).</summary>
-    public static InstallVerdict Decide(IInstallTree tree, InstallFacts facts, IReadOnlyDictionary<string, string> oldRootDocuments)
+    public static InstallVerdict Decide(IInstallTree tree, InstallFacts facts)
     {
         ArgumentNullException.ThrowIfNull(tree);
         ArgumentNullException.ThrowIfNull(facts);
-        ArgumentNullException.ThrowIfNull(oldRootDocuments);
         string root = Full(facts.BaseDirectory);
         var failed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         List<MelonFolder> folders = Scan(tree, root, facts.SubfoldersOff, facts.ManifestNotNeeded, failed);
@@ -256,7 +235,6 @@ internal static class InstallLayout
             }
         }
 
-        leftovers.AddRange(OldRootFilesIn(tree, root, oldRootDocuments));
         leftovers = Collapse(tree, root, leftovers, ours, kept);
         return new InstallVerdict(leftovers.Count > 0 ? InstallOutcome.Leftovers : InstallOutcome.Clean, Entries(root, leftovers, ours, names),
             Array.Empty<string>(), loadedFrom, flat, facts.SubfoldersOff, unreadable);
@@ -447,27 +425,6 @@ internal static class InstallLayout
         return ours;
     }
 
-    private static IEnumerable<string> OldRootFilesIn(IInstallTree tree, string root, IReadOnlyDictionary<string, string> oldRootDocuments)
-    {
-        foreach ((string name, string hash) in oldRootDocuments)
-        {
-            string path = Path.Combine(root, name);
-            if (tree.FileExists(path) && tree.Head(path, 64 * 1024) is { } bytes && string.Equals(HashWithoutCarriageReturns(bytes), hash, StringComparison.Ordinal))
-            {
-                yield return Full(path);
-            }
-        }
-
-        foreach (string name in OldRootFiles)
-        {
-            string path = Path.Combine(root, name);
-            if (tree.FileExists(path))
-            {
-                yield return Full(path);
-            }
-        }
-    }
-
     /// <summary>
     /// <paramref name="line"/> with each of <paramref name="folders"/> (either kind of slash, any case) written as
     /// <c>&lt;game folder&gt;</c>, the session log scrubber's label: for a line that goes to MelonLoader's log without that
@@ -487,14 +444,6 @@ internal static class InstallLayout
         }
 
         return line;
-    }
-
-    /// <summary>The SHA-256 of a file's bytes with every carriage return taken out, in lower-case hex: the same for a file with CRLF or LF endings.</summary>
-    internal static string HashWithoutCarriageReturns(byte[] bytes)
-    {
-        ArgumentNullException.ThrowIfNull(bytes);
-        byte[] kept = bytes.Where(b => b != (byte)'\r').ToArray();
-        return Convert.ToHexString(SHA256.HashData(kept)).ToLowerInvariant();
     }
 
     // A second copy that is only T2T Online (its Melon folder holds nothing of anyone else's and nothing that runs) is named as
@@ -588,7 +537,7 @@ internal static class InstallLayout
             entries.Add(new InstallEntry(relative, names.File(relative, file?.Facts?.Name)));
         }
 
-        // Folders' files first, then the game folder's own (the old documents), each part by name.
+        // Folders' files first, then any named by its file alone (a loaded part outside the game folder), each part by name.
         return entries.OrderBy(e => e.Path.Contains('\\', StringComparison.Ordinal) ? 0 : 1).ThenBy(e => e.Path, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
@@ -671,8 +620,7 @@ internal static class InstallLayout
             int cut = relative.LastIndexOf('\\');
             string folder = cut < 0 ? string.Empty : relative[..cut];
             string name = cut < 0 ? relative : relative[(cut + 1)..];
-            string shown = DllNames.Contains(name, StringComparer.OrdinalIgnoreCase) || PdbNames.Contains(name, StringComparer.OrdinalIgnoreCase) ||
-                OldRootDocuments.ContainsKey(name) || OldRootFiles.Contains(name, StringComparer.OrdinalIgnoreCase)
+            string shown = DllNames.Contains(name, StringComparer.OrdinalIgnoreCase) || PdbNames.Contains(name, StringComparer.OrdinalIgnoreCase)
                 ? name
                 : $"[a copy of {(assemblyName != null && IsOurs(assemblyName) ? assemblyName : PluginName)}.dll]";
             return folder.Length == 0 ? shown : $"{Folder(folder)}\\{shown}";

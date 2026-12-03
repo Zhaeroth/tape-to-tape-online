@@ -21,8 +21,9 @@ Usage:
                (ported from its code) load the plugin in the Plugins phase and Core and Steam in the
                UserLibs phase from Mods/T2TOnline, nothing in the Mods phase, nothing of ours collides with MelonLoader's
                files; the friends' zip gives the same tree
-  update       the previous release's zip extracted, then this one over it: the new copies win every phase, and the files
-               left behind are exactly the previous layout's (the ones the mod's install check names)
+  update       the previous release's zip extracted, then this one over it (an update is the new zip extracted over the
+               install, D160): the new copies win every phase, and no file of the previous release is left that this
+               one doesn't ship
   melonloader  the MelonLoader the zip carries is the version the plugin is tested with
 'built' checks the three assemblies and their PDBs in one folder: the version equals VersionPrefix-VersionSuffix, the
 references resolve against each other, MelonLoader's, the game's interop assemblies and the .NET 6 framework, the PDB
@@ -63,18 +64,6 @@ OWN_ENTRIES = (
     f'{MOD_DIR}/UserLibs/T2TOnline.Steam.pdb',
     f'{MOD_DIR}/manifest.json',
     README_NAME,
-)
-# What a release in the earlier flat layout (0.10.0) leaves behind when the new zip is extracted over it: the mod's
-# install check names these.
-LEGACY_FLAT_LEFTOVERS = (
-    'LICENSE',
-    'Plugins/T2TOnline.dll',
-    'Plugins/T2TOnline.pdb',
-    'THIRD_PARTY_NOTICES.md',
-    'UserLibs/T2TOnline.Core.dll',
-    'UserLibs/T2TOnline.Core.pdb',
-    'UserLibs/T2TOnline.Steam.dll',
-    'UserLibs/T2TOnline.Steam.pdb',
 )
 # The attributes tools/package/write_zip.py gives every entry: made by a Unix system, a regular file with mode 644, a
 # directory with mode 755. (Python's zipfile can't write "no attributes": it replaces zero with its own default.)
@@ -661,8 +650,9 @@ def judge_install(rep, root, loads, version, ml_names, title='install'):
 
 
 def judge_update(rep, root, loads, new_names, old_names):
-    """The tree after the previous release's zip and then this one are extracted: the new copies win every phase, and
-    the files left are exactly the previous layout's."""
+    """The tree after the previous release's zip and then this one are extracted (an update is the new zip extracted
+    over the install, D160): the new copies win every phase, and no file of the previous release is left that this one
+    doesn't ship, so nothing stays that could load or mislead."""
     problems = []
     for name in ('T2TOnline.Core', 'T2TOnline.Steam'):
         entry = loads[USERLIBS].get(name)
@@ -674,13 +664,11 @@ def judge_update(rep, root, loads, new_names, old_names):
     if loads[MODS]:
         problems.append(f'Mods phase loads {sorted(loads[MODS])}')
     rep.check('update: new copy wins', problems, 'after extracting the new zip over the previous one, the new Core, Steam and plugin load in every phase')
-    leftovers = sorted(n for n in old_names if n.lower() not in {x.lower() for x in new_names} and not n.endswith('/'))
-    flat = any(n.lower() == 'plugins/t2tonline.dll' for n in old_names)
-    wanted = sorted(LEGACY_FLAT_LEFTOVERS) if flat else []
-    problems = []
-    if leftovers != wanted:
-        problems.append(f'left behind: {leftovers}; the install check expects: {wanted}')
-    rep.check('update: leftovers', problems, f'{len(leftovers)} files stay from the previous layout (the mod\'s install check names them): ' + ', '.join(leftovers) if leftovers else 'none')
+    shipped = {n.lower() for n in new_names}
+    old_files = [n for n in old_names if not n.endswith('/')]
+    leftovers = sorted(n for n in old_files if n.lower() not in shipped)
+    rep.check('update: leftovers', [f'left behind (the previous release has it, this one does not): {n}' for n in leftovers],
+              f'none: every file of the previous release is one this zip ships ({len(old_files)} names)')
 
 
 def extract(zip_path, target):
@@ -1163,7 +1151,6 @@ class SelfTest(unittest.TestCase):
         return facts
 
     NEW = (f'{MOD_DIR}/manifest.json', f'{MOD_DIR}/Plugins/T2TOnline.dll', f'{MOD_DIR}/UserLibs/T2TOnline.Core.dll', f'{MOD_DIR}/UserLibs/T2TOnline.Steam.dll')
-    OLD = ('Plugins/T2TOnline.dll', 'UserLibs/T2TOnline.Core.dll', 'UserLibs/T2TOnline.Steam.dll')
 
     def _install(self, root, versions=None):
         rep = Report()
@@ -1184,28 +1171,31 @@ class SelfTest(unittest.TestCase):
         files = [n.replace('Mods/T2TOnline', 'Mods/Disabled') for n in self.NEW]
         self.assertGreater(self._install(self._tree(files)), 0)
 
-    def test_update_new_copy_wins_and_leftovers_are_named(self):
-        root = self._tree(self.NEW + self.OLD)
-        versions = {n: '0.10.0.0' for n in self.OLD}
-        facts = self._tree_facts(root, versions)
-        loads = simulate_phases(root, facts)
+    def _update(self, old_names, new_names, versions=None):
+        """The previous zip's files, then the new zip's over them (one tree), judged as an update."""
+        root = self._tree(sorted(set(old_names) | set(new_names)))
+        loads = simulate_phases(root, self._tree_facts(root, versions or {}))
         rep = Report()
-        old_names = list(self.OLD) + ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'Plugins/T2TOnline.pdb', 'UserLibs/T2TOnline.Core.pdb', 'UserLibs/T2TOnline.Steam.pdb']
-        judge_update(rep, root, loads, list(self.NEW), old_names)
-        self.assertEqual(rep.failed, 0, rep.lines)
+        judge_update(rep, root, loads, list(new_names), list(old_names))
+        return rep
 
-    def test_update_fails_when_the_old_copy_is_newer_or_leftovers_differ(self):
-        root = self._tree(self.NEW + self.OLD)
-        versions = {n: '0.12.0.0' for n in self.OLD}
-        loads = simulate_phases(root, self._tree_facts(root, versions))
-        rep = Report()
-        judge_update(rep, root, loads, list(self.NEW), list(self.OLD))
-        self.assertGreater(rep.failed, 0)
-        root = self._tree(self.NEW + self.OLD)
-        loads = simulate_phases(root, self._tree_facts(root, {n: '0.10.0.0' for n in self.OLD}))
-        rep = Report()
-        judge_update(rep, root, loads, list(self.NEW), list(self.OLD))  # some legacy files are not in the previous list
-        self.assertGreater(rep.failed, 0)
+    def test_update_over_the_same_ten_names_passes(self):
+        rep = self._update(OWN_ENTRIES, OWN_ENTRIES)
+        self.assertEqual(rep.failed, 0, rep.lines)
+        self.assertTrue(any(line.startswith('ok   update: leftovers: none') for line in rep.lines), rep.lines)
+
+    def test_update_fails_and_names_a_file_the_new_zip_dropped(self):
+        dropped = f'{MOD_DIR}/UserLibs/T2TOnline.Steam.pdb'
+        rep = self._update(OWN_ENTRIES, [n for n in OWN_ENTRIES if n != dropped])
+        self.assertEqual(rep.failed, 1, rep.lines)
+        self.assertTrue(any(line.startswith('FAIL update: leftovers') and dropped in line for line in rep.lines), rep.lines)
+
+    def test_update_fails_when_an_older_folder_still_wins_a_phase(self):
+        # The previous release in a folder of another name: it stays, and its newer copies would load instead.
+        old = [n.replace(MOD_DIR, 'Mods/T2TOnline Beta') for n in self.NEW]
+        rep = self._update(old, self.NEW, {n: '0.12.0.0' for n in old})
+        self.assertTrue(any(line.startswith('FAIL update: new copy wins') for line in rep.lines), rep.lines)
+        self.assertTrue(any(line.startswith('FAIL update: leftovers') for line in rep.lines), rep.lines)
 
     def test_size_budget(self):
         with tempfile.TemporaryDirectory() as tmp:

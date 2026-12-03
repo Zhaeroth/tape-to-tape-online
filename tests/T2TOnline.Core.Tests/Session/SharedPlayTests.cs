@@ -88,7 +88,6 @@ public class SharedPlayTests
         SharedPlayRecord read = SharedPlayRecord.Parse(record.Format());
         Assert.Equal(record.Format(), read.Format());
         Assert.True(read.PlayedMatch(8, 8));
-        Assert.False(read.HadHostIds);
     }
 
     [Fact]
@@ -112,23 +111,21 @@ public class SharedPlayTests
     }
 
     [Fact]
-    public void The_record_names_no_host_and_the_old_format_reads_without_its_host_ids()
+    public void A_line_naming_a_host_is_skipped_and_the_record_names_no_host()
     {
-        string old = "# T2T Online: the hosting sessions whose play this PC shared\r\n" +
+        // An older build's lines kept the host's ID: they read as bad lines, and what is written again names nobody.
+        string text = "# T2T Online: the hosting sessions whose play this PC shared\r\n" +
             "host 76561199000000001 session 00000000000000ab at 2026-10-31T21:00:00.0000000Z\r\n" +
-            "host 76561199000000002 session 00000000000000ac at 2026-10-31T22:00:00.0000000Z\n";
-        SharedPlayRecord record = SharedPlayRecord.Parse(old);
-        Assert.True(record.HadHostIds);
-        Assert.Equal(2, record.Count);
-        Assert.True(record.Has(0xab));
-        Assert.False(record.PlayedMatch(0xab, 1)); // no play known: the old format kept none
-        Assert.False(record.HeldRun(0xab));
+            "session 00000000000000ac at 2026-10-31T22:00:00.0000000Z run 0 matches 2\n";
+        SharedPlayRecord record = SharedPlayRecord.Parse(text);
+        Assert.Equal(1, record.Count);
+        Assert.False(record.Has(0xab));
+        Assert.True(record.PlayedMatch(0xac, 2));
 
         string written = record.Format();
         Assert.DoesNotContain("7656119900000000", written, StringComparison.Ordinal);
         Assert.DoesNotContain("host ", written, StringComparison.Ordinal);
-        Assert.False(SharedPlayRecord.Parse(written).HadHostIds);
-        Assert.Equal(2, SharedPlayRecord.Parse(written).Count);
+        Assert.Equal(1, SharedPlayRecord.Parse(written).Count);
     }
 
     [Fact]

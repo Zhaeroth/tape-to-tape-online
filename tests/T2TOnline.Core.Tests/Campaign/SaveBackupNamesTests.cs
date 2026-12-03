@@ -121,6 +121,24 @@ public class SaveBackupNamesTests
     }
 
     [Fact]
+    public void A_local_time_name_from_before_utc_names_reads_sorts_and_stays_the_first_backup()
+    {
+        // A PC whose backups began before names were UTC: its oldest, named in local time, is the first backup ever taken
+        // (the saves from before the first online session), and later backups of both forms come after it.
+        const string first = "20261012-221500-host";
+        string[] names = { "20261106T040000Z-host", first, "20261102-120000-host", "20261106T030000Z-friend" };
+        var clock = new BackupClock(MinusSeven);
+
+        Assert.True(SaveBackupNames.TryParse(first, clock, out DateTime taken, out string role));
+        Assert.Equal(new DateTime(2026, 10, 13, 5, 15, 0, DateTimeKind.Utc), taken);
+        Assert.Equal("host", role);
+        Assert.False(SaveBackupNames.IsUtcName(first));
+        Assert.Equal(new[] { "20261106T040000Z-host", "20261106T030000Z-friend", "20261102-120000-host", first }, SaveBackupNames.NewestFirst(names, clock));
+        Assert.Equal(first, SaveBackupNames.Oldest(names, clock));
+        Assert.Equal(new[] { "20261106T030000Z-friend", "20261102-120000-host" }, BackupRetention.Expired(names, 1, 0, new[] { first }, null, clock));
+    }
+
+    [Fact]
     public void A_manifest_time_wins_over_the_zone_for_an_old_name()
     {
         // Taken at 12:00 local on a PC at UTC+9 (03:00 UTC); the PC is now at UTC-7, where 12:00 reads 19:00 UTC.

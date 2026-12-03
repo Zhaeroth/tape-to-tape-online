@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Reflection;
 using System.Threading;
 using MelonLoader;
 using T2TOnline.Core.SettingsFiles;
@@ -10,10 +9,8 @@ namespace T2TOnline.Plugin.Startup;
 /// <summary>
 /// The mod's own settings file, <c>UserData\T2TOnline\settings.cfg</c> (D126): one MelonLoader category in a file of its
 /// own, so deleting the mod's folder removes its settings, and MelonLoader's shared <c>MelonPreferences.cfg</c> is left as
-/// MelonLoader keeps it. Moved there once from the shared file. Only MelonLoader's public preferences API is used, with
-/// <c>printmsg: false</c> (MelonLoader prints the full path otherwise), plus one internal call by reflection to take the
-/// old section out of the shared file (MelonLoader 0.7.3's public <c>RemoveCategoryFromFile</c> can't reach that file).
-/// No game type is touched.
+/// MelonLoader keeps it. Only MelonLoader's public preferences API is used, with <c>printmsg: false</c> (MelonLoader prints
+/// the full path otherwise). No game type is touched.
 /// </summary>
 internal static class SettingsFile
 {
@@ -25,9 +22,6 @@ internal static class SettingsFile
 
     /// <summary>How logs and messages name MelonLoader's shared file.</summary>
     public const string SharedLabel = "UserData/MelonPreferences.cfg";
-
-    /// <summary>A stale entry from 0.9.x that nothing reads (replaced by SnapshotMeasure).</summary>
-    private const string StaleEntry = "SnapshotProbe";
 
     private static string _ownPath = string.Empty;
     private static string _sharedPath = string.Empty;
@@ -41,12 +35,11 @@ internal static class SettingsFile
 
     /// <summary>
     /// Opens category <paramref name="identifier"/> in <paramref name="path"/>, its entries declared by
-    /// <paramref name="createEntries"/>. When the mod's file doesn't hold the settings yet, they're read from MelonLoader's
-    /// shared file (<paramref name="sharedPath"/>, as MelonLoader loaded it), written to the mod's file, checked there, and
-    /// only then taken out of the shared file, which is saved at once. When both hold them, the mod's file wins. A file
-    /// that can't be written leaves the settings in the shared file for this session (tried again next start). Each step
-    /// says what it did through <paramref name="info"/> and <paramref name="warn"/>. Throws only what MelonLoader's own
-    /// category calls throw (the caller's start-up catch then applies the defaults).
+    /// <paramref name="createEntries"/>. When the mod's file holds the settings, they're read from it; else the file is
+    /// made, and the entries are saved and checked there. A file that can't be written leaves the settings in MelonLoader's
+    /// shared file (<paramref name="sharedPath"/>) for this session (tried again next start). Each step says what it did
+    /// through <paramref name="info"/> and <paramref name="warn"/>. Throws only what MelonLoader's own category calls throw
+    /// (the caller's start-up catch then applies the defaults).
     /// </summary>
     public static MelonPreferences_Category Open(string identifier, string displayName, string path, string sharedPath,
         Action<MelonPreferences_Category> createEntries, Action<string> info, Action<string> warn)
@@ -58,21 +51,11 @@ internal static class SettingsFile
         _sharedPath = Full(sharedPath);
         Listen();
 
-        bool ownHasSection = HasSection(path, identifier, assumeWhenUnreadable: true);
-        bool sharedHasSection = HasSection(sharedPath, identifier, assumeWhenUnreadable: false);
-        SettingsOpening opening = SettingsText.Decide(ownHasSection, sharedHasSection);
+        SettingsOpening opening = SettingsText.Decide(HasSection(path, identifier, assumeWhenUnreadable: true));
         MelonPreferences_Category category = MelonPreferences.CreateCategory(identifier, displayName);
-        bool onOwnFile = opening == SettingsOpening.UseOwnFile
+        OnOwnFile = opening == SettingsOpening.UseOwnFile
             ? UseOwnFile(category, path, createEntries, warn)
-            : MoveToOwnFile(category, path, sharedPath, opening, createEntries, info, warn);
-        OnOwnFile = onOwnFile;
-        if (!onOwnFile)
-        {
-            return category;
-        }
-
-        category.DeleteEntry(StaleEntry);
-        RemoveFromSharedFile(identifier, sharedPath, sharedHasSection, info, warn);
+            : CreateOwnFile(category, path, sharedPath, createEntries, info, warn);
         return category;
     }
 
@@ -116,11 +99,12 @@ internal static class SettingsFile
     }
 
     /// <summary>
-    /// The mod's file doesn't hold the settings: the entries read the shared file's values as MelonLoader loaded them (the
-    /// defaults when it has none), then the category moves to the mod's file and is saved and checked there. False, with the
-    /// category back on the shared file, when that failed.
+    /// The mod's file doesn't hold the settings: the entries are made while the category is still on MelonLoader's shared
+    /// file, so each takes the value that file holds for it as MelonLoader loaded it (one a start that couldn't write the
+    /// mod's file saved there), else its default; then the category moves to the mod's file and is saved and checked there.
+    /// False, with the category back on the shared file, when that failed.
     /// </summary>
-    private static bool MoveToOwnFile(MelonPreferences_Category category, string path, string sharedPath, SettingsOpening opening,
+    private static bool CreateOwnFile(MelonPreferences_Category category, string path, string sharedPath,
         Action<MelonPreferences_Category> createEntries, Action<string> info, Action<string> warn)
     {
         createEntries(category);
@@ -145,9 +129,7 @@ internal static class SettingsFile
             category.SetFilePath(path, autoload: false, printmsg: false);
             if (Save(category, out problem) && HasSection(path, category.Identifier, assumeWhenUnreadable: false))
             {
-                info(opening == SettingsOpening.MoveFromSharedFile
-                    ? $"Settings: moved T2T Online's settings from {SharedLabel} to {Label}."
-                    : $"Settings: created {Label} with the defaults.");
+                info($"Settings: created {Label}.");
                 return true;
             }
 
@@ -159,57 +141,8 @@ internal static class SettingsFile
         }
 
         category.SetFilePath(sharedPath, autoload: false, printmsg: false);
-        warn($"Settings: {problem}, so they stay in {SharedLabel} this session; moving them is tried again at the next start.");
+        warn($"Settings: {problem}, so they stay in {SharedLabel} this session; {Label} is tried again at the next start.");
         return false;
-    }
-
-    /// <summary>
-    /// Takes the category's section out of MelonLoader's copy of the shared file and saves that file at once, so neither a
-    /// crash nor MelonLoader's save at quit can write it back. Said once when there was one; a warning when it stays.
-    /// </summary>
-    private static void RemoveFromSharedFile(string identifier, string sharedPath, bool onDisk, Action<string> info, Action<string> warn)
-    {
-        bool removed;
-        try
-        {
-            object? file = typeof(MelonPreferences).GetField("DefaultFile", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null);
-            MethodInfo? remove = file?.GetType().GetMethod("RemoveCategoryFromDocument", BindingFlags.NonPublic | BindingFlags.Instance, null, new[] { typeof(string) }, null);
-            if (remove == null)
-            {
-                if (onDisk)
-                {
-                    warn($"Settings: the old [{identifier}] section in {SharedLabel} couldn't be removed (this MelonLoader doesn't offer the way T2T Online uses); " +
-                        "it's no longer read, and you can delete it with the game closed.");
-                }
-
-                return;
-            }
-
-            removed = remove.Invoke(file, new object[] { identifier }) is true;
-        }
-        catch (Exception ex) when (ex is TargetInvocationException or MemberAccessException or ArgumentException or InvalidOperationException)
-        {
-            warn($"Settings: the old [{identifier}] section in {SharedLabel} couldn't be removed ({ex.GetType().Name}); it's no longer read, and you can delete it with the game closed.");
-            return;
-        }
-
-        if (!removed && !onDisk)
-        {
-            return;
-        }
-
-        int before = Volatile.Read(ref _sharedSaves);
-        MelonPreferences.Save();
-        bool saved = Volatile.Read(ref _sharedSaves) != before;
-        if (saved && !HasSection(sharedPath, identifier, assumeWhenUnreadable: true))
-        {
-            info($"Settings: removed the old [{identifier}] section from {SharedLabel}.");
-        }
-        else
-        {
-            warn($"Settings: the old [{identifier}] section in {SharedLabel} couldn't be removed (MelonLoader didn't save the file); it's no longer read, " +
-                "and you can delete it with the game closed. Tried again at the next start.");
-        }
     }
 
     /// <summary>

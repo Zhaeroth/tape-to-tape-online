@@ -27,8 +27,9 @@ namespace T2TOnline.Plugin.Diagnostics;
 /// error or warning message is written in full only its first <see cref="RepeatsInFull"/> times, then counted, with a
 /// line saying how many at most once a minute while it keeps coming (and at the end of the session); a session file
 /// stops at <see cref="LogRetention.MaxFileBytes"/> with a line saying so, after which only errors still reach the
-/// console, within the same budget. Old session files go at start-up by <see cref="LogRetention"/> (D128), and files
-/// from builds before log format 2 (which held Steam names and IDs) all go at the first start of format 2.
+/// console, within the same budget. Old session files go at start-up by <see cref="LogRetention"/> (D128); a file without
+/// a log format 2 header (an older build's, which held Steam names and IDs) is left out of every bug report
+/// (<see cref="BugReportBuilder"/>).
 /// </para>
 /// </remarks>
 internal static class ModLog
@@ -77,12 +78,10 @@ internal static class ModLog
     {
         _melon = melon;
         string userProfile = KnownFolders(gameRoot);
-        int oldFormat = 0;
         List<KeyValuePair<SessionLogFile, LogRemoval>> pruned = new();
         try
         {
             Directory.CreateDirectory(logDirectory);
-            oldFormat = DeleteOldFormats(logDirectory);
             pruned = Prune(logDirectory);
             string stamp = DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
             FilePath = Path.Combine(logDirectory, $"session-{stamp}.log");
@@ -100,12 +99,6 @@ internal static class ModLog
         _fileDay = now.Date;
         Info(LogHeader.Line(ModVersion.Release, ModVersion.Commit, ProtocolInfo.Version, now));
         Info(GameFolderShape.Describe(gameRoot, userProfile, DriveKind(gameRoot)));
-        if (oldFormat > 0)
-        {
-            Info($"Session logs: deleted {oldFormat} written by T2T Online builds before log format {LogHeader.Format} " +
-                "(they named players by their Steam names and IDs; from this build on, players are tags).");
-        }
-
         if (pruned.Count > 0)
         {
             Info(LogRetention.Describe(pruned));
@@ -438,39 +431,6 @@ internal static class ModLog
         }
 
         return null;
-    }
-
-    /// <summary>
-    /// Deletes every session file whose first line isn't a log format 2 (or later) header: written by a build that logged
-    /// Steam names and IDs. After the first start of format 2 there are none. Returns how many went.
-    /// </summary>
-    private static int DeleteOldFormats(string logDirectory)
-    {
-        int deleted = 0;
-        foreach (string file in Directory.GetFiles(logDirectory, LogRetention.Pattern))
-        {
-            try
-            {
-                string? first;
-                using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-                using (var reader = new StreamReader(stream, Encoding.UTF8))
-                {
-                    first = reader.ReadLine();
-                }
-
-                if (LogHeader.FormatOf(first) < LogHeader.Format)
-                {
-                    File.Delete(file);
-                    deleted++;
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Open in another program, say: tried again next start.
-            }
-        }
-
-        return deleted;
     }
 
     /// <summary>Deletes what <see cref="LogRetention"/> says goes, leaving room for this session's file. Returns what went.</summary>

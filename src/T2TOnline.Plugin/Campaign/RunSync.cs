@@ -541,8 +541,8 @@ internal sealed class RunSync : ICampaignModule
             return;
         }
 
-        // The co-op slots and backups moved out of the game folder, a restore the game stopped in the middle of put right and
-        // a stopped session's files removed came first, on every launch (SavesAtLaunch, with the Steam Cloud load guard).
+        // A restore the game stopped in the middle of put right and a stopped session's files removed came first, on every
+        // launch (SavesAtLaunch, with the Steam Cloud load guard).
         int before = failed.Count;
         Patch(harmony, failed, typeof(CampaignState), nameof(CampaignState.SaveRunData), nameof(SaveRunDataPrefix), nameof(SaveRunDataPostfix));
         bool cloudLoad = InstallCloudLoadGuard(harmony, failed);

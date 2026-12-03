@@ -9,8 +9,8 @@ namespace T2TOnline.Core.Tests.Startup;
 
 /// <summary>
 /// The install check's rules (<c>src/T2TOnline.Plugin/Startup/InstallLayout.cs</c>, linked into this project: the plugin runs
-/// them before it may touch Core) on an in-memory game folder: the zip's layout, an update over 0.10.0's flat files, a second
-/// copy, a mixed build, the flat layout alone, and MelonLoader's folder settings.
+/// them before it may touch Core) on an in-memory game folder: the zip's layout, an older build's flat files left beside it, a
+/// second copy, a mixed build, the flat layout alone, and MelonLoader's folder settings.
 /// </summary>
 public class InstallLayoutTests
 {
@@ -38,9 +38,9 @@ public class InstallLayoutTests
     }
 
     [Fact]
-    public void An_update_over_the_flat_files_of_0_10_0_names_all_six()
+    public void Six_files_of_an_older_build_in_the_flat_folders_are_all_named()
     {
-        FakeTree tree = OldFlat(NewLayout(new FakeTree()));
+        FakeTree tree = OlderFlat(NewLayout(new FakeTree()));
 
         InstallVerdict verdict = InstallLayout.Decide(tree, Facts(tree));
 
@@ -56,63 +56,22 @@ public class InstallLayoutTests
     }
 
     [Fact]
-    public void The_root_documents_of_0_10_0_are_found_by_their_content_with_either_line_ending()
+    public void Files_at_the_game_folders_root_are_left_alone()
     {
-        byte[] license = Encoding.UTF8.GetBytes("MIT License\n\nCopyright (c) 2026 Alex\n\nPermission is hereby granted.\n");
-        byte[] notices = Encoding.UTF8.GetBytes("# Third-party notices\n\nT2T Online ships no third-party code.\n");
-        var known = new Dictionary<string, string>
-        {
-            ["LICENSE"] = InstallLayout.HashWithoutCarriageReturns(license),
-            ["THIRD_PARTY_NOTICES.md"] = InstallLayout.HashWithoutCarriageReturns(notices),
-        };
-        FakeTree tree = NewLayout(new FakeTree())
-            .Add("LICENSE", Encoding.UTF8.GetBytes("MIT License\r\n\r\nCopyright (c) 2026 Alex\r\n\r\nPermission is hereby granted.\r\n"))
-            .Add("THIRD_PARTY_NOTICES.md", notices)
-            .Add("T2T Online - READ ME FIRST.txt");
+        // MelonLoader loads nothing from the game folder's root, so no file there is named, whoever left it.
+        FakeTree alone = AtRoot(NewLayout(new FakeTree()));
+        FakeTree beside = AtRoot(OlderFlat(NewLayout(new FakeTree())));
 
-        InstallVerdict verdict = InstallLayout.Decide(tree, Facts(tree), known);
+        InstallVerdict verdict = InstallLayout.Decide(beside, Facts(beside));
 
+        Assert.Equal(InstallOutcome.Clean, InstallLayout.Decide(alone, Facts(alone)).Outcome);
         Assert.Equal(InstallOutcome.Leftovers, verdict.Outcome);
-        Assert.Equal(new[] { "LICENSE", "THIRD_PARTY_NOTICES.md" }, verdict.Entries.Select(e => e.Path));
-    }
+        Assert.Equal(6, verdict.Entries.Count);
+        Assert.All(verdict.Entries, e => Assert.Contains('\\', e.Path));
 
-    [Fact]
-    public void The_files_in_folders_come_first_and_the_game_folders_own_last()
-    {
-        byte[] license = Encoding.UTF8.GetBytes("MIT License\n");
-        FakeTree tree = OldFlat(NewLayout(new FakeTree())).Add("LICENSE", license).Add("T2T Online - INSTALL.txt");
-
-        InstallVerdict verdict = InstallLayout.Decide(tree, Facts(tree), new Dictionary<string, string> { ["LICENSE"] = InstallLayout.HashWithoutCarriageReturns(license) });
-
-        Assert.Equal(8, verdict.Entries.Count);
-        Assert.Equal(@"Plugins\T2TOnline.dll", verdict.Entries[0].Path);
-        Assert.Equal(new[] { "LICENSE", "T2T Online - INSTALL.txt" }, verdict.Entries.Skip(6).Select(e => e.Path));
-    }
-
-    [Fact]
-    public void Another_mods_license_at_the_root_is_left_alone()
-    {
-        FakeTree tree = NewLayout(new FakeTree()).Add("LICENSE", Encoding.UTF8.GetBytes("Apache License, Version 2.0\n")).Add("THIRD_PARTY_NOTICES.md", Encoding.UTF8.GetBytes("# Notices of another mod\n"));
-
-        Assert.Equal(InstallOutcome.Clean, InstallLayout.Decide(tree, Facts(tree)).Outcome);
-    }
-
-    [Fact]
-    public void The_known_root_documents_are_0_10_0s_two_by_name_and_sha_256()
-    {
-        Assert.Equal(new[] { "LICENSE", "THIRD_PARTY_NOTICES.md" }, InstallLayout.OldRootDocumentHashes.Keys.OrderBy(k => k, StringComparer.Ordinal));
-        Assert.All(InstallLayout.OldRootDocumentHashes.Values, hash => Assert.Matches("^[0-9a-f]{64}$", hash));
-        Assert.Equal("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", InstallLayout.HashWithoutCarriageReturns(Encoding.ASCII.GetBytes("\r\r")));
-    }
-
-    [Fact]
-    public void The_first_releases_root_files_are_found_by_name()
-    {
-        FakeTree tree = NewLayout(new FakeTree()).Add("T2T Online - Install.cmd").Add("T2T Online - INSTALL.txt");
-
-        InstallVerdict verdict = InstallLayout.Decide(tree, Facts(tree));
-
-        Assert.Equal(new[] { "T2T Online - Install.cmd", "T2T Online - INSTALL.txt" }, verdict.Entries.Select(e => e.Path));
+        static FakeTree AtRoot(FakeTree tree) =>
+            tree.Add("LICENSE", Encoding.UTF8.GetBytes("MIT License\n")).Add("THIRD_PARTY_NOTICES.md", Encoding.UTF8.GetBytes("# Notices\n"))
+                .Add("T2T Online - INSTALL.txt").Add("T2T Online - READ ME FIRST.txt");
     }
 
     [Theory]
@@ -235,8 +194,8 @@ public class InstallLayoutTests
     [Fact]
     public void A_mixed_install_with_old_flat_files_names_every_file_of_another_build()
     {
-        // 0.10.0's flat Core is found first and kept by MelonLoader on a tie with an old copy in the zip's folder.
-        FakeTree tree = OldFlat(NewLayout(new FakeTree())).Dll(@"Mods\T2TOnline\UserLibs\T2TOnline.Core.dll", InstallLayout.CoreName, V10, Old);
+        // An older build's flat Core is found first and kept by MelonLoader on a tie with an old copy in the zip's folder.
+        FakeTree tree = OlderFlat(NewLayout(new FakeTree())).Dll(@"Mods\T2TOnline\UserLibs\T2TOnline.Core.dll", InstallLayout.CoreName, V10, Old);
 
         InstallVerdict verdict = InstallLayout.Decide(tree, Facts(tree, core: @"UserLibs\T2TOnline.Core.dll", coreBuild: Old, coreVersion: V10));
 
@@ -391,8 +350,8 @@ public class InstallLayoutTests
             .Dll($@"{folder}\UserLibs\T2TOnline.Steam.dll", InstallLayout.SteamName, v, build).Add($@"{folder}\UserLibs\T2TOnline.Steam.pdb");
     }
 
-    // 0.10.0 Beta's six flat files.
-    private static FakeTree OldFlat(FakeTree tree) =>
+    // An older build's three assemblies and their PDBs in the root Plugins and UserLibs folders (the flat layout).
+    private static FakeTree OlderFlat(FakeTree tree) =>
         tree.Dll(@"Plugins\T2TOnline.dll", InstallLayout.PluginName, V10, Old).Add(@"Plugins\T2TOnline.pdb")
             .Dll(@"UserLibs\T2TOnline.Core.dll", InstallLayout.CoreName, V10, Old).Add(@"UserLibs\T2TOnline.Core.pdb")
             .Dll(@"UserLibs\T2TOnline.Steam.dll", InstallLayout.SteamName, V10, Old).Add(@"UserLibs\T2TOnline.Steam.pdb");
@@ -474,7 +433,5 @@ public class InstallLayoutTests
         public bool FileExists(string path) => _files.ContainsKey(path);
 
         public AssemblyFacts? Assembly(string path) => _assemblies.TryGetValue(path, out AssemblyFacts? facts) ? facts : null;
-
-        public byte[]? Head(string path, int max) => _files.TryGetValue(path, out byte[]? bytes) ? bytes.Take(max).ToArray() : null;
     }
 }

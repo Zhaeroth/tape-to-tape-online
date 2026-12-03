@@ -10,11 +10,8 @@ public enum SettingsOpening
     /// <summary>The mod's own file holds the settings: read them from it.</summary>
     UseOwnFile,
 
-    /// <summary>Neither file holds them: write the defaults to the mod's own file.</summary>
+    /// <summary>The mod's own file doesn't hold them: make it, and save the settings to it.</summary>
     CreateOwnFile,
-
-    /// <summary>Only MelonLoader's shared file holds them (an update from 0.10.x or earlier): move them to the mod's own file.</summary>
-    MoveFromSharedFile,
 }
 
 /// <summary>
@@ -27,15 +24,11 @@ public static class SettingsText
     public const int SummaryMaxLength = 400;
 
     /// <summary>
-    /// How the settings are opened: from the mod's own file when it has the section (it wins over an old copy in the shared
-    /// file); else moved from the shared file when that has it; else created with the defaults. An own file without the
-    /// section (empty, say, after a start that stopped between creating it and saving it) counts as none, so the shared
-    /// file's values are never dropped for it.
+    /// How the settings are opened: from the mod's own file when it has the section; else the file is made. An own file
+    /// without the section (empty, say, after a start that stopped between creating it and saving it) counts as none.
     /// </summary>
-    public static SettingsOpening Decide(bool ownFileHasSection, bool sharedFileHasSection) =>
-        ownFileHasSection ? SettingsOpening.UseOwnFile
-        : sharedFileHasSection ? SettingsOpening.MoveFromSharedFile
-        : SettingsOpening.CreateOwnFile;
+    public static SettingsOpening Decide(bool ownFileHasSection) =>
+        ownFileHasSection ? SettingsOpening.UseOwnFile : SettingsOpening.CreateOwnFile;
 
     /// <summary>
     /// True when <paramref name="toml"/> has a table header for <paramref name="section"/> (<c>[T2TOnline]</c>, with

@@ -62,13 +62,11 @@ internal static class DevOutput
     }
 
     /// <summary>
-    /// At start-up, before any developer tool writes: the folders 0.10.x and earlier kept directly in
-    /// <c>UserData\T2TOnline</c> move under <c>dev\</c> (once: whatever is left, in use say, moves at the next start), each
-    /// folder is pruned to its limits, and the notice is written when <c>dev\</c> exists.
+    /// At start-up, before any developer tool writes: each folder is pruned to its limits, and the notice is written when
+    /// <c>dev\</c> exists.
     /// </summary>
     public static void StartUp()
     {
-        MoveOldFolders();
         PruneCaptures(CapturesFolder, newest: null);
         PruneStreams(StreamsFolder, newest: null);
         PruneTours(newest: null);
@@ -199,82 +197,6 @@ internal static class DevOutput
         if (failure != null)
         {
             ModLog.Warn($"Developer output: {expired.Count - removed.Count} old item(s) in {Label(folder)} couldn't be removed ({failure}: in use?); tried again at the next start.");
-        }
-    }
-
-    /// <summary>The one-time move of 0.10.x's <c>streams\</c>, <c>captures\</c> and <c>ui-check\</c> under <c>dev\</c>.</summary>
-    private static void MoveOldFolders()
-    {
-        var movedFolders = new List<string>();
-        int moved = 0;
-        int left = 0;
-        string? failure = null;
-        foreach (string name in new[] { StreamsName, CapturesName, ToursName })
-        {
-            string old = Path.Combine(ModFolder, name);
-            try
-            {
-                if (!Directory.Exists(old))
-                {
-                    continue;
-                }
-
-                string target = Path.Combine(Root, name);
-                Directory.CreateDirectory(target);
-                int movedBefore = moved;
-                foreach (string entry in Directory.GetFileSystemEntries(old))
-                {
-                    string destination = Path.Combine(target, Path.GetFileName(entry));
-                    try
-                    {
-                        if (File.Exists(destination) || Directory.Exists(destination))
-                        {
-                            left++; // a copy is in dev\ already: nothing is overwritten
-                            failure ??= "already in dev/";
-                        }
-                        else if (Directory.Exists(entry))
-                        {
-                            Directory.Move(entry, destination);
-                            moved++;
-                        }
-                        else
-                        {
-                            File.Move(entry, destination);
-                            moved++;
-                        }
-                    }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                    {
-                        left++;
-                        failure ??= ex.GetType().Name;
-                    }
-                }
-
-                if (Directory.GetFileSystemEntries(old).Length == 0)
-                {
-                    Directory.Delete(old);
-                }
-
-                if (moved > movedBefore)
-                {
-                    movedFolders.Add(name + "/");
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
-            {
-                failure ??= ex.GetType().Name;
-                left++;
-            }
-        }
-
-        if (movedFolders.Count > 0)
-        {
-            ModLog.Info($"Developer output: moved {string.Join(", ", movedFolders)} under dev/ ({moved} files and folders).");
-        }
-
-        if (left > 0)
-        {
-            ModLog.Warn($"Developer output: {left} item(s) of the old streams/, captures/ or ui-check/ stayed where they were ({failure}); moving them is tried again at the next start.");
         }
     }
 }

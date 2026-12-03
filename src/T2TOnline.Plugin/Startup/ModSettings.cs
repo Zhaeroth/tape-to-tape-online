@@ -25,9 +25,9 @@ internal enum OnlineInputChoice
 }
 
 /// <summary>
-/// The mod's settings, in its own file <c>UserData\T2TOnline\settings.cfg</c>, section <c>[T2TOnline]</c> (D126; moved there
-/// once from MelonLoader's shared <c>UserData\MelonPreferences.cfg</c> by <see cref="SettingsFile"/>). The player's settings
-/// are always written; the developer's only when not at their default (still read when a developer types them in).
+/// The mod's settings, in its own file <c>UserData\T2TOnline\settings.cfg</c>, section <c>[T2TOnline]</c> (D126,
+/// <see cref="SettingsFile"/>). The player's settings are always written; the developer's only when not at their default
+/// (still read when a developer types them in).
 /// </summary>
 internal static class ModSettings
 {
@@ -239,9 +239,9 @@ internal static class ModSettings
     }
 
     /// <summary>
-    /// Opens the settings (D126): from <c>UserData\T2TOnline\settings.cfg</c>, moved there once from MelonLoader's shared
-    /// file, or created with the defaults. Every line it logs names files by label, never by path; which settings aren't at
-    /// their defaults is the log header's one line (<c>ModLog.WriteSettings</c>), not repeated here.
+    /// Opens the settings (D126): from <c>UserData\T2TOnline\settings.cfg</c>, made there when it doesn't hold them. Every
+    /// line it logs names files by label, never by path; which settings aren't at their defaults is the log header's one
+    /// line (<c>ModLog.WriteSettings</c>), not repeated here.
     /// </summary>
     public static void Load()
     {

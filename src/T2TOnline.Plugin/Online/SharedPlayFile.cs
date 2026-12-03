@@ -13,11 +13,10 @@ namespace T2TOnline.Plugin.Online;
 /// A friend's record of the host's play it shared, per hosting session (<see cref="SharedPlayRecord"/>, D34, D135), in
 /// <c>%LOCALAPPDATA%\T2T Online\progress\shared-play.txt</c>, and the witness the shared moments are judged by
 /// (<see cref="SharedPlayGate"/>): the host's matches this PC played and whether it held the host's co-op run, live and,
-/// after this PC's game restarts and rejoins the same hosting session, from the record. Read once at start-up (a file of
-/// the old format, with host IDs, is written again at once without them), written each time a match or the run is first
-/// seen in a hosting session. It names no host: each hosting session is kept under this PC's own key for it and its host
-/// (<see cref="HostKeyFile.SessionKeyFor"/>). Never throws (a file that can't be read or written is logged once, and
-/// the moments then count only what this game sees).
+/// after this PC's game restarts and rejoins the same hosting session, from the record. Read once at start-up, written
+/// each time a match or the run is first seen in a hosting session. It names no host: each hosting session is kept under
+/// this PC's own key for it and its host (<see cref="HostKeyFile.SessionKeyFor"/>). Never throws (a file that can't be
+/// read or written is logged once, and the moments then count only what this game sees).
 /// </summary>
 internal sealed class SharedPlayFile
 {
@@ -33,14 +32,6 @@ internal sealed class SharedPlayFile
     {
         _record = Load();
         _gate = new SharedPlayGate(_record);
-        if (_record.HadHostIds)
-        {
-            // Written by 0.10.0 or before, with each host's ID: written again now, without them.
-            if (Save())
-            {
-                ModLog.Info($"Achievements: {FileName} held host IDs (the format before 0.11.0); written again without them.");
-            }
-        }
     }
 
     /// <summary>What this PC saw of the host's play in the hosting session it's in: what the shared moments are judged by.</summary>
@@ -158,11 +149,11 @@ internal sealed class SharedPlayFile
         }
     }
 
-    private bool Save()
+    private void Save()
     {
         if (NativeLobby.TourHolds.HoldsFile("Achievements", "the record of shared play"))
         {
-            return true; // a check tour's play stays in memory: the player's record says nothing of it
+            return; // a check tour's play stays in memory: the player's record says nothing of it
         }
 
         try
@@ -172,7 +163,6 @@ internal sealed class SharedPlayFile
             string temporary = path + CampaignFiles.PartSuffix;
             File.WriteAllText(temporary, _record.Format());
             File.Move(temporary, path, overwrite: true);
-            return true;
         }
         catch (Exception ex)
         {
@@ -181,8 +171,6 @@ internal sealed class SharedPlayFile
                 _writeFailed = true;
                 ModLog.Warn($"Achievements: this PC's record of shared play couldn't be saved ({CampaignFiles.ErrorText(ex)}); after a restart, moments owed count only the play this game sees again.");
             }
-
-            return false;
         }
     }
 }

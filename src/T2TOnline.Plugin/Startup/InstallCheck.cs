@@ -12,10 +12,10 @@ namespace T2TOnline.Plugin.Startup;
 
 /// <summary>
 /// The install check (D125), first thing in the plugin's constructor: are the plugin, its library and its Steam assembly one
-/// build, and is nothing else of T2T Online where MelonLoader looks (an update from 0.10.0 Beta leaves its six flat files and
-/// two root documents behind)? The rules are <see cref="InstallLayout"/>'s; this gathers the facts from MelonLoader and the
-/// disk. Plain .NET and MelonLoader only: T2TOnline.Core may be the part that's another build, so nothing here may touch it,
-/// and no interop assembly may load before MelonLoader's generator (D108). Never throws.
+/// build, and is nothing else of T2T Online where MelonLoader looks (an older build's files left in the root <c>Plugins</c>
+/// and <c>UserLibs</c> folders, or a second copy anywhere)? The rules are <see cref="InstallLayout"/>'s; this gathers the
+/// facts from MelonLoader and the disk. Plain .NET and MelonLoader only: T2TOnline.Core may be the part that's another
+/// build, so nothing here may touch it, and no interop assembly may load before MelonLoader's generator (D108). Never throws.
 /// </summary>
 internal static class InstallCheck
 {
@@ -158,32 +158,6 @@ internal static class InstallCheck
                 return name.Name == null ? null : new AssemblyFacts(name.Name, name.Version ?? new Version(0, 0), string.IsNullOrEmpty(build) ? null : build);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or BadImageFormatException or ArgumentException or System.Security.SecurityException)
-            {
-                return null;
-            }
-        }
-
-        public byte[]? Head(string path, int max)
-        {
-            try
-            {
-                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                byte[] buffer = new byte[(int)Math.Min(max, stream.Length)];
-                int read = 0;
-                while (read < buffer.Length)
-                {
-                    int got = stream.Read(buffer, read, buffer.Length - read);
-                    if (got == 0)
-                    {
-                        break;
-                    }
-
-                    read += got;
-                }
-
-                return read == buffer.Length ? buffer : buffer[..read];
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
             {
                 return null;
             }

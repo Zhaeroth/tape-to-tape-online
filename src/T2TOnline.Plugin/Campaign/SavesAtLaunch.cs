@@ -6,11 +6,11 @@ using T2TOnline.Plugin.Diagnostics;
 namespace T2TOnline.Plugin.Campaign;
 
 /// <summary>
-/// The saves' start-up steps, on every launch whatever online's state (D46): co-op slots from before 0.6.1 move out of the
-/// game folder (<see cref="CoopSlots.MoveFromGameFolder"/>), a host's run left on this PC by a game that stopped during a session
-/// goes (<see cref="RunSync.RemoveSessionLeftovers"/>), and a restore the game stopped in the middle of is put right
-/// (<see cref="SaveBackups.StartUpAtLaunch"/>). Run once from the plugin's <c>OnInitializeMelon</c>, after the start-up
-/// checks and before the rest of the mod starts: still before the game's first scene, so before the game reads a save.
+/// The saves' start-up steps, on every launch whatever online's state (D46): a host's run left on this PC by a game that
+/// stopped during a session goes (<see cref="RunSync.RemoveSessionLeftovers"/>), and a restore the game stopped in the
+/// middle of is put right (<see cref="SaveBackups.StartUpAtLaunch"/>). Run once from the plugin's
+/// <c>OnInitializeMelon</c>, after the start-up checks and before the rest of the mod starts: still before the game's
+/// first scene, so before the game reads a save.
 /// <para>
 /// On a game build the mod may patch, the guard on the game's loads from Steam Cloud goes in first
 /// (<see cref="RunSync.InstallCloudLoadGuard"/>; the same patch online play uses): the game's load of a cloud-saved file
@@ -37,7 +37,6 @@ internal static class SavesAtLaunch
         _ran = true;
         try
         {
-            CoopSlots.MoveFromGameFolder();
             RunSync.RemoveSessionLeftovers();
             bool cloudLoadsHeld = false;
             if (gamePatchable)

@@ -13,9 +13,8 @@ namespace T2TOnline.Core.Session;
 /// it outlives this PC's game: after a restart and a rejoin of the same hosting session, the moments the host's ledger
 /// says this PC is owed unlock for the play it really shared. It names no host: the glue keeps each hosting session under
 /// this PC's own key for it and its host (<see cref="Campaign.HostKeys.SessionTag"/>), so another host naming the same
-/// session finds nothing here. Lines of the format before it (with the host's ID) still read, without the ID
-/// (<see cref="HadHostIds"/>: write it again). Parsing is tolerant (a bad line is skipped). Game-independent. Not
-/// thread-safe (one game thread).
+/// session finds nothing here. Parsing is tolerant (a bad line is skipped). Game-independent. Not thread-safe (one game
+/// thread).
 /// Each match is kept with what this PC saw of it (<see cref="MatchView"/>), so a moment owed for it is judged after a
 /// restart as it would have been live.
 /// <code>
@@ -35,9 +34,6 @@ public sealed class SharedPlayRecord
 
     /// <summary>Hosting sessions remembered.</summary>
     public int Count => _sessions.Count;
-
-    /// <summary>True when the text read held lines of the old format, with the host's ID: the record should be written again.</summary>
-    public bool HadHostIds { get; private set; }
 
     /// <summary>True when this PC shared play in hosting session <paramref name="session"/>.</summary>
     public bool Has(ulong session) => Find(session) != null;
@@ -123,7 +119,7 @@ public sealed class SharedPlayRecord
         return true;
     }
 
-    /// <summary>The record as text (the current format: no host IDs).</summary>
+    /// <summary>The record as text (it names no host).</summary>
     public string Format()
     {
         var text = new StringBuilder();
@@ -140,10 +136,7 @@ public sealed class SharedPlayRecord
         return text.ToString();
     }
 
-    /// <summary>
-    /// A record from <see cref="Format"/>'s text, or the old format's (<c>host &lt;id&gt; session &lt;hex16&gt; at &lt;utc&gt;</c>:
-    /// the session is kept with no play known, the ID isn't); lines that don't read are skipped. Never throws.
-    /// </summary>
+    /// <summary>A record from <see cref="Format"/>'s text; lines that don't read are skipped. Never throws.</summary>
     public static SharedPlayRecord Parse(string? text)
     {
         var record = new SharedPlayRecord();
@@ -160,13 +153,6 @@ public sealed class SharedPlayRecord
                 {
                     record.NoteView(session, match, view, at);
                 }
-            }
-            else if (parts.Length == 6 && parts[0] == "host" && parts[2] == "session" && parts[4] == "at" &&
-                ulong.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out _) &&
-                TryReadSession(parts[3], out ulong oldSession) && TryReadTime(parts[5], out DateTime oldAt))
-            {
-                record.Entry(oldSession, oldAt);
-                record.HadHostIds = true;
             }
         }
 

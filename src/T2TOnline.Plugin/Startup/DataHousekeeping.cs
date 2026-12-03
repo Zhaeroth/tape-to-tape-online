@@ -13,7 +13,7 @@ namespace T2TOnline.Plugin.Startup;
 
 /// <summary>
 /// The mod's own folders, tidied once at start-up, before anything of the mod writes to them: the developer
-/// output's move and prune (<see cref="DevOutput"/>), the temporaries a stopped write left (<see cref="ModTemporaries"/>),
+/// output's prune (<see cref="DevOutput"/>), the temporaries a stopped write left (<see cref="ModTemporaries"/>),
 /// and a <c>README.txt</c> in each data folder (<see cref="DataFolderReadme"/>). Each step on its own; none throws, and none
 /// creates a folder that isn't there (the README of <c>%LOCALAPPDATA%\T2T Online</c> waits until the mod has made it).
 /// </summary>
@@ -40,7 +40,7 @@ internal static class DataHousekeeping
     }
 
     /// <summary>
-    /// Removes the mod's temporaries (<c>*.t2t-part</c>, the 0.10.x ledger's <c>.tmp</c>) from the mod's folders, and backup
+    /// Removes the mod's temporaries (<c>*.t2t-part</c>) from the mod's folders, and backup
     /// folders that were never finished (<c>backups\*.partial</c>). Nothing is being written yet, so none is in use by the mod.
     /// A temporary whose finished file is missing stays (<see cref="ModTemporaries.IsStale"/>): it may be the only copy, which
     /// its reader recovers (the shared-progress ledger).

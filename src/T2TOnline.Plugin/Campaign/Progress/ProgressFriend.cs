@@ -98,9 +98,6 @@ internal sealed class ProgressFriend : IProgressTarget
     private const int ShownStats = 16;
     private const string StatsFile = "statsV2.es3";
     private const long CameAgainQuietMicros = 2_000_000;
-
-    // The ledger's temporary file before 0.11.0 (now CampaignFiles.PartSuffix, the one the start-up sweep knows).
-    private const string OldPartSuffix = ".tmp";
     private static readonly string[] QuestNames = { "Boring Dude", "Brewster", "Kovalski", "Mark Bench", "Cassoulet", "Kirby", "Stumple", "Sally" };
     private static readonly IntPtr Scratch = System.Runtime.InteropServices.Marshal.AllocHGlobal(16);
 
@@ -200,7 +197,7 @@ internal sealed class ProgressFriend : IProgressTarget
         _hostTag = relay.FollowedHost != 0 ? LogNames.Tag(relay.FollowedHost) : "the host"; // the applier's log lines (D127)
         _hostKey = HostKeyFile.KeyFor(relay.FollowedHost);
         _ledgerPath = ProgressLedgerFile.LivePath;
-        _ledger = LoadLedger(ProgressLedgerFile.ReadPath);
+        _ledger = LoadLedger(_ledgerPath);
         _inbox = new ProgressInbox(_ledger);
         _applier = new ProgressApplier(this, _inbox, _ledger, _hostTag);
         _copies = new RunCopyRequests(run => _ledger.TryGetRun(run, out _)); // held before: the ledger keeps its quest counts
@@ -2189,8 +2186,8 @@ internal sealed class ProgressFriend : IProgressTarget
 
     /// <summary>
     /// The ledger at <paramref name="path"/>. With none there, the temporary copy a save left when it stopped between writing
-    /// it and moving it in (<see cref="CampaignFiles.PartSuffix"/>, or <see cref="OldPartSuffix"/> from 0.10.0 and before) is
-    /// read instead: it's newer than nothing, and an empty ledger would apply every resent batch again.
+    /// it and moving it in (<see cref="CampaignFiles.PartSuffix"/>) is read instead: it's newer than nothing, and an empty
+    /// ledger would apply every resent batch again.
     /// </summary>
     private static ProgressLedger LoadLedger(string path)
     {
@@ -2198,7 +2195,6 @@ internal sealed class ProgressFriend : IProgressTarget
         {
             string? from = File.Exists(path) ? path
                 : File.Exists(path + CampaignFiles.PartSuffix) ? path + CampaignFiles.PartSuffix
-                : File.Exists(path + OldPartSuffix) ? path + OldPartSuffix
                 : null;
             if (from != null && from != path)
             {
@@ -2231,19 +2227,6 @@ internal sealed class ProgressFriend : IProgressTarget
         catch (Exception ex)
         {
             Note("ledger", $"Progress: the ledger of applied progress couldn't be saved ({CampaignFiles.ErrorText(ex)}); a batch resent after a restart could apply twice.");
-            return;
-        }
-
-        try
-        {
-            if (File.Exists(_ledgerPath + OldPartSuffix))
-            {
-                File.Delete(_ledgerPath + OldPartSuffix); // left by 0.10.0 or before: the ledger just saved holds all it could
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Saved all the same; the start-up sweep removes it next time.
         }
     }
 
