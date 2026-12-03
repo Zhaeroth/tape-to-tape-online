@@ -50,7 +50,10 @@ internal sealed partial class OnlineSession
         FriendUi.Locked && !FriendUi.Suspended && !LobbyPrompts.IsOpen && NativeLobby.LobbyQuestion.Current == null && MenuGame.Module() != null &&
         !Il2CppMichsky.LSS.LoadingScreen.IsActive && !WorldMap.Loading && !_relay.LeavingHostMatch && !SessionExit.Leaving && !FriendTransitions.Busy;
 
-    /// <summary>Friend, every frame: the question asked when it can be, and what was lent for it given back if it went unanswered. Never throws.</summary>
+    /// <summary>
+    /// Friend, every frame: the question asked when it can be, and what was lent for it given back if it went unanswered; then the rejoin
+    /// question, which shares the prompt and the lend (OnlineSession.RejoinQuestion.cs). Never throws.
+    /// </summary>
     private void UpdateFollowQuestion(long now)
     {
         try
@@ -65,6 +68,8 @@ internal sealed partial class OnlineSession
             Step("giving back what the question had", () => GiveBackFromQuestion("it failed"));
             _question.Reset();
         }
+
+        UpdateRejoinQuestion(now);
     }
 
     private void UpdateFollowQuestionCore(long now)
@@ -220,6 +225,8 @@ internal sealed partial class OnlineSession
         {
             Step("closing the question", LobbyPrompts.CloseNow);
         }
+
+        Step("ending the rejoin question", () => EndRejoinQuestion(reason)); // the same prompt and lend (OnlineSession.RejoinQuestion.cs)
 
         if (_questionLent)
         {

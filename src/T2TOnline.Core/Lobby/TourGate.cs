@@ -166,6 +166,7 @@ public static class TourStarts
         // The fake session's tours (all, screens): their leftovers closed first, then the title.
         Add(TourPlace.Title, false, "title", "mainwalk", "group", "selection", "back", "shell", "tenopens", "widgets", "handover", "unload", "languages", "sizes",
             "scr_group", "scr_online_group", "scr_browser", "scr_lobby", "scr_settings_online", "scr_report", "scr_backups", "scr_langs", "scr_sizes");
+        Add(TourPlace.Title, false, UiCheckPlan.RejoinStep); // screens: the rejoin question over the title (D156)
 
         // selfdrive: the session's flow through its actions.
         Add(TourPlace.Title, false, "sd_period", "sd_browser", "sd_fail");

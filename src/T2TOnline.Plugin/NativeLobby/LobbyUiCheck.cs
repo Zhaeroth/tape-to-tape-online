@@ -237,6 +237,7 @@ internal static partial class LobbyUiCheck
         AddScreensNativeSteps();
         AddOfflineSteps();
         AddCampaignSteps();
+        AddRejoinSteps(); // the screens tour's rejoin question (LobbyUiCheck.Rejoin.cs)
         _quitWhenDone = quit;
         _armedAt = FrameClock.Seconds;
         _phase = Phase.Armed;

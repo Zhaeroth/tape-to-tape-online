@@ -3641,6 +3641,14 @@ GameManager::GameState  # called only: the match in play (a team has the puck, i
 # The Settings menu's Online tab from the panel's top (NativeUi/SettingsTab.cs): the cloned rows' content pivoted at its top (a scroll view lays content
 # shorter than itself by its pivot, ScrollRect::AdjustBounds), and its bar hiding without widening the view, so the rows are the Gameplay tab's width.
 UnityEngine.UI.ScrollRect::verticalScrollbarVisibility  # called only
+# The way out while rejoining (D156; Online/OnlineSession.RejoinQuestion.cs): no patch. It asks on the game's yes/no prompt through LobbyPrompts,
+# lends the device and lifts the lock as the follow question does (OnlineSession.FollowQuestion.cs, Remap.cs: Rewired's player maps), and waits for
+# the moment the follow question waits for (the loading screen's IsActive, the world map's loader, UIModule): every member it touches has its row
+# already. Its check tour step (NativeLobby/LobbyUiCheck.Rejoin.cs, developer only) answers by the game's navigation (OnConfirm on a button from
+# GetTargetNavigable, OnBackInput, the menu's Hide; listed above) and reads the prompt's four texts back (m_TitleText listed above).
+Tape2Tape.Customization.UI.CustomizableYesNoPrompt::m_DescText  # read only: the rejoin question's words, as shown
+Tape2Tape.Customization.UI.CustomizableYesNoPrompt::m_YesText  # read only
+Tape2Tape.Customization.UI.CustomizableYesNoPrompt::m_NoText  # read only
 # Engine and runtime members the mod's code also calls or reads, listed once here so that this file names every one:
 # Unity's maths, transforms, time and immediate-mode GUI, the physics contact structs' fields (Streaming/CompoundValues.cs),
 # the IL2CPP collections and delegates, the GUID fields of .NET and FMOD, UniTask's awaiter. None is patched. The game

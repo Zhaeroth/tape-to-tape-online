@@ -350,6 +350,11 @@ public static class LobbyWords
     /// <summary>A friend's own line while the link is lost.</summary>
     public static readonly LobbyWord ReconnectingTo = W("t2t/reconnecting_to", WordFit.Sentence, "Reconnecting to {0}...", "Reconnexion à {0}...", "Reconectando con {0}...", "Verbinde neu mit {0}...", "Riconnessione a {0}...", "Reconectando a {0}...", "Yhdistetään uudelleen: {0}...", "Переподключение к {0}...", "Återansluter till {0}...", "正在重新连接 {0}...", "Znovu se připojuje k {0}...", "Перепідключення до {0}...", "Ponowne łączenie z {0}...", "Reconectare la {0}...", "{0} に再接続中...");
 
+    // A way out while rejoining (D156): the rejoin question's body is ReconnectingTo, its other answer Leave.
+
+    /// <summary>The rejoin question's first answer, focused (and Back's): stay in the session while the link comes back.</summary>
+    public static readonly LobbyWord KeepWaiting = W("t2t/keep_waiting", WordFit.Prompt, "Keep waiting", "Continuer d'attendre", "Seguir esperando", "Weiter warten", "Continua ad aspettare", "Continuar esperando", "Odota vielä", "Ждать дальше", "Vänta kvar", "继续等待", "Čekat dál", "Чекати далі", "Czekaj dalej", "Mai așteaptă", "待ち続ける");
+
     // Questions.
 
     /// <summary>Back in the lobby, a host with one friend.</summary>

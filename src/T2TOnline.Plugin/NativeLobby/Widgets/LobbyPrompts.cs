@@ -53,6 +53,13 @@ internal static class LobbyPrompts
     public static bool IsAsking => _waiting;
 
     /// <summary>
+    /// The prompt asked for here has begun to close (a press, Back, the game's own hide) and its answer is still to be taken: <see cref="CloseNow"/> now
+    /// would drop an answer already given (the rejoin question's Leave pressed as the rejoin succeeds, D156). False while it's on its way or up. Unity is
+    /// asked only whether the menu has gone before anything else is read of it.
+    /// </summary>
+    public static bool Closing => _open is { } open && (open.WasCollected || Destroyed(open) || open.IsHiding || !open.m_IsShown);
+
+    /// <summary>
     /// True when the prompt up, or on its way, was asked while <paramref name="menu"/> was the top menu: the lobby's own questions, and what the session said over
     /// it. Not one the player asked for over another menu (a problem report's from their own Settings). Never asks Unity of the prompt.
     /// </summary>

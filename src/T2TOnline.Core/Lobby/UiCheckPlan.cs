@@ -89,6 +89,14 @@ public static class UiCheckPlan
     private static readonly UiCheckStep ScrReport = new("scr_report", "The problem report's prompts: ready at the title (Close, Show File), ready away from it (Close), failed; the offer after an error and after a launch that closed during an online game (Not Now, Make Report)", Needs: UiCheckNeeds.PlayersSettings);
     private static readonly UiCheckStep ScrBackups = new("scr_backups", "The Backups screen over Settings: both tabs, their rows, the details pane, an empty tab, the restore's question", Needs: UiCheckNeeds.PlayersSettings);
 
+    /// <summary>
+    /// The screens tour's rejoin question (D156): the game's two-button prompt on a made-up rejoining state, no real drop; each answer through Core's
+    /// <see cref="RejoinQuestion"/>; its words in all 15 languages; its look at every shape. It changes the language and the window and puts both back itself.
+    /// </summary>
+    public const string RejoinStep = "scr_rejoin";
+
+    private static readonly UiCheckStep ScrRejoin = new(RejoinStep, "The rejoin question on a made-up rejoining state: the game's two-button prompt, Keep waiting focused; A on it, Leave, B and the game's own hide, each through Core's rule; its words read back in all 15 languages; its look at each shape", UiCheckStepKind.Language);
+
     /// <summary>The steps of stage one, in order.</summary>
     public static IReadOnlyList<UiCheckStep> StageOne { get; } = new[]
     {
@@ -206,6 +214,7 @@ public static class UiCheckPlan
         ScrSettingsOnline,
         ScrReport,
         ScrBackups,
+        ScrRejoin,
         new UiCheckStep("scr_langs", "The worst screens in all 15 languages", UiCheckStepKind.Language),
         new UiCheckStep("scr_sizes", "The screens at each shape, English and German", UiCheckStepKind.Window),
         new UiCheckStep("finish", "Everything back; the files compared", UiCheckStepKind.Finish),
