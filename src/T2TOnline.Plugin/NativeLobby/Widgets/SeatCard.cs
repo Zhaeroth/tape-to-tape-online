@@ -151,11 +151,11 @@ internal sealed class SeatCard
     /// <summary>The focus that lands on it now: its person's seat number, or the Invite place.</summary>
     public LobbyFocus Focus { get; set; }
 
-    /// <summary>When it arrived (the screen's clock), or -1: a card still popping in isn't where a press held before it came lands.</summary>
+    /// <summary>When it arrives, showing and popping (the screen's clock; later than now while it waits hidden), or -1: a new card isn't where a press held before it came lands.</summary>
     public double ArrivedAt { get; set; } = -1;
 
-    /// <summary>True while it's still popping in.</summary>
-    public bool Fresh => ArrivedAt >= 0 && FrameClock.Seconds - ArrivedAt < LobbyRow.PopSeconds;
+    /// <summary>True while it's new: hidden while the row makes room, then popping in (<see cref="LobbyRow.IsFresh"/>).</summary>
+    public bool Fresh => LobbyRow.IsFresh(ArrivedAt, FrameClock.Seconds);
 
     /// <summary>True while it fades out: it takes no focus and no click, and goes when <see cref="Gone"/>.</summary>
     public bool Leaving => _leaveAt >= 0;

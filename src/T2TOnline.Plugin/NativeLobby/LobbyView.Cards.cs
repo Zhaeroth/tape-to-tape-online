@@ -153,8 +153,7 @@ internal sealed partial class LobbyView
             LobbySeat? wasSeat = was >= 0 ? before[was].Seat : null;
             if (arrived)
             {
-                card.Arrive(motion.ShowAt);
-                _relinkAt = Math.Max(_relinkAt, motion.ShowAt + LobbyRow.PopSeconds);
+                card.Arrive(motion.ShowAt); // new until its pop is over: the redraw's relink passes it by and links it again then (LobbyView.Relink)
                 if (place.Seat is { Stage: SeatStage.Here })
                 {
                     Arrived(card, LobbyRow.SoundsAtChange(motion, now));
@@ -313,7 +312,7 @@ internal sealed partial class LobbyView
         ModLog.Info(line);
     }
 
-    /// <summary>Every frame: the cards' motion; a card whose fade is over goes back to the spares; the links come again once a pop is over.</summary>
+    /// <summary>Every frame: the cards' motion; a card whose fade is over goes back to the spares; the links come again once the last new card's pop is over.</summary>
     private void TickCards(double now)
     {
         for (int i = _cards.Count - 1; i >= 0; i--)

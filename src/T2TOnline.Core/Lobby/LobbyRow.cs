@@ -176,6 +176,20 @@ public static class LobbyRow
     }
 
     /// <summary>
+    /// True while a card that arrives at <paramref name="arrivedAt"/> (when it shows and pops, the screen's clock; below 0 for a card that
+    /// isn't new) is new at <paramref name="now"/>: hidden while the row makes room, then popping. A press passes a new card by, and the
+    /// links to it come once it isn't new (<see cref="NextRelink"/>).
+    /// </summary>
+    public static bool IsFresh(double arrivedAt, double now) => arrivedAt >= 0 && now < arrivedAt + PopSeconds;
+
+    /// <summary>
+    /// The screen's next relink, folded over its cards from <paramref name="next"/> (-1 for none): the latest moment a card that arrives at
+    /// <paramref name="arrivedAt"/> stops being new, if it's new at <paramref name="now"/> (<see cref="IsFresh"/>). At that moment it isn't
+    /// new any more, so a relink then links it and asks for no other.
+    /// </summary>
+    public static double NextRelink(double next, double arrivedAt, double now) => IsFresh(arrivedAt, now) ? Math.Max(next, arrivedAt + PopSeconds) : next;
+
+    /// <summary>
     /// True when an arrival's sound plays at the change itself (<paramref name="now"/>): its card shows at once (nothing to fade, nothing to slide). Otherwise
     /// the one sound plays as the card shows and its pop begins, so the two come together; a card that goes, or a lobby that closes, before it shows plays none.
     /// </summary>

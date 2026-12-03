@@ -480,10 +480,22 @@ internal sealed partial class LobbyView
         _focusOf[_start.Pointer] = new LobbyFocus(LobbyFocusKind.StartRow);
     }
 
-    /// <summary>Every link by the rules' <see cref="LobbyRules.Move"/>. A selector keeps its left and right empty: its own dead-end handler turns them into a change of value.</summary>
+    /// <summary>
+    /// Every link by the rules' <see cref="LobbyRules.Move"/>. A selector keeps its left and right empty: its own dead-end handler turns them into a change of value.
+    /// A new card is passed by (<see cref="TargetOf"/>), so the links come again the moment the last new card stops being new.
+    /// </summary>
     private void Relink()
     {
+        double now = FrameClock.Seconds;
         _relinkAt = -1;
+        foreach (SeatCard card in _cards)
+        {
+            if (!card.Leaving)
+            {
+                _relinkAt = LobbyRow.NextRelink(_relinkAt, card.ArrivedAt, now);
+            }
+        }
+
         if (_panelOpen)
         {
             return;

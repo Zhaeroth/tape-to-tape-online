@@ -28,8 +28,8 @@ public sealed record LobbyLayout
     public const float ReferenceWidth = 1920;
 
     /// <summary>
-    /// The narrowest canvas laid out as itself: at it a row's card is <see cref="CardFloor"/> wide. A narrower one (narrower than 5:4,
-    /// which is 1350) is laid out as this one, and the cards' right end goes past the screen's edge rather than any card shrinking further
+    /// The narrowest canvas laid out as itself (about 8:7; 5:4 is 1350, 4:3 1440): at it a row's card is <see cref="CardFloor"/> wide. A
+    /// narrower one is laid out as this one, and the cards' right end goes past the screen's edge rather than any card shrinking further
     /// or overlapping the panel.
     /// </summary>
     public const float MinCanvasWidth = 1240;

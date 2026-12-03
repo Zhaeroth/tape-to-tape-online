@@ -235,6 +235,28 @@ public class LobbyRowTests
     }
 
     [Fact]
+    public void A_new_card_is_passed_by_while_it_waits_and_pops_and_linked_again_the_moment_it_isnt_new()
+    {
+        // A card that arrives with a slide at 10 shows at 10.1 and pops until 10.3: new the whole time, from the change on.
+        LobbyRowMotion motion = LobbyRow.Motion(10, -1, slides: true);
+        double arrivedAt = motion.ShowAt;
+        Assert.True(LobbyRow.IsFresh(arrivedAt, 10));
+        Assert.True(LobbyRow.IsFresh(arrivedAt, 10.29));
+        Assert.False(LobbyRow.IsFresh(arrivedAt, arrivedAt + LobbyRow.PopSeconds));
+        Assert.False(LobbyRow.IsFresh(-1, 10)); // not a new card
+
+        // The redraw's relink at the change asks for one more when the last new card stops being new (not at the next change, which may
+        // not come for seconds); a relink then finds nothing new and asks for none.
+        double next = LobbyRow.NextRelink(-1, arrivedAt, 10);
+        Assert.Equal(arrivedAt + LobbyRow.PopSeconds, next);
+        Assert.False(LobbyRow.IsFresh(arrivedAt, next));
+        Assert.Equal(-1, LobbyRow.NextRelink(-1, arrivedAt, next));
+
+        // Two new cards (a second arrival pushed the first one's show later): the later end; an old card adds nothing.
+        Assert.Equal(10.5, LobbyRow.NextRelink(LobbyRow.NextRelink(LobbyRow.NextRelink(-1, 10.1, 10.05), 10.3, 10.05), -1, 10.05), 6);
+    }
+
+    [Fact]
     public void Cards_sliding_together_never_share_room()
     {
         // Two cards set off at one moment on one curve: the gap between them goes from one value to the other and never under the lesser.

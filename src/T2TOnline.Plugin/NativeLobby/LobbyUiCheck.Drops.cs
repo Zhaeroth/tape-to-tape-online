@@ -5,6 +5,7 @@ using System.Linq;
 using T2TOnline.Core.Input;
 using T2TOnline.Core.Lobby;
 using T2TOnline.Core.Session;
+using T2TOnline.Plugin.NativeLobby.Widgets;
 using T2TOnline.Plugin.Online;
 using T2TOnline.Plugin.Streaming;
 
@@ -14,7 +15,7 @@ namespace T2TOnline.Plugin.NativeLobby;
 // hub cuts a friend's link both ways; the host times them out and keeps their seat, LobbyTiming.KeepSeatInLobbyMicros). Two at once,
 // kept and returned to the same seats; one never returned, its seat let go at its time and its place gone when its own window ends;
 // then its new arrival while the tour's pad holds left from the Invite place: the view must not land the held press on the card
-// still popping in (LobbyRow.PopSeconds). An arrival that fills the lobby takes the Invite place with it, so that press is judged
+// while it's new (hidden while the row opens, then popping in: LobbyRow.IsFresh). An arrival that fills the lobby takes the Invite place with it, so that press is judged
 // only with room left (friends=3).
 internal static partial class LobbyUiCheck
 {
@@ -166,7 +167,7 @@ internal static partial class LobbyUiCheck
         // From the frame its place is on the board: left held; every stop of the cursor, when.
         LobbyFocus arrivedFocus = Seat(arrived.Index);
         double appeared = FrameClock.Seconds;
-        var seen = new List<(double At, LobbyFocus Focus)>();
+        var seen = new List<(double At, LobbyFocus Focus, bool New)>();
         LobbyFocus last = lobby.Focus;
         _walk!.Hold(PadButtons.DPadLeft);
         try
@@ -176,7 +177,7 @@ internal static partial class LobbyUiCheck
                 if (lobby.Focus != last)
                 {
                     last = lobby.Focus;
-                    seen.Add((FrameClock.Seconds - appeared, last));
+                    seen.Add((FrameClock.Seconds - appeared, last, NewCardAt(lobby, last)));
                 }
 
                 return FrameClock.Seconds - appeared >= ArrivalHoldSeconds;
@@ -188,18 +189,34 @@ internal static partial class LobbyUiCheck
         }
 
         yield return Seconds(WalkSettleSeconds);
-        double popEnds = LobbyRow.PopSeconds + 0.1; // the pop, and the view's next redraw
-        string went = string.Join(", ", seen.Select(s => string.Create(CultureInfo.InvariantCulture, $"{Named(s.Focus)} at {s.At:0.00}")));
+        // The row opens (its slide), then the card shows and pops: it's new at least this long after its place is on the board (its redraw may come a
+        // frame before this step sees the place), and the view says when it is (SeatCard.Fresh), which the cursor must not land on either.
+        double popEnds = LobbyRow.SlideSeconds + LobbyRow.PopSeconds - 0.05;
+        string went = string.Join(", ", seen.Select(s => string.Create(CultureInfo.InvariantCulture, $"{Named(s.Focus)} at {s.At:0.00}{(s.New ? " (new)" : string.Empty)}")));
         StepNote(string.Create(CultureInfo.InvariantCulture,
-            $"left held through the arrival of seat {arrived.Index + 1}: the cursor on {Named(before)} before, {went}; on {Named(lobby.Focus)} after (the pop lasts {LobbyRow.PopSeconds:0.0} s)"));
-        Check("a held press through an arrival", () => !seen.Any(s => s.Focus == arrivedFocus && s.At < popEnds) && seen.Count > 0,
-            string.Create(CultureInfo.InvariantCulture, $"the cursor moved, never onto seat {arrived.Index + 1} while it popped in (its first {popEnds:0.0} s)"));
+            $"left held through the arrival of seat {arrived.Index + 1}: the cursor on {Named(before)} before, {went}; on {Named(lobby.Focus)} after (the row opens in {LobbyRow.SlideSeconds:0.0} s, the pop lasts {LobbyRow.PopSeconds:0.0} s)"));
+        Check("a held press through an arrival", () => !seen.Any(s => s.Focus == arrivedFocus && (s.At < popEnds || s.New)) && seen.Count > 0,
+            string.Create(CultureInfo.InvariantCulture, $"the cursor moved, never onto seat {arrived.Index + 1} while it was new (hidden while the row opened, then popping in; at least its first {popEnds:0.00} s)"));
         yield return Soft(() => SeatOf(id)?.Stage == SeatStage.Here, VirtualWithin(12), "the friend Here");
         Check("the friend back as a new arrival", () => SeatOf(id)?.Stage == SeatStage.Here, "Here on a card of its own");
         foreach (Wait wait in Snap("drops_arrival_held", SettleFrames))
         {
             yield return wait;
         }
+    }
+
+    /// <summary>True when the card <paramref name="focus"/> is on is new now (hidden while the row makes room, or popping in).</summary>
+    private static bool NewCardAt(LobbyView lobby, LobbyFocus focus)
+    {
+        foreach (SeatCard card in lobby.CardsForCheck)
+        {
+            if (!card.Leaving && card.Focus == focus)
+            {
+                return card.Fresh;
+            }
+        }
+
+        return false;
     }
 }
 #endif
