@@ -69,7 +69,7 @@ internal static partial class LobbyUiCheck
         _stagedErrors = 0;
         ScreenFlags.Clear();
         ModLog.ErrorCount.Mark();
-        string tour = string.Create(CultureInfo.InvariantCulture, $"tour {request.Tour.Name} (limit {request.Tour.Limit.TotalMinutes:0.#} min; arguments {request.ArgumentsText()})");
+        string tour = string.Create(CultureInfo.InvariantCulture, $"tour {request.Tour.Name} (limit {_limit.TotalMinutes:0.#} min; arguments {request.ArgumentsText()})");
         Line($"Lobby check: {tour}.");
         ModLog.Info($"Lobby check: {tour}.");
         string pump = TourCoroutine.SelfCheck();

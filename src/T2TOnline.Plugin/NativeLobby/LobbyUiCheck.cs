@@ -283,7 +283,7 @@ internal static partial class LobbyUiCheck
 
         _request = request;
         _tour = UiCheckPlan.StepsFor(request); // the steps a key adds only with that key (a campaign tour's by CampaignTour.StepsFor)
-        _limit = request.Tour.Limit;
+        _limit = TourLimits.For(request); // the row's limit with what its keys add (Core's TourLimits)
         string? planProblem = UiCheckPlan.Problem(_tour);
         string? missing = _tour.Select(s => s.Id).FirstOrDefault(id => !Steps.ContainsKey(id));
         if (planProblem != null || missing != null)
