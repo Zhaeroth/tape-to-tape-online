@@ -298,7 +298,7 @@ function Build-Plugin([string]$OutFolder) {
     }
     if (Test-Path -LiteralPath $OutFolder) { Remove-Item -Recurse -Force -LiteralPath $OutFolder }
     $code = Invoke-Program 'dotnet' @('build', (Join-Path $repo 'src\T2TOnline.Plugin'), '-c', 'Release',
-        "-p:T2TGameDir=$($game.Path)", '--no-incremental', '-o', $OutFolder, '--nologo', '-v', 'quiet')
+        "-p:T2TGameDir=$($game.Path)", '--no-incremental', '-o', $OutFolder, '--nologo', '-v', 'quiet', '-tl:off')
     if ($code -ne 0) { throw "Plugin build failed (exit $code)." }
     $plugin = Join-Path $OutFolder 'T2TOnline.dll'
     # The game's code is referenced (Il2CppMainScriptsAssembly) and the runtime class compiled (ModRuntime) only with

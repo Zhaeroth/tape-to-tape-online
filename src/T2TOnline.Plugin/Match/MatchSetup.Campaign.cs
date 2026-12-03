@@ -446,14 +446,46 @@ internal static partial class MatchSetup
         IGoalieRepository? goalieRepository = Repository<IGoalieRepository>(p => new IGoalieRepository(p));
         LoadingScreenManager? loading = UnityEngine.Object.FindObjectOfType<LoadingScreenManager>();
         var missing = new List<string>();
-        if (teams == null) missing.Add("team selection");
-        if (data == null) missing.Add("match rules");
-        if (difficulties == null) missing.Add("difficulty settings");
-        if (campaign == null) missing.Add("campaign state");
-        if (teamRepository == null) missing.Add("team list");
-        if (forwardRepository == null) missing.Add("skater list");
-        if (goalieRepository == null) missing.Add("goalie list");
-        if (loading == null) missing.Add("loading screen");
+        if (teams == null)
+        {
+            missing.Add("team selection");
+        }
+
+        if (data == null)
+        {
+            missing.Add("match rules");
+        }
+
+        if (difficulties == null)
+        {
+            missing.Add("difficulty settings");
+        }
+
+        if (campaign == null)
+        {
+            missing.Add("campaign state");
+        }
+
+        if (teamRepository == null)
+        {
+            missing.Add("team list");
+        }
+
+        if (forwardRepository == null)
+        {
+            missing.Add("skater list");
+        }
+
+        if (goalieRepository == null)
+        {
+            missing.Add("goalie list");
+        }
+
+        if (loading == null)
+        {
+            missing.Add("loading screen");
+        }
+
         if (missing.Count > 0)
         {
             problem = $"the game's {string.Join(", ", missing)} {(missing.Count == 1 ? "isn't" : "aren't")} available here";

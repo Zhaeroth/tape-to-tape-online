@@ -38,7 +38,7 @@ code. Read its "Rules for changing the code" before your first change. In short:
 
 - The plugin builds only against a local Tape to Tape install with MelonLoader 0.7.3, because it compiles against the
   interop assemblies MelonLoader generates from the game. The Core and Steam tests need neither, and they run on every
-  pull request. The .NET SDK is pinned to 8.0.427 in `global.json` (CI installs exactly that), and NuGet packages have
+  pull request. The .NET SDK is pinned to 10.0.404 in `global.json` (CI installs exactly that), and NuGet packages have
   lock files (`packages.lock.json`) that CI restores in locked mode: a change to a package reference includes its lock
   file.
 - Nothing the mod writes to a log, a problem report or its own notes may hold a Steam name or ID, lobby ID, IP address,

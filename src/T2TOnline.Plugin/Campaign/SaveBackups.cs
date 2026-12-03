@@ -1152,7 +1152,7 @@ internal static class SaveBackups
     }
 
     /// <summary>A restore whose files another device saved since: it yields to Steam Cloud whole, and the player is told.</summary>
-    private static void Yield(string backup, IReadOnlyList<CloudPushEntry> files, Dictionary<string, (SteamCopy Copy, string Why)> steam)
+    private static void Yield(string backup, List<CloudPushEntry> files, Dictionary<string, (SteamCopy Copy, string Why)> steam)
     {
         Unlist(files.Select(f => f.Name).ToList());
         CloudPushEntry first = files.FirstOrDefault(f => steam.TryGetValue(f.Name, out var read) && read.Copy.TimeUtc != null) ?? files[0];
@@ -1237,7 +1237,7 @@ internal static class SaveBackups
     }
 
     /// <summary>Takes <paramref name="files"/> off the Steam Cloud list at once, without a line each (the restore's own line says what was sent).</summary>
-    private static void Unlist(IReadOnlyCollection<string> files)
+    private static void Unlist(List<string> files)
     {
         if (files.Count == 0)
         {

@@ -48,7 +48,7 @@ try {
     # forced off so a build on a CI runner (which sets CI) matches one made on a PC.
     foreach ($project in 'T2TOnline.Core', 'T2TOnline.Steam') {
         $out = Join-Path $work $project
-        & dotnet build (Join-Path $root "src\$project") -c Release --no-incremental -o $out --nologo -v quiet -p:ContinuousIntegrationBuild=false
+        & dotnet build (Join-Path $root "src\$project") -c Release --no-incremental -o $out --nologo -v quiet -tl:off -p:ContinuousIntegrationBuild=false
         if ($LASTEXITCODE -ne 0) { throw "Building $project failed (exit $LASTEXITCODE)." }
     }
 

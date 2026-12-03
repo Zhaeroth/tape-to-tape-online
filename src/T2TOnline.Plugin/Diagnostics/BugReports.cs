@@ -101,7 +101,7 @@ internal static class BugReports
     private static volatile string _status = string.Empty;
     private static volatile string _problem = string.Empty;
     private static volatile ReportState _state;
-    private static IReadOnlyList<string> _note = Array.Empty<string>();
+    private static string[] _note = Array.Empty<string>();
     private static long _noteUntil;
 
     // The last report made (its full path stays in memory: never logged or shown), for Show in Explorer.
@@ -238,7 +238,7 @@ internal static class BugReports
     /// <summary>From the plugin's OnGUI: the corner note that stands in for a mark's toast the game couldn't show. Never throws.</summary>
     public static void OnGUI()
     {
-        if (_note.Count > 0 && Environment.TickCount64 < _noteUntil)
+        if (_note.Length > 0 && Environment.TickCount64 < _noteUntil)
         {
             StatusOverlay.Draw(_note, right: true);
         }

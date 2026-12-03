@@ -24,7 +24,7 @@ holds. Players start at the [README](../README.md).
 | `src/T2TOnline.Core` | Everything that can be tested without the game: the protocol, the session, the lobby's logic, the stream format, the campaign's data and rules. net6.0, no Unity, no Steam. |
 | `src/T2TOnline.Steam` | Bindings to Steamworks' flat API (`steam_api64.dll`, shipped with the game), with the managed wrappers the mod uses. |
 | `src/T2TOnline.Plugin` | The MelonLoader plugin: start-up checks, Harmony patches, client mode, streaming, the campaign's views, the native lobby and the native screens (`NativeUi`: the Settings tab, the Backups screen, the problem report), the check tours and, for developers only, the F1 panel. Thin glue around the game; logic lives in Core. |
-| `tests/` | xUnit tests for Core (run on net8.0 and net6.0) and Steam (net8.0). |
+| `tests/` | xUnit tests for Core (run on net10.0 and net6.0) and Steam (net10.0). |
 | `tools/` | The gate, the release script and the checks they run (`tools/checks`, `tools/gate`, `tools/package`). |
 
 Code comments cite design decisions as tags such as `(D41)`: they refer to the maintainers' design records. A tag such
@@ -33,20 +33,26 @@ friend's own skating locally.
 
 ## Requirements
 
-- The .NET 8 SDK, **exactly 8.0.427**: `global.json` pins it with `rollForward` disabled, and CI installs exactly that, so
-  every build uses the same compiler. The SDK builds the net6.0 plugin and the tests. The mod targets **net6.0**
-  because MelonLoader 0.7.3, the newest official release, hosts .NET 6 (its runtime configuration asks for 6.0 at the
-  latest minor, so each PC runs the newest 6.0.x it has), and a plugin can only use the runtime it is loaded into. The SDK, the
-  target framework and MelonLoader move together, as one tested change, when MelonLoader's next official release
-  ships; never an unofficial MelonLoader build.
+- The .NET 10 SDK, **exactly 10.0.404**: `global.json` pins it with `rollForward` disabled, and CI installs exactly
+  that, so every build uses the same compiler. Install that version from Microsoft's .NET 10 download page
+  (https://dotnet.microsoft.com/download/dotnet/10.0, which lists every 10.0 SDK release) or with Microsoft's
+  `dotnet-install.ps1 -Version 10.0.404`; other SDKs can stay installed beside it. With the pinned SDK missing,
+  `dotnet` refuses to build and names the version `global.json` asks for. The SDK builds the net6.0 plugin and the
+  tests. The mod targets **net6.0** because MelonLoader 0.7.3, the newest official release, hosts .NET 6 (its runtime
+  configuration asks for 6.0 at the latest minor, so each PC runs the newest 6.0.x it has), and a plugin can only use
+  the runtime it is loaded into. The SDK moves on its own, to a supported release; the target framework and
+  MelonLoader move together, as one tested change, when MelonLoader's next official release ships, and never to an
+  unofficial MelonLoader build.
 - The .NET 6 runtime (for the Core tests' net6.0 run).
 - Tape to Tape with MelonLoader 0.7.3 installed and launched once to its title screen, so MelonLoader has finished
   generating its interop assemblies (the README's installation steps cover that first launch).
-- Python 3.10 or later for the checks in `tools/checks`.
+- Python 3.12 or later for the checks in `tools/checks`.
 - PowerShell 5.1 or later for the gate and the release script.
 - NuGet packages (the test projects only; the shipped assemblies reference none) have lock files
   (`packages.lock.json`), restored in locked mode on CI: a package change includes its lock file. Dependabot proposes
-  updates for NuGet packages and GitHub Actions monthly.
+  updates for NuGet packages, GitHub Actions and the pinned SDK (within its major version) monthly. The test packages
+  stay at the last versions that run on net6.0 (`Microsoft.NET.Test.Sdk` 17.13, `xunit.runner.visualstudio` 3.0), and
+  Dependabot is told to skip newer ones.
 
 ## Building
 
@@ -164,8 +170,8 @@ dotnet test tests/T2TOnline.Core.Tests -c Release
 dotnet test tests/T2TOnline.Steam.Tests -c Release
 ```
 
-The Core tests target net8.0 and net6.0, so `dotnet test` runs them twice, the second time on the runtime the game uses
-(`-f net8.0` runs one). The tests need neither the game nor any file outside the repository, so GitHub runs both
+The Core tests target net10.0 and net6.0, so `dotnet test` runs them twice, once on the runtime the game uses
+(`-f net10.0` or `-f net6.0` runs one). The tests need neither the game nor any file outside the repository, so GitHub runs both
 projects on Windows for every push to `main` and every pull request (`.github/workflows/tests.yml`). The same workflow
 runs the gate's checks that read only the source: `logcheck.py` over the tree, and the self-tests of `logcheck.py`,
 `forbidden_strings.py`, `lobbywords_check.py` and `patchinstance.py`.
@@ -250,7 +256,8 @@ The script refuses a version that has already been packaged (`-Force` overrides)
 package checks only; `-SkipUpdateCheck` is for a first release.
 
 **Reproducibility.** Release builds are deterministic (`Directory.Build.props`: deterministic, source paths mapped to
-`/_/`, no Source Link) and depend only on the pinned SDK. Anyone can rebuild Core and Steam from a release's tag and
+`/_/`, no Source Link) and depend only on the pinned SDK: each tag's own `global.json` names it (8.0.427 up to
+0.12.2, 10.0.404 from 0.13.0), and a rebuild of that tag needs that SDK. Anyone can rebuild Core and Steam from a release's tag and
 compare them with the zip: `tools/package/Compare-ReleaseBuild.ps1 -Zip <public zip>` rebuilds both and compares each
 DLL and PDB byte for byte (the workflow `.github/workflows/reproducible.yml` does it when a release is published). The
 plugin compiles against the game's own interop assemblies, which only a PC with the game has, so it is not compared.

@@ -19,7 +19,7 @@ public class EventTextRecipesTests
     private static readonly ChoiceObjectRef O2 = ChoiceObjectRef.Object2;
 
     /// <summary>A choice whose texts are what <paramref name="button"/> and <paramref name="texts"/> make in "en" (a null recipe: that text as given in <paramref name="plain"/>).</summary>
-    private static EventChoiceData Made(EventChoiceData shape, TextRecipe? button, IReadOnlyList<TextRecipe?>? texts = null, IReadOnlyList<string?>? plain = null)
+    private static EventChoiceData Made(EventChoiceData shape, TextRecipe? button, IReadOnlyList<TextRecipe?>? texts = null, string?[]? plain = null)
     {
         var en = new FakeTexts("en");
         return new EventChoiceData
@@ -32,7 +32,7 @@ public class EventTextRecipesTests
             Object2 = shape.Object2,
             StatBonuses = shape.StatBonuses,
             TranslatedButtonName = button?.Evaluate(en) ?? shape.TranslatedButtonName,
-            Texts = texts?.Select((r, i) => r?.Evaluate(en) ?? plain?[i]).ToList() ?? plain,
+            Texts = texts == null ? plain : texts.Select((r, i) => r?.Evaluate(en) ?? plain?[i]).ToList(),
         };
     }
 
@@ -46,12 +46,12 @@ public class EventTextRecipesTests
     }
 
     /// <summary>Host in "en": the recipes found are exactly <paramref name="button"/> and <paramref name="texts"/>; then a friend in "de" makes the texts in German.</summary>
-    private static EventChoiceData HostThenFriend(string eventClass, EventChoiceData choice, TextRecipe? button, IReadOnlyList<TextRecipe?>? texts, NurseOffer? nurse = null)
+    private static EventChoiceData HostThenFriend(string eventClass, EventChoiceData choice, TextRecipe? button, TextRecipe?[]? texts, NurseOffer? nurse = null)
     {
         var tally = new EventTextTally();
         EventChoiceData sent = EventTextRecipes.WithRecipes(eventClass, choice, new FakeTexts("en"), Skater, nurse, tally);
         AssertSame(button, sent.ButtonRecipe);
-        for (int i = 0; texts != null && i < texts.Count; i++)
+        for (int i = 0; texts != null && i < texts.Length; i++)
         {
             AssertSame(texts[i], sent.TextRecipes?[i]);
         }
@@ -61,7 +61,7 @@ public class EventTextRecipesTests
         var friend = new EventTextTally();
         EventChoiceData here = EventTextRecipes.Localize(sent, de, friend);
         Assert.Equal(button?.Evaluate(de) ?? choice.TranslatedButtonName, here.TranslatedButtonName);
-        for (int i = 0; texts != null && i < texts.Count; i++)
+        for (int i = 0; texts != null && i < texts.Length; i++)
         {
             Assert.Equal(texts[i]?.Evaluate(de) ?? choice.Texts![i], here.Texts![i]);
         }

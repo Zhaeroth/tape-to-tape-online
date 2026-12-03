@@ -1235,7 +1235,7 @@ internal sealed partial class ModPanel
         }
 
         bool saves = row.Info.Files > 0;
-        IReadOnlyList<int> slots = saves ? Array.Empty<int>() : new[] { choices[0].Slot };
+        List<int> slots = saves ? new List<int>() : new List<int> { choices[0].Slot };
         _confirm = new Confirmation(row, $"Restore from the backup from {row.When}?", $"{row.Info.Reason} · {row.Files}", choices, saves, slots);
         ModLog.Info($"Panel: restore of the backup {SaveBackupNames.ForLog(row.Info.Name)} asked; waiting for the confirmation" +
             (choices.Count > 1 ? $" (it holds {string.Join(", ", choices.Select(c => c.Label.ToLowerInvariant()))})." : "."));
@@ -1876,7 +1876,7 @@ internal sealed partial class ModPanel
     /// A restore waiting for its confirmation, with the text it shows, what the backup offers (<paramref name="Choices"/>:
     /// your saves and each co-op slot) and what's chosen so far.
     /// </summary>
-    private sealed record Confirmation(BackupRow Backup, string Question, string Details, IReadOnlyList<RestoreChoice> Choices, bool Saves, IReadOnlyList<int> Slots)
+    private sealed record Confirmation(BackupRow Backup, string Question, string Details, IReadOnlyList<RestoreChoice> Choices, bool Saves, List<int> Slots)
     {
         /// <summary>True when <paramref name="choice"/> is chosen (no allocation: read while drawing).</summary>
         public bool IsOn(RestoreChoice choice)

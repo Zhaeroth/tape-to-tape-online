@@ -93,7 +93,7 @@ public static class BugReportManifest
 
     private static string List(IReadOnlyList<string> items) => items.Count == 0 ? "none" : SafeText.Clean(string.Join(", ", items), 600);
 
-    private static void Items(StringBuilder text, IReadOnlyList<string> items, string none)
+    private static void Items(StringBuilder text, List<string> items, string none)
     {
         if (items.Count == 0)
         {

@@ -192,8 +192,10 @@ $step = Measure-Step {
     if (-not (Test-Path (Join-Path $interop '*.dll'))) {
         return @('FAILED', "no interop assemblies in $interop`: launch the game once with MelonLoader 0.7.3 installed", @())
     }
+    # -tl:off: the classic console logger, whose "N Warning(s)" and "N Error(s)" summary lines are read below (the
+    # terminal logger, on by default in an interactive console since SDK 9, prints neither).
     $build = Invoke-Native 'dotnet' @('build', (Join-Path $repo 'src\T2TOnline.Plugin'), '-c', 'Release',
-        "-p:T2TGameDir=$($game.Path)", '--no-incremental', '-warnaserror', '--nologo')
+        "-p:T2TGameDir=$($game.Path)", '--no-incremental', '-warnaserror', '--nologo', '-tl:off')
     $warnings = ($build.Lines | Where-Object { $_ -match '^\s*(\d+) Warning\(s\)' } | Select-Object -Last 1) -replace '^\s*(\d+).*', '$1'
     $errors = ($build.Lines | Where-Object { $_ -match '^\s*(\d+) Error\(s\)' } | Select-Object -Last 1) -replace '^\s*(\d+).*', '$1'
     $summary = "exit $($build.ExitCode), $warnings warning(s), $errors error(s)"
@@ -207,7 +209,7 @@ Add-Result 'plugin build' $step[0][0] $step[0][1] $step[0][2] $step[1]
 # 3 and 4. Tests.
 foreach ($project in 'Core', 'Steam') {
     $step = Measure-Step {
-        $test = Invoke-Native 'dotnet' @('test', (Join-Path $repo "tests\T2TOnline.$project.Tests"), '-c', 'Release', '--nologo')
+        $test = Invoke-Native 'dotnet' @('test', (Join-Path $repo "tests\T2TOnline.$project.Tests"), '-c', 'Release', '--nologo', '-tl:off')
         $totals = @($test.Lines | Where-Object { $_ -match '^\s*(Passed|Failed)!' } | ForEach-Object { $_.Trim() })
         if ($test.ExitCode -ne 0 -or $totals.Count -eq 0) {
             $failed = @($test.Lines | Where-Object { $_ -match '^\s*Failed |error ' })

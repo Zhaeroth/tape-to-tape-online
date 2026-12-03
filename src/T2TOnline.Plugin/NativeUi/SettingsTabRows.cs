@@ -747,7 +747,7 @@ internal sealed class TabRows
     /// (<c>NavigableParent.BehaviourAwake</c> calls <c>RegisterChildren(false)</c>; verified in the game's code and its Settings prefab). A clone keeps
     /// its source's links, which name rows of the Gameplay and System panels (inactive under ours): they're cleared first.
     /// </summary>
-    private static void LinkRows(IReadOnlyList<AbstractNavigable> rows)
+    private static void LinkRows(List<AbstractNavigable> rows)
     {
         for (int i = 0; i < rows.Count; i++)
         {

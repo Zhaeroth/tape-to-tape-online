@@ -1,5 +1,6 @@
-# Keeps the actions in .github/workflows and the NuGet packages (test projects only; the shipped assemblies reference
-# no package) on their current versions. A NuGet update also rewrites packages.lock.json.
+# Keeps the actions in .github/workflows, the NuGet packages (test projects only; the shipped assemblies reference no
+# package) and the .NET SDK that global.json pins on their current versions. A NuGet update also rewrites
+# packages.lock.json.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -14,3 +15,21 @@ updates:
       interval: monthly
     commit-message:
       prefix: build
+    ignore:
+      # The Core tests also run on net6.0, the runtime MelonLoader hosts the mod on. These are the first versions that
+      # drop it (Microsoft.NET.Test.Sdk 17.14.0 targets net8.0 and net462 only; xunit.runner.visualstudio 3.1.0
+      # net8.0 and net472 only), so 17.13.x and 3.0.x are the last that can run there.
+      - dependency-name: Microsoft.NET.Test.Sdk
+        versions: [">= 17.14.0"]
+      - dependency-name: xunit.runner.visualstudio
+        versions: [">= 3.1.0"]
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build
+    ignore:
+      # A new major SDK is a change of its own (new analyzers, a new compiler), not a monthly update.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

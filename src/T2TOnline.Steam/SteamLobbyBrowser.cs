@@ -70,7 +70,7 @@ public sealed class SteamLobbyBrowser
     private readonly Action<string> _info;
     private readonly Action<string> _warn;
     private readonly Dictionary<ulong, Tracked> _tracked = new();
-    private IReadOnlyList<SteamLobbyListing> _listings = Array.Empty<SteamLobbyListing>();
+    private SteamLobbyListing[] _listings = Array.Empty<SteamLobbyListing>();
     private TimeSpan _nextScan;
     private TimeSpan _nextRead;
     private TimeSpan _lingerUntil = TimeSpan.MinValue;
@@ -181,7 +181,7 @@ public sealed class SteamLobbyBrowser
 
     private void Reset()
     {
-        _changed |= _listings.Count > 0;
+        _changed |= _listings.Length > 0;
         _tracked.Clear();
     }
 
