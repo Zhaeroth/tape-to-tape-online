@@ -101,6 +101,7 @@ internal sealed partial class OnlineSession
     private TimeSpan _gameStartBy;
     private string _startWhat = string.Empty;
     private string _waitingFor = string.Empty;
+    private bool _waitingForHere; // the one waited for was here, and not ready (D153)
     private TimeSpan _homeSince = TimeSpan.MinValue;
     private bool _wasLost;
     private LobbyGameFacts _gameFacts = new() { OurScore = -1, TheirScore = -1 };
@@ -287,11 +288,12 @@ internal sealed partial class OnlineSession
             _nextBoard = elapsed + (_flow.Host == LobbyHostState.InGame ? BoardInGameInterval : BoardInterval);
             PublishBoardNow(now);
             NoteArrivals();
-            // As a press of Start is: not under the host's own Settings, or with the title's warm-ups running.
-            if (_flow.IsWaitingForEveryone && _titleReady && LobbyPeople.FirstNotHere(Snapshot()) == null)
+            // As a press of Start is: not under the host's own Settings, or with the title's warm-ups running. Everyone here and
+            // every friend ready (D153); a friend who un-readies during the countdown doesn't stop it (only the host's B does).
+            if (_flow.IsWaitingForEveryone && _titleReady && LobbyPeople.FirstHoldingStart(Snapshot()) == null)
             {
                 Run(_flow.Handle(LobbyEvent.EveryoneHere, now));
-                ModLog.Info(LobbyMeter.StartedWithout(_waitingFor, _flow.LastWaitMicros, wentOnAnyway: false));
+                ModLog.Info(LobbyStartLog.StartedWithout(_waitingFor, notHere: !_waitingForHere, _flow.LastWaitMicros, wentOnAnyway: false));
             }
         }
 
@@ -1340,18 +1342,28 @@ internal sealed partial class OnlineSession
         }
 
         _startNewRun = newRun;
-        LobbySeat? notHere = LobbyPeople.FirstNotHere(Snapshot());
-        if (notHere != null && !anyway)
+
+        // Someone not here, else a friend here and not ready, holds the Start (D153): the screen asked Wait or Start anyway, and
+        // this is the answer. With nobody holding it, it counts down at once.
+        LobbyState state = Snapshot();
+        LobbySeat? holder = LobbyPeople.FirstHoldingStart(state);
+        if (holder != null || anyway)
         {
-            _waitingFor = Tag(FromBoardId(notHere.SteamId)); // the log's name for them (the seat's name is as the lobby draws it); the one-PC test's seat is this PC's own id
-            ModLog.Info(LobbyMeter.StartWaits(_waitingFor));
+            ModLog.Info(LobbyStartLog.Asked(state.NotReady.Count, state.NotHere.Count, anyway));
+        }
+
+        if (holder != null && !anyway)
+        {
+            _waitingFor = Tag(FromBoardId(holder.SteamId)); // the log's name for them (the seat's name is as the lobby draws it); the one-PC test's seat is this PC's own id
+            _waitingForHere = state.NotHere.Count == 0;
+            ModLog.Info(LobbyStartLog.Waits(_waitingFor, notHere: !_waitingForHere));
             Run(_flow.Handle(LobbyEvent.WaitPressed, now));
             return;
         }
 
-        if (notHere != null)
+        if (holder != null)
         {
-            ModLog.Info(LobbyMeter.StartedWithout(Tag(FromBoardId(notHere.SteamId)), 0, wentOnAnyway: true));
+            ModLog.Info(LobbyStartLog.StartedWithout(Tag(FromBoardId(holder.SteamId)), notHere: state.NotHere.Count > 0, 0, wentOnAnyway: true));
         }
 
         Run(_flow.Handle(LobbyEvent.StartPressed, now));
@@ -1749,8 +1761,9 @@ internal sealed partial class OnlineSession
                     LobbyId = listing.LobbyId,
                     HostId = listing.HostId,
                     HostName = DisplayName.Clean(listing.HostId != 0 ? listing.HostName : string.Join(", ", listing.FriendNames), rows.Count + 1, language, NativeLobby.LobbyScreens.CanDraw),
-                    Players = listing.Players is > 0 and <= MaxLobbyMembers ? listing.Players : listing.FriendsSeen,
-                    MaxPlayers = MaxLobbyMembers,
+                    // The host's own size (t2t.seats; 4 for a host before 0.13.0), never this PC's: a 4/5 lobby isn't full (D151).
+                    Players = listing.Players > 0 && listing.Players <= listing.Seats ? listing.Players : listing.FriendsSeen,
+                    MaxPlayers = listing.Seats,
                     State = listing.State switch { ListedState.Lobby => ListingState.InLobby, ListedState.Playing => ListingState.InGame, _ => ListingState.Unknown },
                     Mode = listing.Mode switch { ListedMode.Campaign => LobbyMode.Campaign, ListedMode.Quick => LobbyMode.QuickGame, _ => null },
                     Save = listing.Save is { } save ? new LobbySaveRow(0, true, save.Squad, LobbySignals.Clamp(save.Act), LobbySignals.Clamp(save.Floor), 0) : LobbySaveRow.None,

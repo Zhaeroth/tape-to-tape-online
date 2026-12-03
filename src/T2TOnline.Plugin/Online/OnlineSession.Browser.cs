@@ -210,7 +210,7 @@ internal sealed partial class OnlineSession
             listing.LobbyId,
             host.Length > 0 ? host : friends,
             theirs,
-            listing.Players is > 0 and <= MaxLobbyMembers ? listing.Players : listing.FriendsSeen,
+            listing.Players > 0 && listing.Players <= listing.Seats ? listing.Players : listing.FriendsSeen, // the host's own size (t2t.seats; 4 for a host before 0.13.0)
             note,
             Joinable: compat == ListedCompat.Compatible,
             Checked: true,

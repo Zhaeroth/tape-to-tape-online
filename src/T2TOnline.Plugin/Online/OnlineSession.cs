@@ -1072,7 +1072,7 @@ internal sealed partial class OnlineSession
         }
     }
 
-    /// <summary>The lobby data friends read before joining: who hosts, which versions, how many play.</summary>
+    /// <summary>The lobby data friends read before joining: who hosts, which versions, how many seats and how many play.</summary>
     private void PublishLobbyData()
     {
         ulong lobby = _link.Id;
@@ -1080,6 +1080,7 @@ internal sealed partial class OnlineSession
         SetLobbyData(lobby, ProtocolKey, ProtocolInfo.Version.ToString(CultureInfo.InvariantCulture));
         SetLobbyData(lobby, BuildKey, _buildHex);
         SetLobbyData(lobby, HostKey, _self.ToString(CultureInfo.InvariantCulture));
+        SetLobbyData(lobby, LobbyDataKeys.Seats, LobbyDataKeys.FormatSeats(MaxLobbyMembers)); // the lobby's size, for friends' Join lists (D151)
         PublishLogTagKey(lobby); // OnlineSession.LogTags.cs
         _advertiser.Publish(lobby, _advert, _clock.Elapsed); // state, mode, save and ping location (OnlineSession.Browser.cs)
         _playersPublished = -1;

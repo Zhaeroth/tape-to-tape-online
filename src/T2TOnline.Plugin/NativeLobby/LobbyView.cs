@@ -1211,7 +1211,7 @@ internal sealed class LobbyView
             return;
         }
 
-        LobbyLine? notHere = LobbyRules.NotHereLine(live);
+        LobbyLine? notHere = LobbyRules.StartHoldLine(live); // someone not here, or a friend not ready (D153): the session's Start test is the same
         if (notHere == null)
         {
             _actions.Start(newRun, false);
